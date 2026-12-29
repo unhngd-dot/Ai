@@ -1,0 +1,312 @@
+import type { Attachment, DueMemoryItem, MemoryItem, MemoryKind, Problem, ServerInfo, Session, Settings } from "./types";
+
+const SERVER_URL_KEY = "fp-server-url";
+const TOKEN_KEY = "fp-auth-token";
+
+export function getSavedServerUrl(): string {
+  return (localStorage.getItem(SERVER_URL_KEY) || "").replace(/\/+$/, "");
+}
+
+export function setSavedServerUrl(url: string) {
+  const clean = url.trim().replace(/\/+$/, "");
+  if (clean) localStorage.setItem(SERVER_URL_KEY, clean);
+  else localStorage.removeItem(SERVER_URL_KEY);
+}
+
+export function getAuthToken(): string {
+  // Pick up token returned in hash after Google OAuth redirect
+  if (typeof window !== "undefined" && window.location.hash.includes("fp_token=")) {
+    const m = /fp_token=([^&]+)/.exec(window.location.hash);
+    if (m?.[1]) {
+      const tok = decodeURIComponent(m[1]);
+      localStorage.setItem(TOKEN_KEY, tok);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      return tok;
+    }
+  }
+  return localStorage.getItem(TOKEN_KEY) || "";
+}
+
+export function setAuthToken(tok: string) {
+  if (tok) localStorage.setItem(TOKEN_KEY, tok);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+function apiUrl(base: string, path: string) {
+  return `${base}${path}`;
+}
+
+async function req<T = any>(base: string, path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers || {});
+  const tok = getAuthToken();
+  if (tok && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${tok}`);
+  if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const res = await fetch(apiUrl(base, path), { ...init, headers, credentials: "include" });
+  const text = await res.text();
+  let json: any = null;
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    json = { error: text };
+  }
+  if (!res.ok) throw new Error(json?.error || `Request failed (${res.status})`);
+  return json as T;
+}
+
+export async function probeServer(base: string): Promise<ServerInfo | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2200);
+  try {
+    const res = await fetch(apiUrl(base, "/api/health"), { signal: ctrl.signal, credentials: "include" });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j?.ok && j?.mode === "fullstack" ? (j as ServerInfo) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface ServerUser {
+  id: string;
+  email: string;
+  name: string;
+  picture?: string;
+  hasGoogle: boolean;
+  settings: Partial<Settings>;
+}
+
+export interface KeyStatusMap {
+  [providerId: string]: { masked: string; updatedAt: number };
+}
+
+export interface AuthPayload {
+  token?: string;
+  user: ServerUser;
+  sessions: Session[];
+  keyStatus: KeyStatusMap;
+  dueCount: number;
+}
+
+export const backendApi = {
+  register: (base: string, body: { email: string; password: string; name: string; workspace?: { sessions: Session[]; settings: Settings } }) =>
+    req<AuthPayload>(base, "/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
+
+  login: (base: string, body: { email: string; password: string }) =>
+    req<AuthPayload>(base, "/api/auth/login", { method: "POST", body: JSON.stringify(body) }),
+
+  logout: (base: string) => req(base, "/api/auth/logout", { method: "POST" }),
+
+  me: (base: string) => req<AuthPayload>(base, "/api/auth/me"),
+
+  saveSettings: (base: string, settings: Partial<Settings>) =>
+    req(base, "/api/auth/settings", { method: "PATCH", body: JSON.stringify({ settings }) }),
+
+  googleUrl: (base: string, returnTo: string) =>
+    req<{ url: string }>(base, `/api/auth/google/url?returnTo=${encodeURIComponent(returnTo)}`),
+
+  googleVerifyToken: (base: string, idToken: string) =>
+    req<AuthPayload>(base, "/api/auth/google/token", { method: "POST", body: JSON.stringify({ idToken }) }),
+
+  saveKey: (base: string, providerId: string, key: string) =>
+    req<{ providerId: string; status: { masked: string; updatedAt: number } | null }>(base, `/api/keys/${providerId}`, {
+      method: "PUT",
+      body: JSON.stringify({ key }),
+    }),
+
+  createSession: (base: string, body?: Partial<Session>) =>
+    req<{ session: Session }>(base, "/api/sessions", { method: "POST", body: JSON.stringify(body || {}) }),
+
+  patchSession: (base: string, id: string, patch: Partial<Session>) =>
+    req<{ session: Session }>(base, `/api/sessions/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+
+  duplicateSession: (base: string, id: string) =>
+    req<{ session: Session }>(base, `/api/sessions/${id}/duplicate`, { method: "POST" }),
+
+  deleteSession: (base: string, id: string) =>
+    req<{ sessions: Session[] }>(base, `/api/sessions/${id}`, { method: "DELETE" }),
+
+  importWorkspace: (base: string, sessions: Session[]) =>
+    req<{ imported: number; sessions: Session[] }>(base, "/api/workspace/import", {
+      method: "POST",
+      body: JSON.stringify({ sessions }),
+    }),
+
+  deleteMessage: (base: string, id: string) => req(base, `/api/messages/${id}`, { method: "DELETE" }),
+
+  addMemory: (base: string, sid: string, kind: MemoryKind, text: string, source = "student") =>
+    req<{ session: Session }>(base, `/api/sessions/${sid}/memory`, {
+      method: "POST",
+      body: JSON.stringify({ kind, text, source }),
+    }),
+
+  updateMemory: (base: string, id: string, patch: Partial<MemoryItem>) =>
+    req<{ session: Session }>(base, `/api/memories/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+
+  reviewMemory: (base: string, id: string, recalled: boolean) =>
+    req<{ item: MemoryItem; session: Session; dueCount: number }>(base, `/api/memories/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify({ recalled }),
+    }),
+
+  deleteMemory: (base: string, id: string) =>
+    req<{ session: Session }>(base, `/api/memories/${id}`, { method: "DELETE" }),
+
+  clearMemory: (base: string, sid: string) =>
+    req<{ session: Session }>(base, `/api/sessions/${sid}/memory`, { method: "DELETE" }),
+
+  dueMemories: (base: string) => req<{ items: DueMemoryItem[] }>(base, "/api/memories/due"),
+
+  addProblems: (base: string, sid: string, items: { text: string; tier: number }[]) =>
+    req<{ session: Session }>(base, `/api/sessions/${sid}/problems`, {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    }),
+
+  updateProblem: (base: string, id: string, patch: Partial<Problem>) =>
+    req<{ session: Session }>(base, `/api/problems/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+
+  deleteProblem: (base: string, id: string) =>
+    req<{ session: Session }>(base, `/api/problems/${id}`, { method: "DELETE" }),
+
+  addSource: (base: string, sid: string, title: string, text: string) =>
+    req<{ session: Session }>(base, `/api/sessions/${sid}/sources`, {
+      method: "POST",
+      body: JSON.stringify({ title, text }),
+    }),
+
+  uploadSource: async (base: string, sid: string, file: File, title: string) => {
+    const form = new FormData();
+    form.append("title", title);
+    form.append("file", file);
+    const headers: Record<string, string> = {};
+    const tok = getAuthToken();
+    if (tok) headers["Authorization"] = `Bearer ${tok}`;
+    const res = await fetch(apiUrl(base, `/api/sessions/${sid}/sources/upload`), {
+      method: "POST",
+      headers,
+      body: form,
+      credentials: "include",
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j?.error || `Upload failed (${res.status})`);
+    return j as { session: Session; chars: number };
+  },
+
+  deleteSource: (base: string, id: string) =>
+    req<{ session: Session }>(base, `/api/sources/${id}`, { method: "DELETE" }),
+
+  fetchModels: (base: string, providerId: string, key: string, customBaseUrl: string) =>
+    req<{ models: string[] }>(base, "/api/models", {
+      method: "POST",
+      body: JSON.stringify({ providerId, key, customBaseUrl }),
+    }),
+
+  testConnection: (base: string, providerId: string, model: string, key: string, customBaseUrl: string) =>
+    req<{ ok: boolean; ms: number }>(base, "/api/test-connection", {
+      method: "POST",
+      body: JSON.stringify({ providerId, model, key, customBaseUrl }),
+    }),
+
+  generateImage: (
+    base: string,
+    body: {
+      prompt: string;
+      providerId: string;
+      model?: string;
+      key?: string;
+      customBaseUrl?: string;
+      sessionId?: string;
+    },
+  ) =>
+    req<{ kind: "raster" | "svg"; dataUrl: string; svg?: string; model?: string; providerId?: string; session?: Session | null }>(
+      base,
+      "/api/images/generate",
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+
+  streamChat: async (
+    base: string,
+    body: {
+      sessionId: string;
+      action: "send" | "open" | "regenerate" | "edit";
+      text?: string;
+      messageId?: string;
+      attachments?: Attachment[];
+      replyTo?: string;
+      providerId: string;
+      model: string;
+      key?: string;
+      customBaseUrl?: string;
+      temperature: number;
+      topP: number;
+      maxTokens: number;
+      stream: boolean;
+      strictCheckpoint: boolean;
+    },
+    signal: AbortSignal,
+    onDelta: (c: string) => void,
+  ): Promise<{ session: Session }> => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const tok = getAuthToken();
+    if (tok) headers["Authorization"] = `Bearer ${tok}`;
+    const res = await fetch(apiUrl(base, "/api/chat/stream"), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal,
+      credentials: "include",
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error || `Stream failed (${res.status})`);
+    }
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    let finalSession: Session | null = null;
+    while (true) {
+      if (signal.aborted) break;
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split(/\r?\n\r?\n/);
+      buf = parts.pop() ?? "";
+      for (const p of parts) {
+        for (const line of p.split(/\r?\n/)) {
+          const t = line.trim();
+          if (!t.startsWith("data:")) continue;
+          const raw = t.slice(5).trim();
+          if (!raw) continue;
+          const ev = JSON.parse(raw);
+          if (ev.type === "delta" && ev.text) onDelta(ev.text);
+          else if (ev.type === "error") throw new Error(ev.message || "Server stream error");
+          else if (ev.type === "done" && ev.session) finalSession = ev.session;
+        }
+      }
+    }
+    if (!finalSession) throw new Error("Stream ended before server saved the reply.");
+    return { session: finalSession };
+  },
+};
+
+/** Browser-side fallback for extracting selectable text from PDFs when running standalone. */
+export async function extractPdfInBrowser(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const pdfUrl = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+  const pdfjs: any = await import(/* @vite-ignore */ pdfUrl);
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    const text = (tc.items || []).map((x: any) => x.str || "").join(" ").replace(/\s+/g, " ").trim();
+    if (text) pages.push(`--- Page ${i} ---\n${text}`);
+  }
+  return pages.join("\n\n");
+}
