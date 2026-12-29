@@ -1232,7 +1232,7 @@ export { REHEARSAL_OPENING };
 
 export function sessionToMarkdown(s: Session) {
   const L = [`# ${s.title}`, "", s.topic ? `**Topic:** ${s.topic}` : "", "", "## Memory", ...s.memory.map((m) => `- **${m.kind}** — ${m.text}`), "", "## Transcript"];
-  for (const m of s.messages) L.push("", `### ${m.role === "user" ? "Me" : m.model ? `Tutor · ${m.model}` : "Tutor"}`, "", m.content);
+  for (const m of s.messages) L.push("", `### ${m.role === "user" ? "Me" : m.model ? `Miko · ${m.model}` : "Miko"}`, "", m.content);
   return L.join("\n");
 }
 
