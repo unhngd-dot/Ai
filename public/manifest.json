@@ -1,26 +1,12 @@
-  "icons": [
-    {
-      "src": "/Ai/launchericon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/Ai/launchericon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/Ai/launchericon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/Ai/launchericon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ]
+{
+  "background_color": "#ffffff",
+  "description": "A first-principles study tutor. Bring your own API key, paste your course notes, and learn with a tutor that remembers what you know and where you struggle.",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "unhngd-dot.github",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "unhngd-dot.github",
+  "start_url": "/",
+  "theme_color": "#ffffff"
+}
