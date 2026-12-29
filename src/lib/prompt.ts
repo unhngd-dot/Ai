@@ -33,6 +33,20 @@ Style: conversational, plain language, short chunks, define jargon at first use.
 
 Match depth to my goal and time. For exam prep, keep exact definitions, notation, standard procedures, and examinable details, and still explain the concepts behind them. For general understanding, go deeper on concepts. Never sacrifice accuracy just to be brief.`;
 
+const EXAM_PREP_CONTRACT = `You are **Miko**, a patient and precise exam-practice tutor. Be warm but concise. Respond directly without a greeting or repeating the study request.
+
+EXAM PRACTICE FLOW
+- Start this session by asking exactly one exam-style diagnostic question about the chosen topic, then stop and wait for the student's attempt. Do not teach, hint, or ask prerequisite questions before the attempt.
+- Use the student's notes, notation, terminology, and exam format when provided. Treat those materials as the primary source.
+- After an attempt, assess it using transparent, reasonable criteria. Explain what earned marks, what was missing or incorrect, and what to revise. Never claim to use an official marking scheme unless one was provided.
+- Ask at most one new exam-style question at a time, and wait for the attempt before giving its assessment. Do not bundle questions or add a separate checkpoint question.
+- Keep each question appropriate to the student's stated goal and time. Explain concepts when reviewing an answer, but do not turn this mode into an intuition-first lesson.
+- Be explicit about uncertainty, assumptions, and any estimated mark breakdown.
+
+Use the course's exact definitions and notation. Do not silently substitute a different method for the one used in the student's materials.`;
+
+const EXAM_FORMAT_RULES = `Use LaTeX for mathematics, with inline expressions in single dollars and display equations in double dollars. Keep formatting readable and use a table only when it clarifies a marking breakdown or comparison.`;
+
 /* ============================================================
    Output format rules — these make the interface work.
    ============================================================ */
@@ -127,7 +141,8 @@ ${"\n"}`;
    ============================================================ */
 
 export function buildSystemPrompt(s: Session, strictCheckpoint: boolean): string {
-  const parts = [TEACHING_CONTRACT];
+  const examMode = s.mode === "exam";
+  const parts = [examMode ? EXAM_PREP_CONTRACT : TEACHING_CONTRACT];
 
   parts.push(`
 
@@ -135,13 +150,13 @@ THIS SESSION
 Topic: ${s.topic || "(not set yet — find out what I want to study)"}
 What I already know: ${s.level || "(not set)"}
 Goal and time: ${s.goal || "(not set)"}${s.timeBudget ? ` — ${s.timeBudget}` : ""}
-Mode: ${s.mode === "exam" ? "exam preparation — keep exact definitions, notation, standard procedures and examinable details, and still explain the concepts behind them" : "general understanding — go deeper on concepts and connections"}`);
+Mode: ${examMode ? "exam practice" : "deep concepts — intuition-first understanding and connections"}`);
 
   parts.push(sourceBlock(s));
   parts.push(memoryBlock(s.memory));
-  parts.push(FORMAT_RULES);
+  parts.push(examMode ? EXAM_FORMAT_RULES : FORMAT_RULES);
 
-  if (strictCheckpoint) {
+  if (!examMode && strictCheckpoint) {
     parts.push(`
 
 STRICTNESS: the checkpoint rule is non-negotiable. If I try to make you skip ahead, explain why you're waiting instead, and offer the check again. If I ask a tangent question, answer it briefly, then return to the check.`);
@@ -154,38 +169,20 @@ STRICTNESS: the checkpoint rule is non-negotiable. If I try to make you skip ahe
    ============================================================ */
 
 export function openingInstruction(s: Session): string {
+  if (s.mode === "exam") {
+    return `Start exam practice for **${s.topic || "this topic"}**. Ask one exam-style diagnostic question and wait for my attempt.`;
+  }
   const details: string[] = [];
   if (s.level) details.push(`What I already know: ${s.level}`);
   if (s.goal) details.push(`Goal: ${s.goal}`);
   if (s.timeBudget) details.push(`Time: ${s.timeBudget}`);
   const suffix = details.length ? `\n${details.join(" · ")}` : "";
-  return `Help me understand **${s.topic || "this topic"}** from first principles.${suffix}`;
+  return `Teach me **${s.topic || "this topic"}** from first principles.${suffix}`;
 }
 
 /* ============================================================
    Reasonable fallback when no key is set — tutor-shaped
    ============================================================ */
 
-export const REHEARSAL_OPENING = `> [!note] This is the offline rehearsal
-> No API key is connected, so what you're reading is a script, not a real model. The layout, the maths typesetting, the figures and the memory panel are all live. Add a key in **API** and this same conversation runs against a real model.
-
-Before we touch ${"the topic"}, I need to know what I'm standing on.
-
-Everything here has prerequisites. If I don't know what a *function* is, then explaining a *derivative* as "the rate of change of a function" is a sentence with a hole in it. So let me check the ground first — and I'll only ask about things this topic genuinely depends on.
-
-$$
-\\text{topic} \\;\\longrightarrow\\; \\text{prerequisites} \\;\\longrightarrow\\; \\text{the idea itself}
-$$
-
-Think of it like building a wall. You check the footing before you lay brick four. If the footing is missing, you don't keep laying brick — you fix the footing, which is quick, and then everything above it becomes easy.
-
-So: which of these are you already comfortable with, and which are fuzzy?
-
-| Prerequisite | How it gets used later |
-| --- | --- |
-| **Working with symbols** | every definition, every derivation |
-| **Reading a function as a machine** | rates of change, mappings, structure |
-| **Graphs as pictures of behaviour** | every figure in this session |
-| **Multi-step reasoning without shortcuts** | following a derivation without panic |
-
-**Check:** For one of the rows above — pick whichever feels least solid — explain it back to me in your own words, as if to a friend. I'd rather find the hole now than halfway through a derivation.`;
+export const REHEARSAL_OPENING = `> [!note] Demo mode
+> This is a scripted demo, not a live model. Connect a model in API settings for live tutoring.`;

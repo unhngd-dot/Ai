@@ -79,6 +79,20 @@ export function blankSession(title = "Untitled study"): Session {
   };
 }
 
+function hideSetupInstruction(session: Session): Session {
+  const expected = openingInstruction(session);
+  let firstUserMessage = true;
+  return {
+    ...session,
+    messages: session.messages.map((message) => {
+      if (message.role !== "user") return message;
+      const isOpening = message.content === expected || (firstUserMessage && message.content.startsWith("Help me understand **"));
+      firstUserMessage = false;
+      return isOpening ? { ...message, hidden: true } : message;
+    }),
+  };
+}
+
 function load(): { sessions: Session[]; activeId: string; settings: Settings; keys: Record<string, string> } | null {
   try {
     const r = localStorage.getItem(KEY);
@@ -117,7 +131,7 @@ interface Store {
   addSession: (title?: string) => void;
   selectSession: (id: string) => void;
   deleteSession: (id: string) => void;
-  renameSession: (id: string, title: string) => void;
+  renameSession: (id: string, title: string) => Promise<void>;
   duplicateSession: (id: string) => void;
 
   patch: (p: Partial<Session>) => void;
@@ -215,7 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return auth.onHydrateFromServer((payload) => {
       if (payload.sessions?.length) {
-        setSessions(payload.sessions);
+        setSessions(payload.sessions.map(hideSetupInstruction));
         if (!payload.sessions.some((x) => x.id === activeIdRef.current)) {
           setActiveId(payload.sessions[0].id);
         }
@@ -242,7 +256,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const replaceSession = useCallback((updated: Session) => {
-    setSessions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    const normalized = hideSetupInstruction(updated);
+    setSessions((prev) => prev.map((s) => (s.id === normalized.id ? normalized : s)));
   }, []);
 
   const refreshDue = useCallback(async () => {
@@ -672,6 +687,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const a = authRef.current;
       const p = providerById(st.providerId);
       const model = st.models[st.providerId] ?? p.models[0].id;
+      const currentSession = sessionsRef.current.find((x) => x.id === sid);
       const ctrl = new AbortController();
       abort.current = ctrl;
       setBusy(true);
@@ -703,6 +719,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...opts,
             providerId: st.providerId,
             model,
+            systemPrompt: currentSession ? buildSystemPrompt(currentSession, st.strictCheckpoint) : undefined,
             key: keysRef.current[st.providerId] || undefined,
             customBaseUrl: st.customBaseUrl,
             temperature: st.temperature,
@@ -721,7 +738,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           clearTimeout(streamTimer);
           flush();
         }
-        replaceSession(saved);
+        const updated =
+          opts.action === "open" && opts.text
+            ? {
+                ...saved,
+                messages: saved.messages.map((m) =>
+                  m.role === "user" && m.content === opts.text ? { ...m, hidden: true } : m,
+                ),
+              }
+            : saved;
+        replaceSession(updated);
         void refreshDue();
       } catch (e: any) {
         if (streamTimer != null) {
@@ -914,7 +940,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const opener = openingInstruction(s);
       const aid = uid();
       const now = Date.now();
-      const userMsg: ChatMessage = { id: uid(), role: "user", content: opener, createdAt: now };
+      const userMsg: ChatMessage = { id: uid(), role: "user", content: opener, createdAt: now, hidden: true };
       const assistantMsg: ChatMessage = {
         id: aid,
         role: "assistant",
@@ -1057,12 +1083,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const renameSession = useCallback(
-    (id: string, title: string) => {
-      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: title || s.title } : s)));
+    async (id: string, title: string) => {
+      const cleanTitle = title.trim();
+      if (!cleanTitle) throw new Error("Study titles cannot be blank.");
+      const next = sessionsRef.current.map((s) => (s.id === id ? { ...s, title: cleanTitle } : s));
+      setSessions(next);
+      let localSaveError: unknown;
+      try {
+        localStorage.setItem(
+          KEY,
+          JSON.stringify({
+            sessions: next.slice(0, 40),
+            activeId: activeIdRef.current,
+            settings: settingsRef.current,
+            keys: keysRef.current,
+          }),
+        );
+      } catch (e) {
+        localSaveError = e;
+      }
       const a = authRef.current;
-      if (a.fullstackActive) void backendApi.patchSession(a.serverUrl, id, { title: title || "Untitled study" }).catch(() => {});
+      if (a.fullstackActive) {
+        try {
+          const { session: saved } = await backendApi.patchSession(a.serverUrl, id, { title: cleanTitle });
+          setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: saved.title } : s)));
+        } catch (e) {
+          const message = String(e instanceof Error ? e.message : e);
+          toast("err", `Title saved on this device, but server sync failed: ${message}`);
+          throw e;
+        }
+      }
+      if (localSaveError) throw new Error(`Could not save this title on the device: ${String(localSaveError)}`);
     },
-    [],
+    [toast],
   );
 
   const duplicateSession = useCallback(
@@ -1229,11 +1282,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 }
 
 export { REHEARSAL_OPENING };
-
-export function sessionToMarkdown(s: Session) {
-  const L = [`# ${s.title}`, "", s.topic ? `**Topic:** ${s.topic}` : "", "", "## Memory", ...s.memory.map((m) => `- **${m.kind}** — ${m.text}`), "", "## Transcript"];
-  for (const m of s.messages) L.push("", `### ${m.role === "user" ? "Me" : m.model ? `Miko · ${m.model}` : "Miko"}`, "", m.content);
-  return L.join("\n");
-}
 
 export const estTokens = (s: string) => Math.max(1, Math.round(s.length / 3.8));

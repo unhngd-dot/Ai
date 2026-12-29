@@ -1,4 +1,5 @@
 import { providerById } from "./providers";
+import { REHEARSAL_OPENING } from "./prompt";
 import type { Attachment, ChatMessage, ProviderDef, Session } from "./types";
 
 export interface StreamArgs {
@@ -277,7 +278,7 @@ function buildRehearsalReply(a: StreamArgs): string {
   const userTurns = a.messages.filter((m) => m.role === "user");
   const topic = a.session?.topic || "this topic";
   if (userTurns.length <= 1) {
-    return REHEARSAL_TEXT.replace("Good — that tells me where to start.", `Good — let's build **${topic}** from the ground up.`);
+    return REHEARSAL_OPENING;
   }
   const latest = (userTurns[userTurns.length - 1]?.content ?? "").trim();
   const low = latest.toLowerCase();
@@ -395,53 +396,6 @@ async function rehearse(a: StreamArgs, t0: number): Promise<StreamResult> {
   }
   return { text: out, ms: performance.now() - t0, tokens: est(out), request: req };
 }
-
-const REHEARSAL_TEXT = `Good — that tells me where to start. Let's take the smallest piece that's actually interesting.
-
-## Why this exists
-
-Before any formula, here's the problem it solves. Suppose you want to predict something. The naive approach is to remember an answer for every possible question. That works for three questions and fails at four, because the world does not repeat itself politely.
-
-So instead, we look for a **rule** — a compressed description that generates the answers across infinitely many cases.
-
-> [!why] What breaks without a rule
-> Memory cannot answer a question nobody has asked you yet — which is the only kind of question an exam, or an experiment, contains.
-
-## Intuition first, notation second
-
-Think of a juicer. Oranges go in, juice comes out. The juicer doesn't care which orange, only how to press. That's exactly what a **function** is — not a formula, but a *rule that assigns exactly one output to each input*.
-
-The notation $f(x)$ is just naming the machine and its input:
-
-$$
-f : x \\mapsto f(x)
-$$
-
-Read it aloud as "f sends x to f of x". Nothing more mystical than that. The notation is compressed because mathematicians write it thousands of times a day — it's shorthand, not depth.
-
-> [!misconception] "f(x) means f times x"
-> That reading comes from arithmetic, where a letter next to a number means multiply. Here $f$ isn't a number, it's a *machine*, so there's nothing to multiply. The test: $f(x+h)$ is the machine fed $x+h$, not $f$ times $(x+h)$.
-
-Here's the shape, and you can move the parameters:
-
-\`\`\`plot
-f(x) = a*x^2 + b*x + c
-a = 1 | -3 | 3 | 0.1
-b = 0 | -5 | 5 | 0.2
-c = 0 | -8 | 8 | 0.2
-label: a family of parabolas — drag a and watch the curvature
-\`\`\`
-
-Notice what $a$ does: it isn't just a number, it controls *how sharply the curve bends*. Change it and watch the curvature, not the position. That's the difference between reading a symbol and understanding it.
-
-\`\`\`diagram
-label: the route through any topic
-[What you know] -> [Check footing] -> [Why it exists] -> [Intuition] -> [Formal rule]
-[Check footing] note: skips what's already solid
-\`\`\`
-
-> [!check] One question, then I'll wait
-> Using the juicer idea: is $f(x) = x^2$ still a function if two different inputs give the same output? Say what you think, and *why* — I care about the reasoning, not the yes or no.`;
 
 /* ---------------- helpers ---------------- */
 export async function listModels(p: ProviderDef, key: string, customBaseUrl: string): Promise<string[]> {

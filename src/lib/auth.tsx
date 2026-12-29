@@ -529,9 +529,8 @@ export function AccountPanel({
   const [name, setName] = useState("");
   const [localName, setLocalName] = useState("");
   const [urlDraft, setUrlDraft] = useState(a.serverUrl);
-  const [showServerBox, setShowServerBox] = useState(false);
-  const [authMode, setAuthMode] = useState<"register" | "login">("register");
-  const [showSetup, setShowSetup] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [authMode, setAuthMode] = useState<"register" | "login">("login");
   const [idDraft, setIdDraft] = useState(a.clientId);
   const [btnHost, setBtnHost] = useState<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -539,7 +538,7 @@ export function AccountPanel({
 
   useEffect(() => {
     if (!btnHost || a.profile) return;
-    if (a.serverInfo && !a.serverInfo.googleClientId && !a.clientId) return;
+    if (!a.serverInfo?.googleClientId && !a.clientId) return;
     let dead = false;
     (async () => {
       try {
@@ -585,21 +584,23 @@ export function AccountPanel({
             </span>
           </div>
           <button
-            onClick={() => setShowServerBox((v) => !v)}
-            className="focus-ring text-[10.5px] text-ink3 hover:text-ink"
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="focus-ring min-h-9 rounded px-2 text-[11px] text-ink3 hover:bg-raise hover:text-ink"
           >
-            {showServerBox ? "hide" : "server url"}
+            Advanced settings
           </button>
         </div>
 
         <p className="mt-1 text-[11px] leading-snug text-ink3">
           {a.serverInfo
             ? `Connected to SQLite backend (${a.serverUrl || "same origin"}). Auth, encrypted keys, PDF parsing and memory run on the server.`
-            : "No backend server detected at this origin. Everything still works locally in your browser — or start the bundled Node server and paste its URL below."}
+            : "No backend connected. You can continue locally; your studies stay on this device and will not sync to the cloud."}
         </p>
 
-        {showServerBox && (
-          <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+        {showAdvanced && (
+          <div className="mt-2.5 space-y-3 border-t border-line pt-2.5">
+            <div className="smallcaps text-ink3">Server connection</div>
             <div className="flex gap-1.5">
               <input
                 value={urlDraft}
@@ -621,12 +622,31 @@ export function AccountPanel({
                 {busy === "probe" ? "…" : "Connect"}
               </button>
             </div>
-            {!a.serverInfo && (
-              <div className="rounded border border-line bg-paper p-2 font-mono text-[10.5px] leading-relaxed text-ink2">
-                <div className="text-ink3"># run the included fullstack server:</div>
-                <div>npm run build &amp;&amp; node server/index.mjs</div>
+            <div className="space-y-1.5 border-t border-line pt-2.5">
+              <span className="smallcaps text-ink3">Google browser sign-in setup</span>
+              <p className="text-[11px] leading-snug text-ink3">
+                Only needed for Google sign-in without a backend configured for Google OAuth.
+              </p>
+              <code className="block break-all rounded border border-line bg-paper px-1.5 py-1 font-mono text-[10.5px] text-accent2">
+                {origin}
+              </code>
+              <div className="flex gap-1.5">
+                <input
+                  value={idDraft}
+                  onChange={(e) => setIdDraft(e.target.value)}
+                  placeholder="Google Web OAuth Client ID"
+                  spellCheck={false}
+                  className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => a.saveClientId(idDraft)}
+                  className="focus-ring shrink-0 rounded border border-line px-2.5 py-1.5 text-[11.5px] text-ink2 hover:border-linehard"
+                >
+                  Save
+                </button>
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>
@@ -739,26 +759,9 @@ export function AccountPanel({
       ) : a.serverInfo ? (
         /* Email accounts and workspace sync require the connected backend. */
         <div className="sheet rounded-md p-4">
-          <span className="display text-[15px] text-ink">Your Miko account</span>
-
-          <div className="mt-3 grid grid-cols-2 rounded-md border border-line bg-paper2 p-0.5">
-            {(["register", "login"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => {
-                  setAuthMode(mode);
-                  setErr(null);
-                }}
-                aria-pressed={authMode === mode}
-                className={`focus-ring rounded px-2 py-1.5 text-[12px] transition-colors ${
-                  authMode === mode ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2"
-                }`}
-              >
-                {mode === "register" ? "Create account" : "Sign in"}
-              </button>
-            ))}
-          </div>
+          <span className="display text-[15px] text-ink">
+            {authMode === "register" ? "Create your Miko account" : "Sign in to Miko"}
+          </span>
 
           <form
             className="settle mt-3 space-y-2"
@@ -813,7 +816,7 @@ export function AccountPanel({
               disabled={busy === "auth"}
               className="focus-ring w-full rounded-md bg-ink py-2 text-[12.5px] font-medium text-paper hover:bg-ink2 disabled:opacity-50"
             >
-              {busy === "auth" ? "Working…" : authMode === "register" ? "Create account & sync chats" : "Sign in"}
+              {busy === "auth" ? "Working…" : authMode === "register" ? "Create account" : "Sign in"}
             </button>
 
             {a.serverInfo.googleOAuth && (
@@ -827,60 +830,45 @@ export function AccountPanel({
               </button>
             )}
           </form>
-          <p className="mt-2 text-[11px] leading-snug text-ink3">
-            Creating an account links this device's current study chats to your email. Sign in on another device to sync them.
-          </p>
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+            <span className="text-[11px] text-ink3">
+              {authMode === "register" ? "Already have an account?" : "New to Miko?"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode(authMode === "register" ? "login" : "register");
+                setErr(null);
+              }}
+              className="focus-ring min-h-9 rounded px-2 text-[12px] font-medium text-accent hover:bg-raise"
+            >
+              {authMode === "register" ? "Sign in" : "Create account"}
+            </button>
+          </div>
+          {authMode === "register" && (
+            <p className="mt-1 text-[11px] leading-snug text-ink3">
+              Creating an account links this device's current study chats to your email.
+            </p>
+          )}
         </div>
       ) : (
         /* Standalone browser fallback */
         <div className="space-y-3">
-          <p className="rounded-md border border-line bg-paper2 px-3 py-2.5 text-[11.5px] leading-relaxed text-ink3">
-            Email accounts and chat syncing need a connected backend. Use <strong className="font-medium text-ink2">server url</strong> above to connect one; local chats remain on this device until then.
-          </p>
           <div className="sheet rounded-md p-3">
-            <div className="mb-2 flex items-baseline justify-between">
-              <span className="smallcaps text-ink3">Google (browser-only)</span>
-              <button onClick={() => setShowSetup((v) => !v)} className="focus-ring text-[10.5px] text-ink3 hover:text-ink">
-                {showSetup ? "hide setup" : "setup"}
-              </button>
-            </div>
-
-            {showSetup && (
-              <div className="mb-3 rounded-md border border-line bg-paper2 p-2.5">
-                <p className="text-[11.5px] leading-relaxed text-ink2">
-                  Without a backend server, Google requires a Web OAuth Client ID with origin:
-                </p>
-                <code className="mt-1 block break-all rounded border border-line bg-paper px-1.5 py-1 font-mono text-[10.5px] text-accent2">
-                  {origin}
-                </code>
-                <div className="mt-2 flex gap-1.5">
-                  <input
-                    value={idDraft}
-                    onChange={(e) => setIdDraft(e.target.value)}
-                    placeholder="1234-abc.apps.googleusercontent.com"
-                    spellCheck={false}
-                    className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none"
-                  />
-                  <button
-                    onClick={() => a.saveClientId(idDraft)}
-                    className="focus-ring shrink-0 rounded border border-line px-2 py-1.5 text-[11.5px] text-ink2 hover:border-linehard"
-                  >
-                    Save
-                  </button>
-                </div>
-              </div>
-            )}
-
+            <span className="smallcaps mb-2 block text-ink3">Google sign-in</span>
             <div ref={setBtnHost} className="flex min-h-[38px] justify-center" />
             {!a.clientId && (
               <p className="mt-1.5 text-center text-[11px] text-ink3">
-                Or use email/password &amp; server Google OAuth once the backend is running.
+                Google sign-in is not configured. You can continue locally below.
               </p>
             )}
           </div>
 
           <div className="sheet rounded-md p-3">
-            <span className="smallcaps mb-2 block text-ink3">Local profile</span>
+            <span className="smallcaps mb-1 block text-ink3">Continue locally</span>
+            <p className="mb-2 text-[11px] leading-snug text-ink3">
+              Your studies stay on this device. Local mode does not provide cloud sync.
+            </p>
             <div className="flex gap-1.5">
               <input
                 value={localName}
@@ -890,10 +878,11 @@ export function AccountPanel({
                 className="min-w-0 flex-1 rounded border border-line bg-paper2 px-2 py-1.5 text-[12.5px] text-ink placeholder:text-ink3 outline-none"
               />
               <button
+                type="button"
                 onClick={() => localName.trim() && a.signInLocal(localName)}
-                className="focus-ring shrink-0 rounded border border-line px-2.5 py-1.5 text-[12px] text-ink2 hover:border-linehard"
+                className="focus-ring min-h-9 shrink-0 rounded bg-ink px-3 text-[12px] font-medium text-paper hover:bg-ink2"
               >
-                Start
+                Continue locally
               </button>
             </div>
           </div>

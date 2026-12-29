@@ -48,6 +48,7 @@ export interface ChatMessage {
   role: Role;
   content: string;
   createdAt: number;
+  hidden?: boolean;
   model?: string;
   attachments?: Attachment[];
   stats?: MsgStats;
