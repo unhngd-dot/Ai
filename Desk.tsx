@@ -15,11 +15,11 @@ import {
   Volume2,
 } from "lucide-react";
 import Lesson from "./Lesson";
-import { useStore, sessionToMarkdown } from "../lib/store";
-import { checkpointOf, extractProblems } from "../lib/extract";
-import { providerById } from "../lib/providers";
-import type { ChatMessage } from "../lib/types";
-import { cn } from "../utils/cn";
+import { useStore, sessionToMarkdown } from "./store";
+import { checkpointOf, extractProblems } from "./extract";
+import { providerById } from "./providers";
+import type { ChatMessage } from "./types";
+import { cn } from "./cn";
 import { Btn, Tag } from "./ui";
 
 /* ============================================================

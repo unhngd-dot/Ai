@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, BookMarked, Image as ImageIcon, Square, X } from "lucide-react";
-import { useStore, estTokens } from "../lib/store";
-import { providerById } from "../lib/providers";
-import type { Attachment } from "../lib/types";
-import { uid } from "../lib/types";
-import { cn } from "../utils/cn";
+import { useStore, estTokens } from "./store";
+import { providerById } from "./providers";
+import type { Attachment } from "./types";
+import { uid } from "./types";
+import { cn } from "./cn";
 import { Btn } from "./ui";
 
 /* What the tutor logs when you tell it how a check landed. */

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { BookOpen, Copy, Moon, Pencil, Plus, Search, Sun, Trash2, X } from "lucide-react";
-import { useStore } from "../lib/store";
-import { providerById } from "../lib/providers";
-import { cn } from "../utils/cn";
+import { useStore } from "./store";
+import { providerById } from "./providers";
+import { cn } from "./cn";
 import { Btn, Tag } from "./ui";
 
 function ago(ts: number) {

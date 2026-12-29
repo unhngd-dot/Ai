@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import Index from "./components/Index";
-import Desk from "./components/Desk";
-import Composer from "./components/Composer";
-import Margin from "./components/Margin";
-import { StoreProvider, useStore } from "./lib/store";
-import { cn } from "./utils/cn";
+import Index from "./Index";
+import Desk from "./Desk";
+import Composer from "./Composer";
+import Margin from "./Margin";
+import { StoreProvider, useStore } from "./store";
+import { cn } from "./cn";
 
 function Toasts() {
   const s = useStore();
