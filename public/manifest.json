@@ -1,17 +1,17 @@
 {
-  "name": "Ai App",
-  "short_name": "Ai",
-  "start_url": "/Ai/",
+  "name": "Miko",
+  "short_name": "Miko",
+  "start_url": "./",
   "display": "standalone",
   "icons": [
     {
-      "src": "/Ai/launchericon.png",
+      "src": "Miko.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/Ai/launchericon.svg",
+      "src": "launchericon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
