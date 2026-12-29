@@ -2,8 +2,8 @@ export const APP_NAME = "Miko";
 export const CAT_NAME = "Miko";
 export const CREATOR_HANDLE = "@unhngd";
 
-/** Greeting shown the moment Miko opens. */
-export const INTRO_LINE = "Hey, I'm Miko — your study cat.";
+/** Heading shown on the new-study screen. */
+export const INTRO_LINE = "What would you like to study?";
 
 export const INTRO_SUB =
   "When a concept feels tangled, I'm here to help you unpack it from first principles.";

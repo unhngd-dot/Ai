@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -19,7 +19,7 @@ import { CatAvatar, CatMascot, LiveCat } from "./CatMascot";
 import { APP_NAME, INTRO_LINE, INTRO_SUB } from "../lib/brand";
 import Lesson from "./Lesson";
 import type { MarginTab } from "./Margin";
-import { useStore, sessionToMarkdown } from "../lib/store";
+import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
 import type { ChatMessage } from "../lib/types";
 import { cn } from "../utils/cn";
@@ -280,31 +280,12 @@ export default function Desk({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <LiveCat size={26} />
           <h2 className="display truncate text-[14.5px] text-ink">
-            {msgs.length > 0 ? s.session?.topic || s.session?.title || "Study" : "Miko"}
+            {msgs.length > 0 ? s.session?.title || s.session?.topic || "Study" : "Miko"}
           </h2>
           {msgs.length > 0 && s.session?.mode === "exam" && (
             <Tag tone="accent" className="shrink-0">exam</Tag>
           )}
         </div>
-
-        {msgs.length > 0 && (
-          <Btn
-            size="icon"
-            variant="quiet"
-            title="Export as Markdown"
-            onClick={() => {
-              const md = sessionToMarkdown(s.session);
-              const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `${(s.session.topic || s.session.title).replace(/[^\w\s-]/g, "").replace(/\s+/g, "-").toLowerCase()}.md`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            <ArrowDown size={15} />
-          </Btn>
-        )}
 
         <Btn size="icon" variant="quiet" title="Themes & appearance (⌘,)" onClick={onOpenAppearance}>
           <Palette size={15} />
@@ -356,7 +337,7 @@ export default function Desk({
           ) : (
             <div className="study-col px-4 pb-10 pt-8 sm:px-8">
               <div className="space-y-8">
-                {msgs.map((m) => (
+                {msgs.filter((m) => !m.hidden).map((m) => (
                   <ErrorBoundary key={m.id} compact fallbackTitle="Could not display this message">
                     <Turn m={m} />
                   </ErrorBoundary>
@@ -389,6 +370,13 @@ export default function Desk({
    ============================================================ */
 function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpenApi: () => void }) {
   const s = useStore();
+  const previousStudy = useMemo(
+    () =>
+      s.sessions
+        .filter((study) => study.id !== s.session.id && (study.topic.trim() || study.messages.length > 0))
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0],
+    [s.sessions, s.session.id],
+  );
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState("");
   const [goal, setGoal] = useState("");
@@ -428,6 +416,23 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
           {INTRO_SUB}
         </p>
       </div>
+
+      {previousStudy && (
+        <button
+          type="button"
+          onClick={() => s.selectSession(previousStudy.id)}
+          className="focus-ring sheet mb-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:border-linehard"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="smallcaps block text-accent">Pick up where you left off</span>
+            <span className="mt-1 block truncate text-[14px] font-medium text-ink">{previousStudy.title || previousStudy.topic}</span>
+            <span className="mt-0.5 block text-[11.5px] text-ink3">
+              {previousStudy.mode === "exam" ? "Exam prep" : "Deep concepts"}
+            </span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-ink3" />
+        </button>
+      )}
 
       <div className="sheet rounded-2xl p-4 sm:p-5">
         <div className="flex items-center gap-2">

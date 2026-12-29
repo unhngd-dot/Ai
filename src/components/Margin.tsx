@@ -34,7 +34,6 @@ const TABS: { id: MarginTab; label: string; icon: React.ReactNode }[] = [
   { id: "memory", label: "Memory", icon: <Brain size={14} /> },
   { id: "source", label: "Notes", icon: <FileText size={14} /> },
   { id: "api", label: "API", icon: <Zap size={14} /> },
-  { id: "account", label: "Sign in", icon: <LogIn size={14} /> },
   { id: "about", label: "About", icon: <Info size={14} /> },
 ];
 
@@ -63,12 +62,23 @@ export default function Margin({
         <span className="truncate text-[11px] text-ink3">
           {auth.fullstackActive ? "synced to server" : "notes, problems, keys"}
         </span>
-        <button onClick={onClose} className="focus-ring ml-auto shrink-0 rounded p-1 text-ink3 hover:text-ink">
+        <button
+          type="button"
+          onClick={() => setTab("account")}
+          className={cn(
+            "focus-ring ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-[11.5px] font-medium",
+            activeTab === "account" ? "bg-accent/10 text-accent" : "text-ink2 hover:bg-raise",
+          )}
+        >
+          <LogIn size={13} />
+          {auth.profile ? "Account" : "Sign in"}
+        </button>
+        <button onClick={onClose} className="focus-ring shrink-0 rounded p-1 text-ink3 hover:text-ink">
           <X size={14} />
         </button>
       </div>
 
-      <div className="grid grid-cols-5 border-b border-line">
+      <div className="grid grid-cols-4 border-b border-line">
         {TABS.map((t) => {
           const badge = t.id === "memory" && s.dueCount > 0 ? s.dueCount : undefined;
           const active = activeTab === t.id;

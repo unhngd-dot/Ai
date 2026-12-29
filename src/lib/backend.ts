@@ -239,6 +239,7 @@ export const backendApi = {
       replyTo?: string;
       providerId: string;
       model: string;
+      systemPrompt?: string;
       key?: string;
       customBaseUrl?: string;
       temperature: number;

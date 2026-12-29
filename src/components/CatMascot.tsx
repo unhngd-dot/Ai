@@ -6,7 +6,7 @@ import { cn } from "../utils/cn";
 export type CatMood = "idle" | "thinking" | "writing" | "waiting" | "happy" | "sleepy" | "celebrate";
 
 const MOOD_LABELS: Record<CatMood, string> = {
-  idle: `Hey, I'm ${CAT_NAME} — ready when you are`,
+  idle: `${CAT_NAME}, ready to study`,
   thinking: "Miko is thinking…",
   writing: "Miko is writing this out…",
   waiting: "Miko is waiting for your answer",

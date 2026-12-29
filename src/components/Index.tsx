@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Copy, Palette, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Copy, Palette, Plus, Search, Trash2, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
 import { useStore } from "../lib/store";
 import { providerById } from "../lib/providers";
@@ -32,6 +32,26 @@ export default function Index({
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [savingRename, setSavingRename] = useState(false);
+
+  const saveRename = async (id: string) => {
+    const title = draft.trim();
+    if (!title) {
+      setRenameError("Study titles cannot be blank.");
+      return;
+    }
+    setSavingRename(true);
+    setRenameError(null);
+    try {
+      await s.renameSession(id, title);
+      setEditing(null);
+    } catch (e) {
+      setRenameError(String(e instanceof Error ? e.message : e));
+    } finally {
+      setSavingRename(false);
+    }
+  };
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -109,23 +129,47 @@ export default function Index({
                 >
                   {active && <span className="absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-r bg-accent" />}
                   {editing === x.id ? (
-                    <input
-                      autoFocus
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          s.renameSession(x.id, draft.trim());
-                          setEditing(null);
-                        }
-                        if (e.key === "Escape") setEditing(null);
-                      }}
-                      onBlur={() => {
-                        s.renameSession(x.id, draft.trim());
-                        setEditing(null);
-                      }}
-                      className="min-w-0 flex-1 rounded border border-accent bg-paper px-1.5 py-0.5 text-[12.5px] text-ink outline-none"
-                    />
+                    <div className="min-w-0 flex-1">
+                      <input
+                        autoFocus
+                        value={draft}
+                        aria-label={`Rename ${x.title}`}
+                        onChange={(e) => {
+                          setDraft(e.target.value);
+                          setRenameError(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void saveRename(x.id);
+                          if (e.key === "Escape" && !savingRename) {
+                            setEditing(null);
+                            setRenameError(null);
+                          }
+                        }}
+                        className="w-full rounded border border-accent bg-paper px-1.5 py-1.5 text-[12.5px] text-ink outline-none"
+                      />
+                      <div className="mt-1 flex justify-end gap-1">
+                        <button
+                          type="button"
+                          disabled={savingRename}
+                          onClick={() => {
+                            setEditing(null);
+                            setRenameError(null);
+                          }}
+                          className="focus-ring min-h-9 rounded px-2 text-[11px] text-ink3 hover:bg-raise disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingRename}
+                          onClick={() => void saveRename(x.id)}
+                          className="focus-ring min-h-9 rounded bg-ink px-2.5 text-[11px] font-medium text-paper disabled:opacity-50"
+                        >
+                          {savingRename ? "Saving…" : "Save"}
+                        </button>
+                      </div>
+                      {renameError && <p className="mt-1 text-[10.5px] leading-snug text-err">{renameError}</p>}
+                    </div>
                   ) : (
                     <>
                       <button
@@ -133,10 +177,6 @@ export default function Index({
                         onClick={() => {
                           s.selectSession(x.id);
                           onClose();
-                        }}
-                        onDoubleClick={() => {
-                          setDraft(x.title);
-                          setEditing(x.id);
                         }}
                         className="focus-ring min-w-0 flex-1 rounded text-left"
                       >
@@ -146,22 +186,25 @@ export default function Index({
                         <div className="mt-0.5 text-[10.5px] text-ink3">{ago(x.updatedAt)}</div>
                       </button>
 
-                      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                        <button type="button" title="Duplicate" onClick={() => s.duplicateSession(x.id)} className="rounded p-1 text-ink3 hover:text-ink">
-                          <Copy size={11} />
-                        </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
                         <button
                           type="button"
+                          disabled={savingRename}
                           title="Rename"
+                          aria-label={`Rename ${x.title}`}
                           onClick={() => {
                             setDraft(x.title);
+                            setRenameError(null);
                             setEditing(x.id);
                           }}
-                          className="rounded p-1 text-ink3 hover:text-ink"
+                          className="focus-ring min-h-9 rounded px-1.5 text-[10.5px] font-medium text-accent hover:bg-raise"
                         >
-                          <Pencil size={11} />
+                          Rename
                         </button>
-                        <button type="button" title="Delete" onClick={() => s.deleteSession(x.id)} className="rounded p-1 text-ink3 hover:text-err">
+                        <button type="button" title="Duplicate" onClick={() => s.duplicateSession(x.id)} className="focus-ring rounded p-1 text-ink3 hover:text-ink">
+                          <Copy size={11} />
+                        </button>
+                        <button type="button" title="Delete" onClick={() => s.deleteSession(x.id)} className="focus-ring rounded p-1 text-ink3 hover:text-err">
                           <Trash2 size={11} />
                         </button>
                       </div>
