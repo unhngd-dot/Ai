@@ -18,12 +18,12 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useStore } from "../lib/store";
-import { PROVIDERS, providerById } from "../lib/providers";
-import { listModels, testConnection, toCurl } from "../lib/api";
-import { MEMORY_META, type MemoryKind } from "../lib/types";
-import { uid } from "../lib/types";
-import { cn } from "../utils/cn";
+import { useStore } from "./store";
+import { PROVIDERS, providerById } from "./providers";
+import { listModels, testConnection, toCurl } from "./api";
+import { MEMORY_META, type MemoryKind } from "./types";
+import { uid } from "./types";
+import { cn } from "./cn";
 import { Btn, Empty, Field, Tag, areaCls, inputCls } from "./ui";
 
 type Tab = "memory" | "practice" | "source" | "api";

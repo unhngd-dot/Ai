@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { tryCompile, parsePlot, type Fn, type Param } from "../lib/math";
+import { tryCompile, parsePlot, type Fn, type Param } from "./math";
 
 /* ============================================================
    Number formatting
