@@ -1,4 +1,9 @@
-  "icons": [
+{
+  "name": "Ai App",
+  "short_name": "Ai",
+  "start_url": "/Ai/",
+  "display": "standalone",
+"icons": [
     {
       "src": "/Ai/launchericon-192x192.png",
       "sizes": "192x192",
