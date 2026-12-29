@@ -530,7 +530,7 @@ export function AccountPanel({
   const [localName, setLocalName] = useState("");
   const [urlDraft, setUrlDraft] = useState(a.serverUrl);
   const [showServerBox, setShowServerBox] = useState(false);
-  const [showSignInForm, setShowSignInForm] = useState(true);
+  const [authMode, setAuthMode] = useState<"register" | "login">("register");
   const [showSetup, setShowSetup] = useState(false);
   const [idDraft, setIdDraft] = useState(a.clientId);
   const [btnHost, setBtnHost] = useState<HTMLDivElement | null>(null);
@@ -737,82 +737,106 @@ export function AccountPanel({
           )}
         </div>
       ) : a.serverInfo ? (
-        /* Backend connected — clean sign-in; creates the account on first use */
+        /* Email accounts and workspace sync require the connected backend. */
         <div className="sheet rounded-md p-4">
-          <button
-            type="button"
-            onClick={() => setShowSignInForm((v) => !v)}
-            className="focus-ring flex w-full items-center justify-between text-left"
-          >
-            <span className="display text-[15px] text-ink">Sign in</span>
-            <span className="text-[11px] text-ink3">{showSignInForm ? "−" : "+"}</span>
-          </button>
+          <span className="display text-[15px] text-ink">Your Miko account</span>
 
-          {showSignInForm && (
-            <form
-              className="settle mt-3 space-y-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void run("auth", async () => {
-                  try {
-                    await a.loginServer({ email, password });
-                  } catch (e: any) {
-                    if (String(e?.message || "").includes("Incorrect email or password")) {
-                      await a.registerServer({ email, password, name, workspace: getWorkspaceSnapshot?.() });
-                    } else {
-                      throw e;
-                    }
-                  }
-                });
-              }}
-            >
+          <div className="mt-3 grid grid-cols-2 rounded-md border border-line bg-paper2 p-0.5">
+            {(["register", "login"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => {
+                  setAuthMode(mode);
+                  setErr(null);
+                }}
+                aria-pressed={authMode === mode}
+                className={`focus-ring rounded px-2 py-1.5 text-[12px] transition-colors ${
+                  authMode === mode ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2"
+                }`}
+              >
+                {mode === "register" ? "Create account" : "Sign in"}
+              </button>
+            ))}
+          </div>
+
+          <form
+            className="settle mt-3 space-y-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run("auth", async () => {
+                const normalizedEmail = email.trim().toLowerCase();
+                if (authMode === "register") {
+                  await a.registerServer({
+                    email: normalizedEmail,
+                    password,
+                    name: name.trim(),
+                    workspace: getWorkspaceSnapshot?.(),
+                  });
+                } else {
+                  await a.loginServer({ email: normalizedEmail, password });
+                }
+              });
+            }}
+          >
+            {authMode === "register" && (
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
-              />
-              <input
-                type="email"
+                autoComplete="name"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Sign in with email"
                 className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
               />
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create password"
-                className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
-              />
-              <button
-                type="submit"
-                disabled={busy === "auth"}
-                className="focus-ring w-full rounded-md bg-ink py-2 text-[12.5px] font-medium text-paper hover:bg-ink2 disabled:opacity-50"
-              >
-                {busy === "auth" ? "Working…" : "Sign in"}
-              </button>
+            )}
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email address"
+              className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
+            />
+            <input
+              type="password"
+              required
+              minLength={authMode === "register" ? 6 : undefined}
+              autoComplete={authMode === "register" ? "new-password" : "current-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={authMode === "register" ? "Create a password (6+ characters)" : "Password"}
+              className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
+            />
+            <button
+              type="submit"
+              disabled={busy === "auth"}
+              className="focus-ring w-full rounded-md bg-ink py-2 text-[12.5px] font-medium text-paper hover:bg-ink2 disabled:opacity-50"
+            >
+              {busy === "auth" ? "Working…" : authMode === "register" ? "Create account & sync chats" : "Sign in"}
+            </button>
 
-              {a.serverInfo.googleOAuth && (
-                <button
-                  type="button"
-                  onClick={() => run("google", () => a.startGoogleServerFlow())}
-                  disabled={busy === "google"}
-                  className="focus-ring flex w-full items-center justify-center gap-2 rounded-md border border-line bg-paper2 py-2 text-[12.5px] text-ink hover:border-linehard"
-                >
-                  Continue with Google
-                </button>
-              )}
-            </form>
-          )}
+            {a.serverInfo.googleOAuth && (
+              <button
+                type="button"
+                onClick={() => run("google", () => a.startGoogleServerFlow())}
+                disabled={busy === "google"}
+                className="focus-ring flex w-full items-center justify-center gap-2 rounded-md border border-line bg-paper2 py-2 text-[12.5px] text-ink hover:border-linehard"
+              >
+                Continue with Google
+              </button>
+            )}
+          </form>
+          <p className="mt-2 text-[11px] leading-snug text-ink3">
+            Creating an account links this device's current study chats to your email. Sign in on another device to sync them.
+          </p>
         </div>
       ) : (
         /* Standalone browser fallback */
         <div className="space-y-3">
+          <p className="rounded-md border border-line bg-paper2 px-3 py-2.5 text-[11.5px] leading-relaxed text-ink3">
+            Email accounts and chat syncing need a connected backend. Use <strong className="font-medium text-ink2">server url</strong> above to connect one; local chats remain on this device until then.
+          </p>
           <div className="sheet rounded-md p-3">
             <div className="mb-2 flex items-baseline justify-between">
               <span className="smallcaps text-ink3">Google (browser-only)</span>
