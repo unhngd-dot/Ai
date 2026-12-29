@@ -1,7 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1e1c18"/>
-  <path d="M92 154c66-24 119-13 164 18v208c-45-31-98-42-164-18V154Z" fill="#fbf7ee"/>
-  <path d="M420 154c-66-24-119-13-164 18v208c45-31 98-42 164-18V154Z" fill="#f4efe3"/>
-  <path d="M256 172v208" fill="none" stroke="#9a3d1b" stroke-linecap="round" stroke-width="16"/>
-  <path d="M126 202c42-10 76-5 107 9M126 246c42-10 76-5 107 9M279 211c31-14 65-19 107-9m-107 53c31-14 65-19 107-9" fill="none" stroke="#7d7666" stroke-linecap="round" stroke-width="12"/>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <image href="/Ai/launchericon.png" width="512" height="512"/>
 </svg>
