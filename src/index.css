@@ -1,0 +1,685 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Miko — Crafted Study Themes
+   1) "atelier" (default): warm ivory manuscript on stone desk
+   2) "sage": botanical library green-linen & cream broadsheet
+   3) "midnight": warm obsidian slate & luminous copper/verdigris
+   ============================================================ */
+
+:root,
+html[data-theme="atelier"] {
+  --desk: #e6dfd1;
+  --rail: #f2ece0;
+  --paper: #fdfaf3;
+  --paper-2: #f4efe4;
+  --raise: rgba(27, 25, 21, 0.045);
+  --line: rgba(27, 25, 21, 0.12);
+  --line-soft: rgba(27, 25, 21, 0.065);
+  --line-hard: rgba(27, 25, 21, 0.26);
+
+  --ink: #1b1915;
+  --ink-2: #403a31;
+  --ink-3: #6b6356;
+
+  --accent: #a03618; /* oxblood terracotta */
+  --accent-2: #0f6259; /* deep viridian teal */
+  --accent-3: #926608; /* antiqued brass */
+  --mark: rgba(235, 188, 74, 0.38);
+
+  --ok: #256840;
+  --warn: #9a660a;
+  --err: #ab2e24;
+
+  --shadow-1: 0 1px 2px rgba(34, 28, 18, 0.05), 0 3px 10px -2px rgba(34, 28, 18, 0.06);
+  --shadow-2: 0 4px 10px rgba(34, 28, 18, 0.08), 0 18px 40px -14px rgba(34, 28, 18, 0.2);
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-text: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --lesson-size: 16.5px;
+  --content-max: 46rem;
+  --radius-card: 12px;
+  --radius-ctrl: 7px;
+}
+
+html[data-theme="sage"] {
+  --desk: #dce4da;
+  --rail: #e7ede5;
+  --paper: #fcfcf8;
+  --paper-2: #eef3ec;
+  --raise: rgba(23, 33, 28, 0.045);
+  --line: rgba(23, 33, 28, 0.12);
+  --line-soft: rgba(23, 33, 28, 0.065);
+  --line-hard: rgba(23, 33, 28, 0.25);
+
+  --ink: #17211c;
+  --ink-2: #36453d;
+  --ink-3: #5d6e64;
+
+  --accent: #185e47; /* deep pine */
+  --accent-2: #9c4123; /* warm sienna */
+  --accent-3: #8c6a10; /* ochre */
+  --mark: rgba(182, 214, 126, 0.42);
+
+  --ok: #1d6b47;
+  --warn: #97670c;
+  --err: #a83328;
+
+  --shadow-1: 0 1px 2px rgba(20, 32, 24, 0.05), 0 3px 10px -2px rgba(20, 32, 24, 0.06);
+  --shadow-2: 0 4px 10px rgba(20, 32, 24, 0.08), 0 18px 40px -14px rgba(20, 32, 24, 0.18);
+}
+
+html[data-theme="midnight"],
+html.night {
+  --desk: #090b0f;
+  --rail: #101319;
+  --paper: #161a22;
+  --paper-2: #1d222c;
+  --raise: rgba(237, 231, 218, 0.045);
+  --line: rgba(237, 231, 218, 0.12);
+  --line-soft: rgba(237, 231, 218, 0.065);
+  --line-hard: rgba(237, 231, 218, 0.28);
+
+  --ink: #eee8dc;
+  --ink-2: #c7c0b0;
+  --ink-3: #908979;
+
+  --accent: #ea7d4a; /* luminous copper */
+  --accent-2: #4ecab6; /* verdigris mint */
+  --accent-3: #dfb448; /* warm gold */
+  --mark: rgba(218, 168, 68, 0.26);
+
+  --ok: #6cc28e;
+  --warn: #e0b048;
+  --err: #ec7565;
+
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.5), 0 20px 44px -14px rgba(0, 0, 0, 0.72);
+}
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-rail: var(--rail);
+  --color-paper: var(--paper);
+  --color-paper2: var(--paper-2);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-linesoft: var(--line-soft);
+  --color-linehard: var(--line-hard);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-ink3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent-2);
+  --color-accent3: var(--accent-3);
+  --color-mark: var(--mark);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-err: var(--err);
+  --font-display: var(--font-display);
+  --font-text: var(--font-text);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+    transition: background 0.3s ease, color 0.25s ease;
+  }
+  ::selection {
+    background: var(--mark);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* ---------- scrollbars ---------- */
+.thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hard) transparent;
+}
+.thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin::-webkit-scrollbar-thumb {
+  background: var(--line-hard);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.thin::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
+  background-clip: padding-box;
+}
+.thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- tactile paper surfaces ---------- */
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+  border-radius: var(--radius-card, 12px);
+}
+.sheet-2 {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ctrl, 7px);
+}
+.study-col {
+  width: 100%;
+  max-width: var(--content-max, 46rem);
+  margin-left: auto;
+  margin-right: auto;
+}
+.desk-stage {
+  background-color: var(--paper);
+  box-shadow: var(--shadow-1);
+}
+
+/* Surface patterns controlled by Appearance -> Surface */
+html[data-surface="dots"] .desk-stage {
+  background-image: radial-gradient(var(--line) 1.05px, transparent 1.05px);
+  background-size: 22px 22px;
+}
+html[data-surface="grid"] .desk-stage {
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+html[data-surface="ruled"] .desk-stage {
+  background-image: linear-gradient(transparent 29px, var(--line-soft) 30px);
+  background-size: 100% 30px;
+}
+
+/* subtle graph-paper backing for interactive figure canvases */
+.drafting-plate {
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* faint paper grain (active when surface is grain) */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.04'/%3E%3C/svg%3E");
+}
+html[data-surface="grain"] .grain::before,
+html:not([data-surface]) .grain::before {
+  opacity: 0.42;
+}
+
+/* ---------- typography helpers ---------- */
+.display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+.smallcaps {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.underline-hand {
+  background-image: linear-gradient(to right, var(--accent-2), var(--accent-2));
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+  background-position: 0 94%;
+}
+
+/* ---------- focus ---------- */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px color-mix(in srgb, var(--accent-2) 65%, transparent);
+}
+
+/* ---------- inputs ---------- */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3.5px;
+  border-radius: 99px;
+  background: var(--line-hard);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 15px;
+  width: 15px;
+  border-radius: 99px;
+  background: var(--paper);
+  border: 2.5px solid var(--accent-2);
+  cursor: grab;
+  box-shadow: var(--shadow-1);
+}
+input[type="range"]::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border-radius: 99px;
+  background: var(--paper);
+  border: 2.5px solid var(--accent-2);
+  cursor: grab;
+}
+
+/* ---------- animations: restrained ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes think {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.rise {
+  animation: rise 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.settle {
+  animation: settle 0.2s ease-out both;
+}
+.thinking span {
+  animation: think 1.25s ease-in-out infinite;
+}
+.thinking span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.thinking span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+.draw-line {
+  stroke-dasharray: 1000;
+  animation: draw 1.4s ease-out both;
+}
+
+/* ---------- Cat companion animations ---------- */
+@keyframes cat-paw-bounce {
+  0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 0.45; }
+  45% { transform: translateY(-4px) rotate(10deg); opacity: 1; }
+}
+.cat-paws svg {
+  animation: cat-paw-bounce 1.05s ease-in-out infinite;
+}
+.cat-hero {
+  animation: settle 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes loader-glow {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.12); }
+}
+.cat-loader-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%);
+  filter: blur(30px);
+  animation: loader-glow 2.4s ease-in-out infinite;
+}
+@keyframes loader-fill {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(280%); }
+}
+.cat-loader-fill {
+  animation: loader-fill 1.05s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-mascot *,
+  .cat-avatar *,
+  .cat-paws svg,
+  .cat-loader-glow,
+  .cat-loader-fill,
+  .cat-hero {
+    animation: none !important;
+  }
+}
+
+/* typing caret */
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: think 1s steps(2, start) infinite;
+}
+
+/* ================= LESSON TYPE (markdown) ================= */
+.lesson {
+  font-family: var(--font-text);
+  font-size: var(--lesson-size, 16.5px);
+  line-height: 1.78;
+  color: var(--ink);
+  word-break: break-word;
+}
+.lesson > *:first-child {
+  margin-top: 0;
+}
+.lesson > *:last-child {
+  margin-bottom: 0;
+}
+.lesson p {
+  margin: 0.85em 0;
+}
+.lesson h1,
+.lesson h2,
+.lesson h3,
+.lesson h4 {
+  margin: 1.55em 0 0.55em;
+  line-height: 1.28;
+}
+.lesson h1 {
+  font-size: 1.48em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--line);
+}
+.lesson h2 {
+  font-size: 1.25em;
+}
+.lesson h3 {
+  font-size: 1.08em;
+  color: var(--ink);
+}
+.lesson h4 {
+  font-family: var(--font-text);
+  font-size: 1em;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--ink-2);
+}
+.lesson strong {
+  font-weight: 600;
+  background: var(--mark);
+  padding: 0 0.16em;
+  border-radius: 3px;
+}
+.lesson em {
+  color: var(--ink-2);
+}
+.lesson ul,
+.lesson ol {
+  margin: 0.7em 0;
+  padding-left: 1.4em;
+}
+.lesson ul {
+  list-style: none;
+  padding-left: 1.25em;
+}
+.lesson ul > li {
+  position: relative;
+  margin: 0.45em 0;
+}
+.lesson ul > li::before {
+  content: "";
+  position: absolute;
+  left: -0.95em;
+  top: 0.72em;
+  width: 6px;
+  height: 1.5px;
+  background: var(--accent);
+}
+.lesson ol {
+  list-style: decimal;
+}
+.lesson ol > li {
+  margin: 0.45em 0;
+  padding-left: 0.15em;
+}
+.lesson ol > li::marker {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.lesson li > ul,
+.lesson li > ol {
+  margin: 0.35em 0;
+}
+.lesson a {
+  color: var(--accent-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.lesson hr {
+  border: none;
+  margin: 2em 0;
+  background-image: linear-gradient(90deg, var(--line) 0 8px, transparent 8px 16px);
+  background-size: 16px 1px;
+  height: 1px;
+}
+.lesson blockquote {
+  margin: 1.2em 0;
+  padding: 0.1em 0 0.1em 1.1em;
+  border-left: 2px solid var(--accent-3);
+  color: var(--ink-2);
+  font-style: italic;
+}
+.lesson blockquote p {
+  margin: 0.45em 0;
+}
+
+/* callouts */
+.callout {
+  margin: 1.35em 0;
+  border: 1px solid var(--line);
+  border-left-width: 3.5px;
+  background: var(--paper-2);
+  padding: 0.85em 1.05em;
+  border-radius: 6px;
+}
+.callout p {
+  margin: 0.4em 0;
+}
+.callout .callout-title {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin: 0 0 0.3em;
+}
+.callout .callout-heading {
+  font-family: var(--font-display);
+  font-size: 0.96em;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 0.3em;
+}
+.callout-why {
+  border-left-color: var(--accent);
+}
+.callout-why .callout-title {
+  color: var(--accent);
+}
+.callout-note {
+  border-left-color: var(--accent-2);
+}
+.callout-note .callout-title {
+  color: var(--accent-2);
+}
+.callout-misconception,
+.callout-warn {
+  border-left-color: var(--err);
+  background: color-mix(in srgb, var(--err) 5%, var(--paper-2));
+}
+.callout-misconception .callout-title,
+.callout-warn .callout-title {
+  color: var(--err);
+}
+.callout-source {
+  border-left-color: var(--accent-3);
+}
+.callout-source .callout-title {
+  color: var(--accent-3);
+}
+.callout-check {
+  border-left-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 8%, var(--paper));
+}
+.callout-check .callout-title {
+  color: var(--accent-2);
+}
+
+/* inline + block code */
+.lesson code {
+  font-family: var(--font-mono);
+  font-size: 0.855em;
+}
+.lesson :not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  white-space: pre-wrap;
+}
+.lesson pre {
+  margin: 0;
+  padding: 13px 15px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  line-height: 1.62;
+  color: var(--ink-2);
+}
+
+/* tables: printed textbook style */
+.lesson table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.92em;
+  font-family: var(--font-text);
+}
+.lesson thead th {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--paper-2);
+  text-align: left;
+  padding: 0.55em 0.8em;
+  border-bottom: 1.5px solid var(--line-hard);
+}
+.lesson tbody td {
+  padding: 0.55em 0.8em;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+.lesson tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* KaTeX */
+.katex-mathml {
+  position: absolute;
+  clip: rect(1px, 1px, 1px, 1px);
+  padding: 0;
+  border: 0;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.lesson .katex {
+  font-size: 1.04em;
+}
+.lesson .katex-display {
+  margin: 1.35em 0;
+  padding: 0.6em 0.9em;
+  background: var(--paper-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.lesson .katex-display > .katex {
+  font-size: 1.12em;
+}
+
+/* syntax tokens */
+.tk-key {
+  color: var(--accent);
+}
+.tk-str {
+  color: var(--accent-2);
+}
+.tk-num {
+  color: var(--accent-3);
+}
+.tk-com {
+  color: var(--ink-3);
+  font-style: italic;
+}
+.tk-fn {
+  color: var(--accent-2);
+}
