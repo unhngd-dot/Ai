@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CatLoader } from "./components/CatLoader";
 import AppearanceModal from "./components/AppearanceModal";
@@ -9,7 +9,7 @@ import Margin, { type MarginTab } from "./components/Margin";
 import { StoreProvider, useStore } from "./lib/store";
 import { AuthProvider } from "./lib/auth";
 import { cn } from "./utils/cn";
-import UpdateChecker from "./components/UpdateChecker";
+import UpdateChecker, { UpdateProvider } from "./components/UpdateChecker";
 
 function Toasts() {
   const s = useStore();
@@ -39,6 +39,7 @@ function Shell() {
   const [marginTab, setMarginTab] = useState<MarginTab>("memory");
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [booting, setBooting] = useState(true);
+  const finishBooting = useCallback(() => setBooting(false), []);
 
   const openMarginTo = (tab?: MarginTab) => {
     if (tab) {
@@ -105,9 +106,8 @@ function Shell() {
       </aside>
 
       <AppearanceModal open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
-      <UpdateChecker />
       <Toasts />
-      {booting && <CatLoader onDone={() => setBooting(false)} />}
+      {booting && <CatLoader onDone={finishBooting} />}
     </div>
   );
 }
@@ -117,7 +117,10 @@ export default function App() {
     <ErrorBoundary fallbackTitle="Miko hit a display issue">
       <AuthProvider>
         <StoreProvider>
-          <Shell />
+          <UpdateProvider>
+            <Shell />
+            <UpdateChecker />
+          </UpdateProvider>
         </StoreProvider>
       </AuthProvider>
     </ErrorBoundary>

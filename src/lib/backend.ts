@@ -4,6 +4,20 @@ import type { Attachment, DueMemoryItem, MemoryItem, MemoryKind, Problem, Server
 const SERVER_URL_KEY = "fp-server-url";
 const TOKEN_KEY = "fp-auth-token";
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isAuthError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
 export function getSavedServerUrl(): string {
   return (localStorage.getItem(SERVER_URL_KEY) || "").replace(/\/+$/, "");
 }
@@ -15,13 +29,14 @@ export function setSavedServerUrl(url: string) {
 }
 
 export function getAuthToken(): string {
-  // Pick up token returned in hash after Google OAuth redirect
-  if (typeof window !== "undefined" && window.location.hash.includes("fp_token=")) {
-    const m = /fp_token=([^&]+)/.exec(window.location.hash);
-    if (m?.[1]) {
-      const tok = decodeURIComponent(m[1]);
+  // Pick up a token returned in the hash after an OAuth redirect. URLSearchParams
+  // also handles malformed input without breaking the whole app.
+  if (typeof window !== "undefined" && window.location.hash) {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const tok = params.get("fp_token");
+    if (tok) {
       localStorage.setItem(TOKEN_KEY, tok);
-      history.replaceState(null, "", window.location.pathname + window.location.search);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
       return tok;
     }
   }
@@ -44,7 +59,13 @@ async function req<T = any>(base: string, path: string, init: RequestInit = {}):
   if (init.body && typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const res = await fetch(apiUrl(base, path), { ...init, headers, credentials: "include" });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(base, path), { ...init, headers, credentials: "include" });
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AbortError") throw cause;
+    throw new ApiError("Could not reach the Miko server. Check the server URL and your connection.");
+  }
   const text = await res.text();
   let json: any = null;
   try {
@@ -52,7 +73,7 @@ async function req<T = any>(base: string, path: string, init: RequestInit = {}):
   } catch {
     json = { error: text };
   }
-  if (!res.ok) throw new Error(json?.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(json?.error || `Request failed (${res.status})`, res.status);
   return json as T;
 }
 

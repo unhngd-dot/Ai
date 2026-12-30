@@ -22,10 +22,10 @@ function useCatColors() {
     const accent = (s.settings.appearance?.accentOverride || "").trim();
     const dark =
       typeof document !== "undefined" && document.documentElement.classList.contains("night");
-    // Keep the cat's signature orange by default; only shift if a custom accent is picked.
-    const fur = accent && /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#e54321";
-    const cream = dark ? "#f5efe3" : "#fffaf0";
-    const ink = dark ? "#f2ece0" : "#0d0c0b";
+    // Match the logo's orange, warm cream, and near-black linework by default.
+    const fur = accent && /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#f0462c";
+    const cream = "#f4f3e8";
+    const ink = dark ? "#f2ece0" : "#111111";
     return { fur, cream, ink };
   }, [s.settings.appearance?.accentOverride, s.settings.theme]);
 }

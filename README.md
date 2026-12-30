@@ -1,0 +1,83 @@
+# Miko
+
+Miko is a React + TypeScript study tutor with an Android Capacitor shell.
+
+## Development
+
+```bash
+npm ci
+npm run typecheck
+npm run build
+```
+
+## Versioning and Android releases
+
+- `package.json.version` is the semantic version: currently `1.0.1`.
+- `package.json.android.versionCode` is the Android build number: currently `101`.
+- The app displays `miko-v1.0.1` (with the native build number when available).
+- Git release tags remain `v1.0.1`, `v1.0.2`, and so on.
+
+For each release, increment **both** `version` and `android.versionCode`. Never
+reuse an Android version code. The first official release uses build `101`.
+If you installed an older test APK that used the previous timestamp-based
+version code, uninstall it before installing this first official release;
+Android may otherwise report a downgrade.
+
+The Android workflow builds signed APK and AAB artifacts and publishes them as
+`miko-v<version>.apk` and `miko-v<version>.aab`.
+
+Release signing uses the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and
+`KEY_PASSWORD` GitHub secrets.
+
+## Updates
+
+On Android, Miko checks GitHub's latest release when it opens and when it returns
+to the foreground. **About → Updates → Check for updates** starts the same check
+manually. The update dialog shows release notes and opens the downloaded APK for
+installation.
+
+## Play Store
+
+Play Console configuration is external to this repository. To publish there,
+create the Play Console app, complete its listing/privacy requirements, and upload
+the signed AAB produced by `npm run build:android:bundle`. Keep the same signing
+key for every release.
+
+## Backend and email/password accounts
+
+The repository includes an Express + SQLite backend in `server/`. It provides
+email/password registration and login, workspace sync, memory and practice
+routes, PDF/text source uploads, encrypted provider keys, and provider proxy
+routes used by the app.
+
+```bash
+npm ci
+cp .env.example .env
+# Edit .env and set a strong, stable KEY_ENCRYPTION_KEY.
+npm run server
+```
+
+In another terminal, run `npm run dev`. In the app open **Account → Advanced
+settings → Server connection**, enter `http://localhost:3001` (without `/api`),
+and choose **Connect**. Then use **Create account** or **Sign in**.
+
+For a combined production deployment, run `npm run build` and then `npm start`.
+The server serves `dist/` and `/api` from the same origin. Use a persistent disk
+for `DATABASE_PATH`; do not put the SQLite file or `.env` in source control.
+Set `APP_URL` and `CORS_ORIGIN` to the public frontend origin. If the frontend
+and backend are hosted separately, enter the backend's base URL in the app's
+Advanced settings.
+
+Optional Google sign-in uses `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+`GOOGLE_REDIRECT_URI`. Provider keys can be supplied through the environment
+variables in `.env.example` or saved per user in **Margin → API**; saved keys are
+encrypted with AES-256-GCM and only masked values are returned to the browser.
+
+Run the backend integration tests with:
+
+```bash
+npm run test:server
+```
+
+The backend is not deployed automatically by this repository change. A running
+public backend URL is required before email/password login can work on a phone.

@@ -4,3 +4,10 @@ android/
 *.jks
 *.jks.base64
 *.keystore
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-shm
+*.db-wal

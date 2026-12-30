@@ -10,22 +10,6 @@ const M = (id: string, label: string, price?: [number, number], ctx?: string, ta
 
 export const PROVIDERS: ProviderDef[] = [
   {
-    id: "demo",
-    name: "Offline rehearsal",
-    blurb: "A local stand-in tutor. No key, no network — lets you try the interface before spending tokens.",
-    engine: "demo",
-    baseUrl: "local://rehearsal",
-    needsKey: false,
-    models: [
-      M("rehearsal-mini", "Rehearsal Mini", [0, 0], "32K", ["instant"]),
-      M("rehearsal-full", "Rehearsal Full", [0, 0], "128K", ["default"]),
-    ],
-    supportsImages: false,
-    supportsModels: false,
-    hue: "#8b8574",
-    glyph: "◌",
-  },
-  {
     id: "openai",
     name: "OpenAI",
     blurb: "GPT models over Chat Completions. Strong all-round tutor voice.",

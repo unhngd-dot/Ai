@@ -9,6 +9,11 @@ const __dirname = path.dirname(__filename);
 
 export default defineConfig({
   base: '/Ai/',
+  server: {
+    host: "0.0.0.0",
+    // Allow Arena's ephemeral preview hostname during local development.
+    allowedHosts: true,
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

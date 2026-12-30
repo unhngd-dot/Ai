@@ -12,8 +12,8 @@ import { generateImageDirect, streamChat, type GeneratedVisual } from "./api";
 import { useAuth } from "./auth";
 import { backendApi, extractPdfInBrowser } from "./backend";
 import { checkpointOf } from "./extract";
-import { providerById } from "./providers";
-import { buildSystemPrompt, openingInstruction, REHEARSAL_OPENING } from "./prompt";
+import { PROVIDERS, providerById } from "./providers";
+import { buildSystemPrompt, openingInstruction } from "./prompt";
 import { applyThemeToDom, DEFAULT_APPEARANCE } from "./themes";
 import type {
   AppearanceSettings,
@@ -33,9 +33,8 @@ import { uid } from "./types";
 const KEY = "first-principles-v1";
 
 const DEFAULT_SETTINGS: Settings = {
-  providerId: "demo",
+  providerId: "openai",
   models: {
-    demo: "rehearsal-full",
     openai: "gpt-5.2",
     anthropic: "claude-sonnet-5-5",
     gemini: "gemini-2.5-flash",
@@ -52,12 +51,29 @@ const DEFAULT_SETTINGS: Settings = {
   stream: true,
   theme: "atelier",
   appearance: { ...DEFAULT_APPEARANCE },
-  demoSpeed: 1,
   customBaseUrl: "http://localhost:1234/v1",
   customModel: "local-model",
   strictCheckpoint: true,
   showFigures: true,
 };
+
+function normalizeSettings(input: Partial<Settings> | undefined): Settings {
+  const merged: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...(input ?? {}),
+    models: { ...DEFAULT_SETTINGS.models, ...(input?.models ?? {}) },
+    appearance: { ...DEFAULT_APPEARANCE, ...(input?.appearance ?? {}) },
+  };
+
+  if (merged.providerId === "demo" || !PROVIDERS.some((p) => p.id === merged.providerId)) {
+    merged.providerId = PROVIDERS[0].id;
+  }
+  const provider = PROVIDERS.find((p) => p.id === merged.providerId) ?? PROVIDERS[0];
+  merged.models = { ...merged.models };
+  delete merged.models.demo;
+  if (!merged.models[provider.id]) merged.models[provider.id] = provider.models[0].id;
+  return merged;
+}
 
 export function blankSession(title = "Untitled study"): Session {
   const now = Date.now();
@@ -69,6 +85,7 @@ export function blankSession(title = "Untitled study"): Session {
     goal: "",
     timeBudget: "",
     mode: "understanding",
+    examStyle: "balanced",
     messages: [],
     memory: [],
     problems: [],
@@ -114,7 +131,6 @@ interface Store {
   busy: boolean;
   model: string;
   providerName: string;
-  rehearsal: boolean;
   awaiting: string | null;
   awaitingId: string | null;
   dueCount: number;
@@ -180,11 +196,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const boot = useMemo(load, []);
   const [sessions, setSessions] = useState<Session[]>(() => boot?.sessions ?? [blankSession()]);
   const [activeId, setActiveId] = useState<string>(() => boot?.activeId ?? "");
-  const [settings, setSettingsState] = useState<Settings>(() => ({
-    ...DEFAULT_SETTINGS,
-    ...(boot?.settings ?? {}),
-    appearance: { ...DEFAULT_APPEARANCE, ...(boot?.settings?.appearance ?? {}) },
-  }));
+  const [settings, setSettingsState] = useState<Settings>(() => normalizeSettings(boot?.settings));
   const [keys, setKeys] = useState<Record<string, string>>(() => boot?.keys ?? {});
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState(false);
@@ -235,15 +247,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       if (payload.user?.settings && Object.keys(payload.user.settings).length) {
-        setSettingsState((prev) => ({
-          ...prev,
-          ...payload.user.settings,
-          appearance: {
-            ...DEFAULT_APPEARANCE,
-            ...prev.appearance,
-            ...(payload.user.settings.appearance ?? {}),
-          },
-        }));
+        setSettingsState((prev) =>
+          normalizeSettings({
+            ...prev,
+            ...payload.user.settings,
+            appearance: { ...prev.appearance, ...(payload.user.settings.appearance ?? {}) },
+          }),
+        );
       }
       setDueCount(payload.dueCount ?? 0);
     });
@@ -314,11 +324,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setSettings = useCallback(
     (p: Partial<Settings>) =>
       setSettingsState((s) => {
-        const next = {
+        const next = normalizeSettings({
           ...s,
           ...p,
           appearance: p.appearance ? { ...DEFAULT_APPEARANCE, ...s.appearance, ...p.appearance } : s.appearance,
-        };
+        });
         syncSettings(next);
         return next;
       }),
@@ -812,7 +822,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           stream: st.stream,
           keys: keysRef.current,
           customBaseUrl: st.customBaseUrl,
-          demoSpeed: st.demoSpeed,
           session: s,
           signal: ctrl.signal,
           onDelta: (c) => {
@@ -1231,7 +1240,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     busy,
     model,
     providerName: providerById(settings.providerId).name,
-    rehearsal: settings.providerId === "demo",
     awaiting: awaiting ?? null,
     awaitingId: awaiting ? lastAssistant?.id ?? null : null,
     dueCount,
@@ -1280,7 +1288,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
-
-export { REHEARSAL_OPENING };
 
 export const estTokens = (s: string) => Math.max(1, Math.round(s.length / 3.8));
