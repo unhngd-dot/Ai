@@ -4,14 +4,14 @@ import { useStore } from "../lib/store";
 import { CatMascot, useReducedMotion } from "./CatMascot";
 
 const LOADER_LINES = [
-  "Unpacking first principles…",
-  "Checking the footing…",
-  "Following the thread…",
+  "Opening a pocket of possibilities…",
+  "Finding a sunny little study spot…",
+  "Turning the next page…",
   "Sharpening the pencil…",
   "Asking a good question…",
 ];
 
-/** Initial full-page animated Miko loading screen (brief, graceful, no blocking). */
+/** Initial full-page animated Doraemon loading screen (brief, graceful, no blocking). */
 export function CatLoader({ onDone }: { onDone: () => void }) {
   const s = useStore();
   const reducedMotion = useReducedMotion();

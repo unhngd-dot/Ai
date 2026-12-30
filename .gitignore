@@ -15,3 +15,9 @@ data/
 # Rejected patch fragments never belong in source control
 *.rej
 *.orig
+
+# Local tooling and preview artifacts
+.cache/
+
+# Local visual review captures (not application assets)
+previews/

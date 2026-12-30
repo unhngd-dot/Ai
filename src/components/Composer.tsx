@@ -1,3 +1,4 @@
+import { IS_DORAEMON_APP_PREVIEW } from "../lib/previewMode";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, BookMarked, HelpCircle, Image as ImageIcon, Loader2, Sparkles, Square, X } from "lucide-react";
 import { useAuth } from "../lib/auth";
@@ -63,7 +64,7 @@ export default function Composer() {
   const ta = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const p = providerById(s.settings.providerId);
-  const hasKey =
+  const hasKey = IS_DORAEMON_APP_PREVIEW ||
     !p.needsKey ||
     !!s.keys[p.id] ||
     !!auth.keyStatus[p.id] ||
@@ -125,7 +126,7 @@ export default function Composer() {
   const showQuickBar = Boolean(s.session.mode === "understanding" && s.awaiting && !s.busy && text.trim().length === 0 && !drawer);
 
   return (
-    <div className="shrink-0 bg-transparent px-3 pb-4 pt-2 sm:px-8">
+    <div className="story-composer shrink-0 bg-transparent px-3 pb-4 pt-2 sm:px-8">
       <div className="study-col">
         {/* Quiet quick-reply chips while waiting on a check */}
         {showQuickBar && (
@@ -317,7 +318,7 @@ export default function Composer() {
                 ? "Write your answer…"
                 : !hasKey
                   ? "Write a message (or add an API key in Margin)…"
-                  : "Write a message…"
+                  : "Tell me what’s on your mind…"
             }
             title="Enter adds a new line. Use Ctrl+Enter or the Send button to send."
             className="thin max-h-[240px] w-full resize-none bg-transparent px-4 pb-2 pt-3 text-[15px] leading-[1.6] text-ink placeholder:text-ink3 outline-none"

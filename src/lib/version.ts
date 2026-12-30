@@ -3,14 +3,14 @@ export interface ParsedVersion {
   prerelease: string[] | null;
 }
 
-/** Accept both the public Git tag (v1.0.4) and the display label (miko-v1.0.4). */
+/** Accept public tags and both legacy Miko and Doraemon display labels. */
 export function normalizeVersion(raw: string): string {
-  return raw.trim().replace(/^miko-v/i, "").replace(/^v/i, "");
+  return raw.trim().replace(/^(?:miko|doraemon)-v/i, "").replace(/^v/i, "");
 }
 
 export function formatAppVersion(raw: string): string {
   const version = normalizeVersion(raw);
-  return version ? `miko-v${version}` : "";
+  return version ? `doraemon-v${version}` : "";
 }
 
 export function parseVersion(raw: string): ParsedVersion {

@@ -7,9 +7,16 @@ import Desk from "./components/Desk";
 import Composer from "./components/Composer";
 import Margin, { type MarginTab } from "./components/Margin";
 import { StoreProvider, useStore } from "./lib/store";
-import { AuthProvider } from "./lib/auth";
+import { AuthProvider, PreviewAuthProvider } from "./lib/auth";
 import { cn } from "./utils/cn";
 import UpdateChecker, { UpdateProvider } from "./components/UpdateChecker";
+
+import { IS_DORAEMON_APP_PREVIEW } from "./lib/previewMode";
+import { APP_NAME } from "./lib/brand";
+import { CompanionControlsProvider } from "./components/doraemon/CompanionControls";
+import AppPreviewChrome from "./demo/AppPreviewChrome";
+
+const WorkspaceAuthProvider = IS_DORAEMON_APP_PREVIEW ? PreviewAuthProvider : AuthProvider;
 
 function Toasts() {
   const s = useStore();
@@ -76,7 +83,7 @@ function Shell() {
   const hasStarted = (s.session?.messages?.length ?? 0) > 0;
 
   return (
-    <div className="grain relative flex h-full w-full overflow-hidden bg-desk">
+    <div className="storybook-app grain relative flex h-full w-full overflow-hidden bg-desk">
       <Index
         open={index}
         onClose={() => setIndex(false)}
@@ -84,7 +91,7 @@ function Shell() {
         onOpenAppearance={() => setAppearanceOpen(true)}
       />
 
-      <main className="desk-stage relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="story-desk desk-stage relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Desk
           onOpenMargin={openMarginTo}
           onOpenAppearance={() => setAppearanceOpen(true)}
@@ -114,15 +121,17 @@ function Shell() {
 
 export default function App() {
   return (
-    <ErrorBoundary fallbackTitle="Miko hit a display issue">
-      <AuthProvider>
-        <StoreProvider>
-          <UpdateProvider>
-            <Shell />
-            <UpdateChecker />
-          </UpdateProvider>
-        </StoreProvider>
-      </AuthProvider>
+    <ErrorBoundary fallbackTitle={`${APP_NAME} hit a display issue`}>
+      <CompanionControlsProvider>
+        <WorkspaceAuthProvider>
+          <StoreProvider>
+            <UpdateProvider>
+              <AppPreviewChrome><Shell /></AppPreviewChrome>
+              {!IS_DORAEMON_APP_PREVIEW && <UpdateChecker />}
+            </UpdateProvider>
+          </StoreProvider>
+        </WorkspaceAuthProvider>
+      </CompanionControlsProvider>
     </ErrorBoundary>
   );
 }

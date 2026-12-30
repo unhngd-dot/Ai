@@ -140,7 +140,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
     let progressListener: Awaited<ReturnType<typeof Filesystem.addListener>> | undefined;
     const safeTag = release.tag_name.replace(/[^0-9A-Za-z.-]/g, "-");
-    const apkPath = `miko-${safeTag}-${Date.now()}.apk`;
+    const apkPath = `doraemon-${safeTag}-${Date.now()}.apk`;
 
     try {
       const assetUrl = new URL(apk.browser_download_url);
@@ -236,7 +236,7 @@ export default function UpdateChecker() {
     progress && progress.contentLength > 0 ? Math.min(100, Math.round((progress.bytes / progress.contentLength) * 100)) : null;
 
   return (
-    <Modal open={release !== null} onClose={dismiss} title="A new Miko update is ready">
+    <Modal open={release !== null} onClose={dismiss} title="A new Doraemon update is ready">
       {release && (
         <div className="thin overflow-y-auto px-5 py-4">
           <div className="mb-4 flex items-start gap-3 rounded-lg bg-paper2 p-3">

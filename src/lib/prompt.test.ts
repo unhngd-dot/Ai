@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSystemPrompt, openingInstruction, TEACHING_CONTRACT } from "./prompt";
+import { buildSystemPrompt, openingInstruction, TEACHING_CONTRACT, DORAEMON_PERSONALITY } from "./prompt";
 import { MEMORY_META, type MemoryItem, type Session } from "./types";
 
 function session(overrides: Partial<Session> = {}): Session {
@@ -27,6 +27,17 @@ function memory(kind: MemoryItem["kind"], text: string, settled = false): Memory
 }
 
 describe("buildSystemPrompt", () => {
+  it("keeps Doraemon’s personality in both modes without fictional capabilities", () => {
+    for (const mode of ["chat", "understanding"] as const) {
+      const prompt = buildSystemPrompt(session({ mode }), false);
+      expect(prompt).toContain(DORAEMON_PERSONALITY);
+      expect(prompt).toContain("You are **Doraemon**");
+      expect(prompt).toContain("Do not claim that fictional gadgets");
+      expect(prompt).toContain("Do not assume my name is Nobita");
+      expect(prompt).not.toContain("orange-cat");
+      expect(prompt).not.toContain("You are **Miko**");
+    }
+  });
   it("uses the teaching contract for deep-concept sessions", () => {
     const prompt = buildSystemPrompt(session({ topic: "Fourier transforms" }), false);
     expect(prompt).toContain(TEACHING_CONTRACT);
@@ -36,7 +47,7 @@ describe("buildSystemPrompt", () => {
 
   it("switches to the direct-answer contract for chat sessions", () => {
     const prompt = buildSystemPrompt(session({ mode: "chat", topic: "Entropy" }), false);
-    expect(prompt).toContain("warm, sharp orange-cat study assistant");
+    expect(prompt).toContain("blue robot-cat study companion");
     expect(prompt).toContain("ANSWER STYLE — DIRECT ANSWERS");
     expect(prompt).toContain("Answer the user's actual question immediately");
     expect(prompt).toContain("Never answer a question with another question");

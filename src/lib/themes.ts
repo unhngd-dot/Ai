@@ -31,6 +31,13 @@ export interface ThemeDef {
 }
 
 export const BUILTIN_THEMES: ThemeDef[] = [
+  {
+    id: "doraemon", name: "Doraemon", vibe: "Blue skies & storybook afternoons", dark: false,
+    desk: "#f8f6ee", rail: "#edf6fa", paper: "#fffefa", paper2: "#f0f7fb",
+    ink: "#243d50", ink2: "#456071", ink3: "#647d8a", accent: "#007cad",
+    accent2: "#bc485d", accent3: "#8a670c", mark: "rgba(255, 216, 100, 0.38)",
+    ok: "#237655", warn: "#956b0c", err: "#b33b4e",
+  },
   /* ---- Light ---- */
   {
     id: "atelier",
@@ -237,11 +244,11 @@ export const BUILTIN_THEMES: ThemeDef[] = [
 ];
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
-  font: "editorial",
+  font: "modern",
   fontSize: 16.5,
-  surface: "grain",
+  surface: "plain",
   width: "standard",
-  radius: "balanced",
+  radius: "soft",
   catEnabled: true,
   catSize: "normal",
   accentOverride: "",

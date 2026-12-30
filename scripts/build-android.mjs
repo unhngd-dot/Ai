@@ -67,20 +67,26 @@ writeFileSync(appGradlePath, appGradle);
 
 const resources = path.join(androidDir, "app/src/main/res");
 mkdirSync(path.join(resources, "drawable-nodpi"), { recursive: true });
-copyFileSync(path.join(root, "public/Miko.png"), path.join(resources, "drawable-nodpi/miko.png"));
+copyFileSync(path.join(root, "public/Doraemon.png"), path.join(resources, "drawable-nodpi/doraemon.png"));
+
+// Preserve the installed app ID, while updating the visible launcher name.
+const stringsPath = path.join(resources, "values/strings.xml");
+writeFileSync(stringsPath, readFileSync(stringsPath, "utf8").replace(
+  /(<string name="app_name">)[^<]*(<\/string>)/, "$1Doraemon$2",
+));
 
 const manifestPath = path.join(androidDir, "app/src/main/AndroidManifest.xml");
 let manifest = readFileSync(manifestPath, "utf8")
-  .replace(/android:icon="@[^"]+"/, 'android:icon="@drawable/miko"')
-  .replace(/android:roundIcon="@[^"]+"/, 'android:roundIcon="@drawable/miko"');
+  .replace(/android:icon="@[^"]+"/, 'android:icon="@drawable/doraemon"')
+  .replace(/android:roundIcon="@[^"]+"/, 'android:roundIcon="@drawable/doraemon"');
 if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
   manifest = manifest.replace(
     /(<manifest[^>]*>)/,
     '$1\n\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
   );
 }
-if (!manifest.includes('android:icon="@drawable/miko"')) {
-  throw new Error("Could not configure Miko.png as the Android launcher icon.");
+if (!manifest.includes('android:icon="@drawable/doraemon"')) {
+  throw new Error("Could not configure Doraemon.png as the Android launcher icon.");
 }
 writeFileSync(manifestPath, manifest);
 

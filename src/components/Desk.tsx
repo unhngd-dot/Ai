@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { CatAvatar, CatMascot, LiveCat } from "./CatMascot";
-import { APP_NAME, DEEP_MODE_LABEL, DIRECT_MODE_LABEL, INTRO_LINE, INTRO_SUB } from "../lib/brand";
+import { APP_NAME, CAT_NAME, DEEP_MODE_LABEL, DIRECT_MODE_LABEL, INTRO_LINE, INTRO_SUB } from "../lib/brand";
 import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
@@ -26,8 +26,13 @@ import { cn } from "../utils/cn";
 import { Btn, Tag } from "./ui";
 import Lesson from "./Lesson";
 
+import { IS_DORAEMON_APP_PREVIEW } from "../lib/previewMode";
+import StoryRoom from "./doraemon/StoryRoom";
+import CompanionDock from "./doraemon/CompanionDock";
+
 function AccountChip({ onOpenAccount }: { onOpenAccount: () => void }) {
   const a = useAuth();
+  if (IS_DORAEMON_APP_PREVIEW) return <span className="dora-local-account">Local preview</span>;
   if (!a.profile)
     return (
       <button
@@ -93,7 +98,7 @@ function Turn({ m }: { m: ChatMessage }) {
 
   if (isUser) {
     return (
-      <div className="rise group">
+      <div className="rise group story-user-turn">
         {editing ? (
           <div className="sheet rounded-lg p-3">
             <textarea
@@ -164,12 +169,12 @@ function Turn({ m }: { m: ChatMessage }) {
     : "happy";
 
   return (
-    <div className="rise group">
+    <div className="rise group story-assistant-turn">
       <div className="mb-2 flex items-center gap-2">
         <CatAvatar size={24} mood={catMood} />
-        <span className="smallcaps text-ink3">Miko</span>
+        <span className="smallcaps text-ink3">{CAT_NAME}</span>
         {m.streaming && !m.content && s.settings.appearance?.catEnabled !== false && (
-          <span className="flex items-center gap-1.5" aria-label="Miko is thinking…">
+          <span className="flex items-center gap-1.5" aria-label={`${CAT_NAME} is thinking…`}>
             <CatMascot mood="thinking" size={34} />
             <span className="text-[11px] italic text-ink3">Thinking…</span>
           </span>
@@ -282,7 +287,7 @@ export default function Desk({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <LiveCat size={26} />
           <h2 className="display truncate text-[14.5px] text-ink">
-            {msgs.length > 0 ? s.session?.title || s.session?.topic || "Study" : "Miko"}
+            {msgs.length > 0 ? s.session?.title || s.session?.topic || "Study" : APP_NAME}
           </h2>
         </div>
 
@@ -293,7 +298,7 @@ export default function Desk({
         <button
           type="button"
           onClick={() => onOpenMargin()}
-          title="Memory, Notes, API, Sign in & About (⌘J)"
+          title="Pocket: Memory, Notes, API, Sign in & About (⌘J)"
           className={cn(
             "focus-ring relative flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] transition-colors",
             marginOpen
@@ -302,7 +307,7 @@ export default function Desk({
           )}
         >
           <PanelRight size={13} />
-          <span>Margin</span>
+          <span>Pocket</span>
           {s.dueCount > 0 && !marginOpen && (
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           )}
@@ -316,6 +321,8 @@ export default function Desk({
           </span>
         )}
       </header>
+
+      {msgs.length > 0 && <CompanionDock />}
 
       {/* Page canvas */}
       <div className="relative min-h-0 flex-1">
@@ -377,6 +384,12 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
     [s.sessions, s.session.id],
   );
   const [topic, setTopic] = useState("");
+  const [greeting, setGreeting] = useState(false);
+  useEffect(() => {
+    if (!greeting) return;
+    const timer = setTimeout(() => setGreeting(false), 2200);
+    return () => clearTimeout(timer);
+  }, [greeting]);
   const [level, setLevel] = useState("");
   const [goal, setGoal] = useState("");
   const [mode, setMode] = useState<"chat" | "understanding">("chat");
@@ -387,7 +400,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
   const serverHasKey = Boolean(
     auth.keyStatus[provider.id] || auth.serverInfo?.serverProviders?.includes(provider.id),
   );
-  const hasKey =
+  const hasKey = IS_DORAEMON_APP_PREVIEW ||
     (!provider.needsKey || Boolean(s.keys[provider.id]?.trim()) || serverHasKey) &&
     (provider.id !== "custom" || Boolean(s.settings.customBaseUrl.trim()));
   const canStart = Boolean(topic.trim()) && hasKey && !s.busy;
@@ -405,23 +418,24 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
   };
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[38rem] flex-col justify-center px-5 py-10 sm:px-8">
+    <div className="story-welcome mx-auto flex min-h-full max-w-[46rem] flex-col justify-center px-5 py-8 sm:px-8">
+      <p className="story-chapter-label"><span>01</span> A LITTLE CURIOSITY, A NEW CHAPTER</p>
       {s.settings.appearance?.catEnabled !== false && (
         <button
           type="button"
           className="cat-hero focus-ring mb-2 flex justify-center rounded-full bg-transparent transition-transform active:scale-95"
-          onClick={() => s.toast("ok", "Miko: one small step at a time. You’ve got this.")}
-          aria-label="Say hello to Miko"
-          title="Say hello to Miko"
+          onClick={() => { setGreeting(true); s.toast("ok", `${CAT_NAME}: one small step at a time. You’ve got this.`); }}
+          aria-label={`Say hello to ${CAT_NAME}`}
+          title={`Say hello to ${CAT_NAME}`}
         >
-          <CatMascot
-            mood={topic.trim() ? "waiting" : "idle"}
-            size={s.settings.appearance?.catSize === "small" ? 108 : s.settings.appearance?.catSize === "large" ? 185 : 150}
-          />
+          <StoryRoom greeting={greeting} curious={Boolean(topic.trim())}>
+            <CatMascot mood={greeting ? "celebrate" : topic.trim() ? "waiting" : "idle"}
+              size={s.settings.appearance?.catSize === "small" ? 186 : s.settings.appearance?.catSize === "large" ? 270 : 230} />
+          </StoryRoom>
         </button>
       )}
       <div className="mb-6 text-center">
-        <span className="smallcaps text-accent">{APP_NAME}</span>
+        <span className="story-intro-overline">DORAEMON’S LITTLE STUDY ROOM</span>
         <h1 className="display mt-1.5 text-[23px] leading-[1.3] text-ink sm:text-[27px]">
           {INTRO_LINE}
         </h1>
@@ -430,14 +444,15 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
         </p>
       </div>
 
+      {IS_DORAEMON_APP_PREVIEW && <p className="dora-welcome-sample-note">✦ A safe little test drive. Try the <strong>gravity sample</strong> above.<br /><span>All replies are scripted for this demo—not live AI answers.</span></p>}
       {!hasKey && (
         <button
           type="button"
           onClick={() => onOpenMargin("api")}
           className="focus-ring sheet mb-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left"
         >
-          <span className="smallcaps text-accent">API key needed</span>
-          <span className="text-[12px] text-ink2">Connect {provider.name} to start a real study session.</span>
+          <span className="smallcaps text-accent">A little setup first</span>
+          <span className="text-[12px] text-ink2">Connect {provider.name} to bring our conversations to life.</span>
           <ArrowRight size={14} className="ml-auto shrink-0 text-ink3" />
         </button>
       )}
@@ -459,14 +474,19 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
         </button>
       )}
 
-      <div className="sheet rounded-2xl p-4 sm:p-5">
+      {!IS_DORAEMON_APP_PREVIEW && <div className="story-starters" aria-label="Ideas for your next adventure">
+        {["Why is the sky blue?", "Help me understand calculus", "A question from my notes"].map((idea, i) =>
+          <button key={idea} type="button" onClick={() => setTopic(idea)}><span>{["☁", "✦", "✎"][i]}</span>{idea}</button>)}
+      </div>}
+      <div className="story-question-card sheet rounded-2xl p-4 sm:p-5">
+        <div className="story-card-eyebrow"><span className="story-pocket-icon" /> SOMETHING ON YOUR MIND?</div>
         <div className="flex items-center gap-2">
           <input
             autoFocus
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && go()}
-            placeholder="Enter any topic…"
+            placeholder={IS_DORAEMON_APP_PREVIEW ? "Try the gravity demo…" : "What’s your next little mystery?"}
             className="min-w-0 flex-1 bg-transparent py-1.5 text-[17px] text-ink placeholder:text-ink3 outline-none"
           />
           <button
@@ -481,7 +501,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
                 : "border border-line bg-paper2 text-ink3",
             )}
           >
-            <span>Start</span>
+            <span>Let’s go</span>
             <ArrowRight size={14} strokeWidth={2.2} />
           </button>
         </div>
@@ -533,7 +553,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
             onClick={() => onOpenMargin("api")}
             className="focus-ring ml-auto rounded-full px-2 py-1 font-mono text-[11px] text-ink3 transition-colors hover:bg-raise hover:text-ink"
           >
-            {s.model}
+            {IS_DORAEMON_APP_PREVIEW ? "Scripted preview · gravity lesson" : s.model}
           </button>
         </div>
 

@@ -610,7 +610,7 @@ app.post("/api/chat/stream", asyncRoute(async (req, res) => {
       model: String(body.model || "gpt-4o-mini"),
       key,
       customBaseUrl: body.customBaseUrl,
-      systemPrompt: body.systemPrompt || "You are Miko, a careful university study tutor. Explain why before how and check the student's reasoning.",
+      systemPrompt: body.systemPrompt || "You are Doraemon, a warm, patient blue robot-cat study companion. Answer the student directly and clearly. Explain the why, keep encouragement gentle, and never invent facts or claim fictional gadgets are real tools.",
       messages: history,
       temperature: Number(body.temperature ?? 0.6),
       topP: Number(body.topP ?? 1),
@@ -722,7 +722,7 @@ app.use((error, req, res, next) => {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const port = Number(process.env.PORT || 3001);
-  app.listen(port, "0.0.0.0", () => console.log(`Miko backend listening on http://0.0.0.0:${port}`));
+  app.listen(port, "0.0.0.0", () => console.log(`Doraemon backend listening on http://0.0.0.0:${port}`));
 }
 
 export { app, closeDatabase };

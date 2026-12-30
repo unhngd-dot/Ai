@@ -66,7 +66,7 @@ async function req<T = any>(base: string, path: string, init: RequestInit = {}):
     res = await fetch(apiUrl(base, path), { ...init, headers, credentials: "include" });
   } catch (cause) {
     if (cause instanceof Error && cause.name === "AbortError") throw cause;
-    throw new ApiError("Could not reach the Miko server. Check the server URL and your connection.");
+    throw new ApiError("Could not reach the Doraemon server. Check the server URL and your connection.");
   }
   const text = await res.text();
   let json: any = null;
@@ -223,7 +223,7 @@ export const backendApi = {
         credentials: "include",
       });
     } catch {
-      throw new ApiError("Could not reach the Miko server. Check the server URL and your connection.");
+      throw new ApiError("Could not reach the Doraemon server. Check the server URL and your connection.");
     }
     const text = await res.text();
     let j: any = {};

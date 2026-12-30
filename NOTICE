@@ -1,10 +1,13 @@
-Miko
-Copyright © 2026 @unhngd. All rights reserved.
+Doraemon — The Little Study Room
+Copyright © 2026 @unhngd. All rights reserved for original application code and UI.
 
-This notice covers Miko's original application content and mascot artwork.
+This is an unofficial fan project. Doraemon, related characters, names, and marks
+belong to their respective rightsholders. The character model is a custom fan
+rendition, not an official anime asset. No affiliation, endorsement, or rights in
+the underlying characters are claimed by this application.
 
-Third-party components, including React, Vite, Capacitor, KaTeX, Mermaid, PDF.js,
-and other dependencies, remain the property of their respective owners and are
-used under their respective licenses. Their license texts are distributed with
-the corresponding packages. This NOTICE does not grant any additional rights
+Third-party components, including React, Vite, Capacitor, Three.js, KaTeX, Mermaid,
+PDF.js, and other dependencies, remain the property of their respective owners
+and are used under their respective licenses. Their license texts are distributed
+with the corresponding packages. This NOTICE does not grant additional rights
 to those third-party materials.

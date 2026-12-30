@@ -1,22 +1,16 @@
 {
-  "name": "Miko",
-  "short_name": "Miko",
-  "description": "A study tutor that remembers what you know and where you struggle.",
+  "name": "Doraemon \u2014 The Little Study Room",
+  "short_name": "Doraemon",
+  "description": "A pocket full of questions. A blue robot-cat buddy. One little discovery at a time.",
   "start_url": "./",
   "display": "standalone",
-  "theme_color": "#f2ece0",
-  "background_color": "#e6dfd1",
+  "theme_color": "#007cad",
+  "background_color": "#f8f6ee",
   "icons": [
     {
-      "src": "Miko.png",
+      "src": "Doraemon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "launchericon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
