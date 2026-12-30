@@ -115,12 +115,12 @@ describe("buildSystemPrompt", () => {
 });
 
 describe("openingInstruction", () => {
-  it("asks for a direct answer in chat mode", () => {
+  it("asks for a real direct answer in the first chat-mode turn", () => {
     const text = openingInstruction(session({ mode: "chat", topic: "Entropy" }));
-    expect(text).toContain("Entropy");
-    expect(text).toContain("direct questions");
-    expect(text).toContain("don't explain the topic");
-    expect(text).not.toContain("Teach me");
+    expect(text).toContain("Answer the topic **Entropy** directly in your first reply");
+    expect(text).toContain("clear, plain-language explanation");
+    expect(text).toContain("give a real answer rather than a placeholder");
+    expect(text).toContain("Do not greet me, say that you're ready");
   });
 
   it("carries setup details into the first tutor turn", () => {

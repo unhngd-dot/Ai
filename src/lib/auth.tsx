@@ -541,34 +541,9 @@ export function AccountPanel({
   const [urlDraft, setUrlDraft] = useState(a.serverUrl);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [authMode, setAuthMode] = useState<"register" | "login">("register");
-  const [idDraft, setIdDraft] = useState(a.clientId);
-  const [btnHost, setBtnHost] = useState<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!btnHost || a.profile) return;
-    if (!a.serverInfo?.googleClientId && !a.clientId) return;
-    let dead = false;
-    (async () => {
-      try {
-        await a.signInGoogle(btnHost);
-      } catch (e: any) {
-        if (!dead) {
-          const message = document.createElement("p");
-          message.style.cssText =
-            "font:12px/1.5 var(--font-text);color:var(--ink-3);text-align:center;padding:6px";
-          message.textContent = String(e?.message ?? e);
-          btnHost.replaceChildren(message);
-        }
-      }
-    })();
-    return () => {
-      dead = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [btnHost, a.clientId, a.serverInfo, a.profile]);
 
   const run = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
@@ -635,31 +610,6 @@ export function AccountPanel({
               >
                 {busy === "probe" ? "…" : "Connect"}
               </button>
-            </div>
-            <div className="space-y-1.5 border-t border-line pt-2.5">
-              <span className="smallcaps text-ink3">Google browser sign-in setup</span>
-              <p className="text-[11px] leading-snug text-ink3">
-                Only needed for Google sign-in without a backend configured for Google OAuth.
-              </p>
-              <code className="block break-all rounded border border-line bg-paper px-1.5 py-1 font-mono text-[10.5px] text-accent2">
-                {origin}
-              </code>
-              <div className="flex gap-1.5">
-                <input
-                  value={idDraft}
-                  onChange={(e) => setIdDraft(e.target.value)}
-                  placeholder="Google Web OAuth Client ID"
-                  spellCheck={false}
-                  className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => a.saveClientId(idDraft)}
-                  className="focus-ring shrink-0 rounded border border-line px-2.5 py-1.5 text-[11.5px] text-ink2 hover:border-linehard"
-                >
-                  Save
-                </button>
-              </div>
             </div>
           </div>
         )}
@@ -868,24 +818,6 @@ export function AccountPanel({
             </button>
           </form>
 
-          {a.serverInfo.googleOAuth && (
-            <>
-              <div className="my-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-ink3">
-                <span className="h-px flex-1 bg-line" />
-                or
-                <span className="h-px flex-1 bg-line" />
-              </div>
-              <button
-                type="button"
-                onClick={() => run("google", () => a.startGoogleServerFlow())}
-                disabled={busy === "google"}
-                className="focus-ring flex w-full items-center justify-center gap-2 rounded-md border border-line bg-paper2 py-2 text-[12.5px] text-ink hover:border-linehard"
-              >
-                Continue with Google
-              </button>
-            </>
-          )}
-
           {authMode === "register" && (
             <p className="mt-2 text-[11px] leading-snug text-ink3">
               Creating an account links this device's current study chats to your email.
@@ -923,16 +855,6 @@ export function AccountPanel({
               </button>
             </div>
           </div>
-          <div className="sheet-2 rounded-md p-3">
-            <span className="smallcaps mb-2 block text-ink3">Google sign-in (optional)</span>
-            <div ref={setBtnHost} className="flex min-h-[38px] justify-center" />
-            {!a.clientId && (
-              <p className="mt-1.5 text-center text-[11px] text-ink3">
-                Google sign-in is not configured. You can continue locally below.
-              </p>
-            )}
-          </div>
-
           <div className="sheet rounded-md p-3">
             <span className="smallcaps mb-1 block text-ink3">Continue locally</span>
             <p className="mb-2 text-[11px] leading-snug text-ink3">

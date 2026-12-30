@@ -130,6 +130,13 @@ html.night {
   #root {
     height: 100%;
   }
+  html.native-android #root {
+    box-sizing: border-box;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
   body {
     margin: 0;
     background: var(--desk);

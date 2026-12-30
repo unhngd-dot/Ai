@@ -291,7 +291,14 @@ export default function Composer() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+              // Enter is for writing freely; use Ctrl/⌘+Enter or the Send
+              // button when you're ready to submit.
+              if (
+                e.key === "Enter" &&
+                (e.ctrlKey || e.metaKey) &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
                 e.preventDefault();
                 send();
               }
@@ -312,9 +319,13 @@ export default function Composer() {
                   ? "Write a message (or add an API key in Margin)…"
                   : "Write a message…"
             }
+            title="Enter adds a new line. Use Ctrl+Enter or the Send button to send."
             className="thin max-h-[240px] w-full resize-none bg-transparent px-4 pb-2 pt-3 text-[15px] leading-[1.6] text-ink placeholder:text-ink3 outline-none"
           />
 
+          <p className="hidden px-4 pb-1 text-[10px] text-ink3 sm:block">
+            Enter for a new line · Ctrl/⌘+Enter to send
+          </p>
           <div className="flex items-center gap-1 px-2.5 pb-2.5">
             <input ref={file} type="file" accept="image/*" multiple className="hidden" onChange={(e) => e.target.files && add(e.target.files)} />
             <ToolBtn
