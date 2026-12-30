@@ -9,6 +9,7 @@ import Margin, { type MarginTab } from "./components/Margin";
 import { StoreProvider, useStore } from "./lib/store";
 import { AuthProvider } from "./lib/auth";
 import { cn } from "./utils/cn";
+import UpdateChecker from "./components/UpdateChecker";
 
 function Toasts() {
   const s = useStore();
@@ -104,6 +105,7 @@ function Shell() {
       </aside>
 
       <AppearanceModal open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
+      <UpdateChecker />
       <Toasts />
       {booting && <CatLoader onDone={() => setBooting(false)} />}
     </div>

@@ -1,3 +1,6 @@
 node_modules/
 dist/
 android/
+*.jks
+*.jks.base64
+*.keystore

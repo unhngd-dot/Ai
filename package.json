@@ -1,17 +1,21 @@
 {
   "name": "react-vite-tailwind",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:android": "npm run build -- --base=./ && node scripts/build-android.mjs",
+    "build:android:release": "npm run build -- --base=./ && node scripts/build-android.mjs --release",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor-community/file-opener": "^8.0.1",
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
     "better-sqlite3": "^12.11.1",
     "clsx": "2.1.1",
     "cors": "^2.8.6",
