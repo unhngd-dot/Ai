@@ -1,3 +1,4 @@
+import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { Attachment, DueMemoryItem, MemoryItem, MemoryKind, Problem, ServerInfo, Session, Settings } from "./types";
 
 const SERVER_URL_KEY = "fp-server-url";
@@ -297,10 +298,10 @@ export const backendApi = {
 /** Browser-side fallback for extracting selectable text from PDFs when running standalone. */
 export async function extractPdfInBrowser(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
-  const pdfUrl = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-  const pdfjs: any = await import(/* @vite-ignore */ pdfUrl);
-  pdfjs.GlobalWorkerOptions.workerSrc =
-    "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+  // Bundle both PDF.js and its worker so extraction also works offline and in
+  // the Capacitor WebView, without depending on a CDN at runtime.
+  const pdfjs = await import("pdfjs-dist");
+  pdfjs.GlobalWorkerOptions.workerSrc = PdfWorker;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
   const pages: string[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
