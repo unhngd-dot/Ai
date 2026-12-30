@@ -84,8 +84,7 @@ export function blankSession(title = "Untitled study"): Session {
     level: "",
     goal: "",
     timeBudget: "",
-    mode: "understanding",
-    examStyle: "balanced",
+    mode: "chat",
     messages: [],
     memory: [],
     problems: [],
@@ -110,13 +109,23 @@ function hideSetupInstruction(session: Session): Session {
   };
 }
 
+function normalizeStoredSession(session: Session): Session {
+  const normalized = {
+    ...session,
+    // Older saved exam sessions become the direct Ask / Chat flow.
+    mode: session.mode === "understanding" ? "understanding" : "chat",
+  } as Session & { examStyle?: unknown };
+  delete normalized.examStyle;
+  return normalized;
+}
+
 function load(): { sessions: Session[]; activeId: string; settings: Settings; keys: Record<string, string> } | null {
   try {
     const r = localStorage.getItem(KEY);
     if (!r) return null;
     const p = JSON.parse(r);
     if (!p?.sessions?.length) return null;
-    return p;
+    return { ...p, sessions: p.sessions.map(normalizeStoredSession) };
   } catch {
     return null;
   }
@@ -241,7 +250,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     return auth.onHydrateFromServer((payload) => {
       if (payload.sessions?.length) {
-        setSessions(payload.sessions.map(hideSetupInstruction));
+        setSessions(payload.sessions.map((session) => hideSetupInstruction(normalizeStoredSession(session))));
         if (!payload.sessions.some((x) => x.id === activeIdRef.current)) {
           setActiveId(payload.sessions[0].id);
         }
@@ -266,7 +275,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const replaceSession = useCallback((updated: Session) => {
-    const normalized = hideSetupInstruction(updated);
+    const normalized = hideSetupInstruction(normalizeStoredSession(updated));
     setSessions((prev) => prev.map((s) => (s.id === normalized.id ? normalized : s)));
   }, []);
 
@@ -856,11 +865,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             costOut: price ? (r.tokens / 1e6) * price[1] : undefined,
           },
         }));
-        const q = checkpointOf(r.text);
-        if (q)
-          setSessions((prev) =>
-            prev.map((x) => (x.id === sid ? { ...x, focus: q.slice(0, 220), updatedAt: Date.now() } : x)),
-          );
+        if (s.mode === "understanding") {
+          const q = checkpointOf(r.text);
+          if (q)
+            setSessions((prev) =>
+              prev.map((x) => (x.id === sid ? { ...x, focus: q.slice(0, 220), updatedAt: Date.now() } : x)),
+            );
+        }
       } catch (e: any) {
         if (streamTimer != null) {
           clearTimeout(streamTimer);
@@ -1225,7 +1236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const msgs = session?.messages ?? [];
   const lastMsg = msgs[msgs.length - 1];
   const lastAssistant = lastMsg?.role === "assistant" && lastMsg.id !== dismissedCheckId ? lastMsg : undefined;
-  const awaiting = !busy && lastAssistant?.content ? checkpointOf(lastAssistant.content) : null;
+  const awaiting = session?.mode === "understanding" && !busy && lastAssistant?.content ? checkpointOf(lastAssistant.content) : null;
 
   const dismissCheckpoint = useCallback(() => {
     if (lastMsg?.id) setDismissedCheckId(lastMsg.id);

@@ -278,7 +278,7 @@ app.get("/api/sessions", (req, res) => res.json({ sessions: listSessions(req.use
 
 app.patch("/api/sessions/:id", (req, res) => {
   const session = ensureSession(req.user.id, req.params.id);
-  const allowed = ["title", "topic", "level", "goal", "timeBudget", "mode", "examStyle", "messages", "memory", "problems", "sources", "focus", "started"];
+  const allowed = ["title", "topic", "level", "goal", "timeBudget", "mode", "messages", "memory", "problems", "sources", "focus", "started"];
   const patch = {};
   for (const key of allowed) if (Object.hasOwn(req.body || {}, key)) patch[key] = req.body[key];
   const updated = normalizeSession({ ...session, ...patch, id: session.id, createdAt: session.createdAt });

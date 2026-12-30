@@ -150,7 +150,7 @@ export interface SourceDoc {
 }
 
 /* ---------------- study session ---------------- */
-export type ExamStyle = "simple" | "balanced" | "detailed";
+export type SessionMode = "chat" | "understanding";
 
 export interface Session {
   id: string;
@@ -159,9 +159,8 @@ export interface Session {
   level: string;
   goal: string;
   timeBudget: string;
-  mode: "exam" | "understanding";
-  /** How directly exam prep should answer: concise, balanced, or detailed. */
-  examStyle?: ExamStyle;
+  /** Ask / Chat gives direct answers; Deep concepts keeps the guided tutor flow. */
+  mode: SessionMode;
   messages: ChatMessage[];
   memory: MemoryItem[];
   problems: Problem[];

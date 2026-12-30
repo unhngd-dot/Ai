@@ -747,7 +747,9 @@ function ApiTab() {
         <SliderRow label="Top P" value={s.settings.topP} min={0.05} max={1} step={0.05} onChange={(v) => s.setSettings({ topP: v })} hint="Nucleus sampling cut-off." />
         <SliderRow label="Max output tokens" value={s.settings.maxTokens} min={512} max={16384} step={512} onChange={(v) => s.setSettings({ maxTokens: v })} hint="Raise it if the tutor gets cut off mid-derivation." />
         <Toggle label="Stream tokens" on={s.settings.stream} set={(v) => s.setSettings({ stream: v })} hint="Render the reply as it arrives." />
-        <Toggle label="Hold the checkpoint rule" on={s.settings.strictCheckpoint} set={(v) => s.setSettings({ strictCheckpoint: v })} hint="Stops the tutor running ahead before you've answered." />
+        {s.session.mode === "understanding" && (
+          <Toggle label="Deep concepts: hold the checkpoint rule" on={s.settings.strictCheckpoint} set={(v) => s.setSettings({ strictCheckpoint: v })} hint="Only used in Deep concepts. Ask / Chat always answers directly." />
+        )}
         <Toggle label="Render figures" on={s.settings.showFigures} set={(v) => s.setSettings({ showFigures: v })} hint="Turn off if a model emits malformed plot blocks." />
       </div>
     </div>

@@ -22,7 +22,7 @@ import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
 import { providerById } from "../lib/providers";
-import type { ChatMessage, ExamStyle } from "../lib/types";
+import type { ChatMessage } from "../lib/types";
 import { cn } from "../utils/cn";
 import { Btn, Tag } from "./ui";
 
@@ -283,9 +283,6 @@ export default function Desk({
           <h2 className="display truncate text-[14.5px] text-ink">
             {msgs.length > 0 ? s.session?.title || s.session?.topic || "Study" : "Miko"}
           </h2>
-          {msgs.length > 0 && s.session?.mode === "exam" && (
-            <Tag tone="accent" className="shrink-0">exam</Tag>
-          )}
         </div>
 
         <Btn size="icon" variant="quiet" title="Themes & appearance (⌘,)" onClick={onOpenAppearance}>
@@ -381,8 +378,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState("");
   const [goal, setGoal] = useState("");
-  const [mode, setMode] = useState<"exam" | "understanding">("understanding");
-  const [examStyle, setExamStyle] = useState<ExamStyle>(s.session.examStyle ?? "balanced");
+  const [mode, setMode] = useState<"chat" | "understanding">("chat");
   const [showContext, setShowContext] = useState(false);
 
   const auth = useAuth();
@@ -403,7 +399,6 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
       level: level.trim(),
       goal: goal.trim(),
       mode,
-      ...(mode === "exam" ? { examStyle } : {}),
       title: cleanTopic,
     });
   };
@@ -456,7 +451,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
             <span className="smallcaps block text-accent">Pick up where you left off</span>
             <span className="mt-1 block truncate text-[14px] font-medium text-ink">{previousStudy.title || previousStudy.topic}</span>
             <span className="mt-0.5 block text-[11.5px] text-ink3">
-              {previousStudy.mode === "exam" ? "Exam prep" : "Deep concepts"}
+              {previousStudy.mode === "understanding" ? "Deep concepts" : "Ask / Chat"}
             </span>
           </span>
           <ArrowRight size={16} className="shrink-0 text-ink3" />
@@ -491,11 +486,11 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-linesoft pt-3.5 text-[12px]">
-          <div className="inline-flex rounded-full border border-line bg-paper2 p-0.5">
+          <div className="inline-flex rounded-full border border-line bg-paper2 p-0.5" aria-label="Conversation style">
             {(
               [
+                ["chat", "Ask / Chat"],
                 ["understanding", "Deep concepts"],
-                ["exam", "Exam prep"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -511,31 +506,6 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
               </button>
             ))}
           </div>
-
-          {mode === "exam" && (
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Exam answer style">
-              <span className="smallcaps text-ink3">Answers</span>
-              {(
-                [
-                  ["simple", "Simple"],
-                  ["balanced", "Balanced"],
-                  ["detailed", "Detailed"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setExamStyle(id)}
-                  className={cn(
-                    "focus-ring rounded-full px-2 py-0.5 text-[11px] transition-colors",
-                    examStyle === id ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
 
           <button
             type="button"

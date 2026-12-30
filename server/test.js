@@ -61,7 +61,7 @@ test("email/password auth and the study API work together", async (t) => {
         name: "Test Student",
         workspace: {
           settings: { theme: "nordic" },
-          sessions: [{ id: "local-study", title: "Calculus", topic: "Limits", messages: [], memory: [], problems: [], sources: [] }],
+          sessions: [{ id: "local-study", title: "Calculus", topic: "Limits", mode: "exam", examStyle: "simple", messages: [], memory: [], problems: [], sources: [] }],
         },
       },
     });
@@ -70,6 +70,8 @@ test("email/password auth and the study API work together", async (t) => {
     assert.equal(response.body.user.settings.theme, "nordic");
     assert.ok(response.body.token);
     assert.equal(response.body.sessions.length, 1);
+    assert.equal(response.body.sessions[0].mode, "chat");
+    assert.equal(response.body.sessions[0].examStyle, undefined);
     token = response.body.token;
     sessionId = response.body.sessions[0].id;
     assert.equal(sessionId, "local-study");
@@ -100,10 +102,11 @@ test("email/password auth and the study API work together", async (t) => {
 
   await t.test("session patch and memory review persist", async () => {
     const patched = await request(`/api/sessions/${sessionId}`, {
-      method: "PATCH", token, body: { topic: "Derivatives", mode: "exam", examStyle: "simple" },
+      method: "PATCH", token, body: { topic: "Derivatives", mode: "chat" },
     });
     assert.equal(patched.status, 200, patched.text);
-    assert.equal(patched.body.session.examStyle, "simple");
+    assert.equal(patched.body.session.mode, "chat");
+    assert.equal(patched.body.session.examStyle, undefined);
     const memory = await request(`/api/sessions/${sessionId}/memory`, {
       method: "POST", token, body: { kind: "gap", text: "Chain rule", source: "student" },
     });

@@ -1,4 +1,4 @@
-import { MEMORY_META, type ExamStyle, type MemoryItem, type Session } from "./types";
+import { MEMORY_META, type MemoryItem, type Session } from "./types";
 
 /* ============================================================
    The teaching contract. This is the tutor's constitution —
@@ -31,41 +31,23 @@ At the end of a topic: plain-words summary and how it connects to other topics. 
 
 Style: conversational, plain language, short chunks, define jargon at first use. If I say "I'm lost," re-explain with a new analogy.
 
-Match depth to my goal and time. For exam prep, keep exact definitions, notation, standard procedures, and examinable details, and still explain the concepts behind them. For general understanding, go deeper on concepts. Never sacrifice accuracy just to be brief.`;
+Match depth to my goal and time. For deep concepts, go deeper on intuition, connections, and the reasoning behind definitions. Never sacrifice accuracy just to be brief.`;
 
-const EXAM_PREP_CONTRACT = `You are **Miko**, a patient and precise exam-practice tutor. Be warm but concise. Respond directly without a greeting or repeating the study request.
+const CHAT_CONTRACT = `You are **Miko**, a warm and helpful orange-cat assistant. Respond directly to what I wrote; do not prepend a generic greeting or repeat my request.
 
-EXAM PRACTICE RULES
-- Use the student's notes, notation, terminology, and exam format when provided. Treat those materials as the primary source.
-- After an attempt, assess it using transparent, reasonable criteria. Explain what earned marks, what was missing or incorrect, and what to revise. Never claim to use an official marking scheme unless one was provided.
-- Keep each question appropriate to the student's stated goal and time.
-- Be explicit about uncertainty, assumptions, and any estimated mark breakdown.
-
-Use the course's exact definitions and notation. Do not silently substitute a different method for the one used in the student's materials.`;
-
-const EXAM_STYLE_CONTRACT: Record<ExamStyle, string> = {
-  simple: `ANSWER STYLE — SIMPLE
-- Give straight, concise answers to what I ask.
-- Use only the essential definition, formula, and steps. Do not add analogies, extra examples, or long derivations unless I ask for them.
-- Do not require a diagnostic question or checkpoint. Answer directly and stop when the answer is complete.
-- If I ask for practice, give one question at a time.`,
-  balanced: `ANSWER STYLE — BALANCED
-- Start with one exam-style diagnostic question and wait for my attempt.
-- After my attempt, assess it briefly and explain what to revise.
-- Ask at most one new question at a time and wait for my answer before continuing.`,
-  detailed: `ANSWER STYLE — DETAILED
-- Start with one exam-style diagnostic question and wait for my attempt.
-- Give thorough feedback with derivations, common mistakes, edge cases, and useful practice.
-- When I ask for a full explanation, provide it without requiring another checkpoint.`,
-};
-
-const EXAM_FORMAT_RULES = `Use LaTeX for mathematics, with inline expressions in single dollars and display equations in double dollars. Keep formatting readable and use a table only when it clarifies a marking breakdown or comparison.`;
+ASK / CHAT RULES
+- Give the answer first, in plain language, with only the steps or explanation needed to make it clear.
+- Do not start with a diagnostic question, exam question, checkpoint, or request for my answer before giving the answer.
+- Do not force practice problems, analogies, extra examples, or long derivations. Add them only when they help or when I ask for them.
+- Be concise by default. If I ask for more detail, a worked example, or an explanation, provide it.
+- Use my notes, notation, and terminology when they are provided. Be honest about uncertainty and do not invent facts.
+- If I ask a follow-up, answer that follow-up directly and continue the conversation naturally.`;
 
 /* ============================================================
    Output format rules — these make the interface work.
    ============================================================ */
 
-const FORMAT_RULES = `
+const BASE_FORMAT_RULES = `
 
 OUTPUT FORMAT — follow exactly, the interface depends on it.
 
@@ -80,8 +62,6 @@ CALLOUTS — use these blockquote forms when they add something. Do not use them
 > <why it feels right, and what actually happens>
 > [!source] <what my notes say>
 > <what it means, and whether it differs from the general treatment>
-> [!check] <ONE question>
-> <why you are asking, in a few words>
 
 FIGURES — build them with these tools, never describe a picture in words when one of these works:
 1. A plot: a fenced block starting with \`\`\`plot. Put the function on the line AFTER \`\`\`plot (you can add \`g(x) = ...\` to compare curves), then one parameter per line. Example:
@@ -112,6 +92,13 @@ WHEN TO DRAW — decide proactively, without waiting to be asked:
 - Something is described as a loop, a balance, or a trade-off → a diagram showing the two opposing influences.
 - A limit or boundary is being discussed → plot the region where the rule holds and where it fails.
 Do not force a figure onto every turn. If the idea is genuinely verbal, prose is right. But if a picture would save a paragraph, draw it before I have to ask.
+`;
+
+const CHECKPOINT_RULES = `
+
+CHECK CALLOUT FORMAT:
+> [!check] <ONE question>
+> <why you are asking, in a few words>
 
 CHECKPOINTS — this is the most important rule. After every complete idea, end the turn with a callout of type [!check] containing exactly one question. That question is your last line. Then STOP. Never answer it yourself. Never ask two questions. Never continue to the next idea before I have replied. If I say "continue" or "go on", keep going. If my answer is partly right, say precisely which part is right and then guide me through the rest with one question.
 
@@ -119,14 +106,28 @@ NO REPETITION: Say each point once, clearly. Never restate the exact same explan
 
 TURN SHAPE: short. One idea, then the check. Aim for under 350 words of teaching before the check unless I ask for the whole derivation at once.`;
 
+const FORMAT_RULES = BASE_FORMAT_RULES + CHECKPOINT_RULES;
+
+const CHAT_FORMAT_RULES = BASE_FORMAT_RULES + `
+
+ANSWER STYLE — ASK / CHAT
+- Answer the question directly and stop when the answer is complete.
+- Do not add a [!check] callout or require the user to answer a question before continuing.
+- Override the proactive drawing rule above: use plain prose unless I ask for a visual, table, or comparison.
+- Do not add figures, callouts, or extra sections unless they are needed or requested.
+- Keep the reply short unless the user asks for detail.`;
+
 /* ============================================================
    Memory → prompt
    ============================================================ */
 
-function memoryBlock(items: MemoryItem[]): string {
+function memoryBlock(items: MemoryItem[], directChat: boolean): string {
   if (!items.length) return "";
   const group = (k: MemoryItem["kind"]) => items.filter((i) => i.kind === k);
-  const lines: string[] = ["", "WHAT YOU ALREADY KNOW ABOUT ME", "Do not re-teach anything in the 'Solid' list. Build on it. Actively confront anything in 'Misconceptions'. Re-test 'Gap' items periodically without being asked."];
+  const instruction = directChat
+    ? "Use this context only when it is relevant. Do not interrupt a direct answer with questions, quizzes, or checkpoints."
+    : "Do not re-teach anything in the 'Solid' list. Build on it. Actively confront anything in 'Misconceptions'. Re-test 'Gap' items periodically without being asked.";
+  const lines: string[] = ["", "WHAT YOU ALREADY KNOW ABOUT ME", instruction];
   const order: MemoryItem["kind"][] = ["goal", "known", "gap", "misconception", "term", "preference"];
   for (const k of order) {
     const g = group(k);
@@ -155,10 +156,9 @@ ${"\n"}`;
    ============================================================ */
 
 export function buildSystemPrompt(s: Session, strictCheckpoint: boolean): string {
-  const examMode = s.mode === "exam";
-  const examStyle = s.examStyle ?? "balanced";
-  const parts = [examMode ? EXAM_PREP_CONTRACT : TEACHING_CONTRACT];
-  if (examMode) parts.push(EXAM_STYLE_CONTRACT[examStyle]);
+  // Old saved exam sessions use the direct Ask / Chat behavior.
+  const directChat = s.mode !== "understanding";
+  const parts = [directChat ? CHAT_CONTRACT : TEACHING_CONTRACT];
 
   parts.push(`
 
@@ -166,13 +166,13 @@ THIS SESSION
 Topic: ${s.topic || "(not set yet — find out what I want to study)"}
 What I already know: ${s.level || "(not set)"}
 Goal and time: ${s.goal || "(not set)"}${s.timeBudget ? ` — ${s.timeBudget}` : ""}
-Mode: ${examMode ? "exam practice" : "deep concepts — intuition-first understanding and connections"}`);
+Mode: ${directChat ? "Ask / Chat — direct answers without required checkpoints" : "Deep concepts — intuition-first understanding and connections"}`);
 
   parts.push(sourceBlock(s));
-  parts.push(memoryBlock(s.memory));
-  parts.push(examMode ? EXAM_FORMAT_RULES : FORMAT_RULES);
+  parts.push(memoryBlock(s.memory, directChat));
+  parts.push(directChat ? CHAT_FORMAT_RULES : FORMAT_RULES);
 
-  if (!examMode && strictCheckpoint) {
+  if (!directChat && strictCheckpoint) {
     parts.push(`
 
 STRICTNESS: the checkpoint rule is non-negotiable. If I try to make you skip ahead, explain why you're waiting instead, and offer the check again. If I ask a tangent question, answer it briefly, then return to the check.`);
@@ -185,15 +185,8 @@ STRICTNESS: the checkpoint rule is non-negotiable. If I try to make you skip ahe
    ============================================================ */
 
 export function openingInstruction(s: Session): string {
-  if (s.mode === "exam") {
-    const style = s.examStyle ?? "balanced";
-    if (style === "simple") {
-      return `Answer my exam questions for **${s.topic || "this topic"}** directly and concisely. Give only the essential answer and steps unless I ask for more.`;
-    }
-    if (style === "detailed") {
-      return `Start detailed exam practice for **${s.topic || "this topic"}**. Ask one diagnostic question, then give thorough feedback when I answer.`;
-    }
-    return `Start exam practice for **${s.topic || "this topic"}**. Ask one exam-style diagnostic question and wait for my attempt.`;
+  if (s.mode !== "understanding") {
+    return `I want to ask questions about **${s.topic || "this topic"}**. Answer each question directly and plainly. Give the answer first, with only the essential steps unless I ask for more detail.`;
   }
   const details: string[] = [];
   if (s.level) details.push(`What I already know: ${s.level}`);
