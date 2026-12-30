@@ -1,8 +1,16 @@
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Cat, KeyRound, MessageCircle, Sparkles } from "lucide-react";
 import { APP_NAME, ABOUT_MIKO, CAT_NAME, CREATOR_HANDLE, INTRO_LINE, INTRO_SUB } from "../lib/brand";
+import { getCurrentAppVersion } from "../lib/appVersion";
 import { CatMascot } from "./CatMascot";
 
 export default function AboutPanel() {
+  const [version, setVersion] = useState("");
+
+  useEffect(() => {
+    void getCurrentAppVersion().then(setVersion);
+  }, []);
+
   return (
     <div className="thin flex-1 overflow-y-auto p-4">
       <div className="mb-4 flex justify-center">
@@ -92,6 +100,10 @@ export default function AboutPanel() {
 
       <p className="mt-5 text-center font-mono text-[10.5px] text-ink3">
         {APP_NAME} · {CAT_NAME} · by {CREATOR_HANDLE}
+      </p>
+      {version && <p className="mt-1 text-center font-mono text-[10px] text-ink3">v{version}</p>}
+      <p className="mt-1 text-center font-mono text-[10px] text-ink3">
+        © {new Date().getFullYear()} {CREATOR_HANDLE}. All rights reserved.
       </p>
     </div>
   );
