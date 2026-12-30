@@ -731,39 +731,18 @@ function cleanNodeToken(s?: string): DNode {
 }
 
 /* ============================================================
-   Mermaid — loads local /vendor/mermaid.min.js first, CDN fallback
+   Mermaid — bundled locally so diagrams do not require a CDN
    ============================================================ */
-declare global {
-  interface Window {
-    mermaid?: any;
-  }
-}
-
 let mermaidLoader: Promise<any> | null = null;
 function loadMermaid(): Promise<any> {
-  if (typeof window !== "undefined" && window.mermaid) return Promise.resolve(window.mermaid);
-  if (mermaidLoader) return mermaidLoader;
-  mermaidLoader = new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "/vendor/mermaid.min.js";
-    s.async = true;
-    s.onload = () => {
-      if (window.mermaid) return resolve(window.mermaid);
-      mermaidLoader = null;
-      reject(new Error("Mermaid global missing"));
-    };
-    s.onerror = async () => {
-      try {
-        const url = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-        const mod = await import(/* @vite-ignore */ url);
-        resolve(mod.default);
-      } catch (err) {
+  if (!mermaidLoader) {
+    mermaidLoader = import("mermaid")
+      .then((mod) => mod.default)
+      .catch((error) => {
         mermaidLoader = null;
-        reject(err);
-      }
-    };
-    document.head.appendChild(s);
-  });
+        throw error;
+      });
+  }
   return mermaidLoader;
 }
 

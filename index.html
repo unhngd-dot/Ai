@@ -18,11 +18,9 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.4/dist/katex.min.css" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://unpkg.com/katex@0.19.4/dist/katex.min.css" crossorigin="anonymous" />
     <style>
-      /* If the KaTeX stylesheet above cannot load (offline), maths falls back to
-         a serif face that at least keeps the layout readable. */
+      /* KaTeX CSS and fonts are bundled by Vite. Keep a serif fallback for
+         browsers that cannot load the bundled font assets. */
       .katex { font-family: "Times New Roman", Georgia, serif; }
       .katex .base { white-space: pre; }
     </style>
