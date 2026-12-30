@@ -18,6 +18,7 @@ import {
   setSavedServerUrl,
   type AuthPayload,
   type KeyStatusMap,
+  type RegisterResult,
   type ServerUser,
 } from "./backend";
 import { uid, type ServerInfo, type Session, type Settings } from "./types";
@@ -108,7 +109,7 @@ interface Auth {
 
   /* Server connection & auth */
   connectServerUrl: (url: string) => Promise<ServerInfo | null>;
-  registerServer: (args: { email: string; password: string; name: string; workspace?: { sessions: Session[]; settings: Settings } }) => Promise<AuthPayload>;
+  registerServer: (args: { email: string; password: string; name: string; workspace?: { sessions: Session[]; settings: Settings } }) => Promise<RegisterResult>;
   loginServer: (args: { email: string; password: string }) => Promise<AuthPayload>;
   startGoogleServerFlow: () => Promise<void>;
   refreshServerUser: () => Promise<AuthPayload | null>;
@@ -229,14 +230,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerServer = useCallback(
     async (args: { email: string; password: string; name: string; workspace?: { sessions: Session[]; settings: Settings } }) => {
-      const res = await backendApi.register(serverUrl, args);
-      if (res.token) setAuthToken(res.token);
-      setServerUser(res.user);
-      setKeyStatusState(res.keyStatus || {});
-      emitHydrate(res);
-      return res;
+      // Registration only creates the account. The student then signs in with
+      // the same email and password, so the session starts from a clean login.
+      return backendApi.register(serverUrl, args);
     },
-    [serverUrl, emitHydrate],
+    [serverUrl],
   );
 
   const loginServer = useCallback(
@@ -542,11 +540,12 @@ export function AccountPanel({
   const [localName, setLocalName] = useState("");
   const [urlDraft, setUrlDraft] = useState(a.serverUrl);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [authMode, setAuthMode] = useState<"register" | "login">("login");
+  const [authMode, setAuthMode] = useState<"register" | "login">("register");
   const [idDraft, setIdDraft] = useState(a.clientId);
   const [btnHost, setBtnHost] = useState<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     if (!btnHost || a.profile) return;
@@ -574,6 +573,7 @@ export function AccountPanel({
   const run = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
     setErr(null);
+    setSuccess(null);
     try {
       await fn();
     } catch (e: any) {
@@ -773,9 +773,37 @@ export function AccountPanel({
       ) : a.serverInfo ? (
         /* Email accounts and workspace sync require the connected backend. */
         <div className="sheet rounded-md p-4">
-          <span className="display text-[15px] text-ink">
-            {authMode === "register" ? "Create your Miko account" : "Sign in to Miko"}
-          </span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="display text-[15px] text-ink">Miko account</span>
+            <span className="text-[10.5px] text-ink3">Email &amp; password</span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 rounded-md border border-line bg-paper2 p-0.5" role="group" aria-label="Account action">
+            {(["register", "login"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={authMode === mode}
+                onClick={() => {
+                  setAuthMode(mode);
+                  setErr(null);
+                  setSuccess(null);
+                  setPassword("");
+                }}
+                className={`focus-ring rounded px-2 py-1.5 text-[12px] transition-colors ${
+                  authMode === mode ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2"
+                }`}
+              >
+                {mode === "register" ? "Create account" : "Sign in"}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-2.5 text-[11px] leading-snug text-ink3">
+            {authMode === "register"
+              ? "Choose an email and password. After creating the account, you'll sign in with the same email."
+              : "Sign in with the email and password you used when creating your account."}
+          </p>
 
           <form
             className="settle mt-3 space-y-2"
@@ -790,10 +818,14 @@ export function AccountPanel({
                     name: name.trim(),
                     workspace: getWorkspaceSnapshot?.(),
                   });
+                  setEmail(normalizedEmail);
                   setPassword("");
+                  setAuthMode("login");
+                  setSuccess("Account created. Sign in with your email and password.");
                 } else {
                   await a.loginServer({ email: normalizedEmail, password });
                   setPassword("");
+                  setSuccess(null);
                 }
               });
             }}
@@ -834,8 +866,15 @@ export function AccountPanel({
             >
               {busy === "auth" ? "Working…" : authMode === "register" ? "Create account" : "Sign in"}
             </button>
+          </form>
 
-            {a.serverInfo.googleOAuth && (
+          {a.serverInfo.googleOAuth && (
+            <>
+              <div className="my-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-ink3">
+                <span className="h-px flex-1 bg-line" />
+                or
+                <span className="h-px flex-1 bg-line" />
+              </div>
               <button
                 type="button"
                 onClick={() => run("google", () => a.startGoogleServerFlow())}
@@ -844,25 +883,11 @@ export function AccountPanel({
               >
                 Continue with Google
               </button>
-            )}
-          </form>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
-            <span className="text-[11px] text-ink3">
-              {authMode === "register" ? "Already have an account?" : "New to Miko?"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode(authMode === "register" ? "login" : "register");
-                setErr(null);
-              }}
-              className="focus-ring min-h-9 rounded px-2 text-[12px] font-medium text-accent hover:bg-raise"
-            >
-              {authMode === "register" ? "Sign in" : "Create account"}
-            </button>
-          </div>
+            </>
+          )}
+
           {authMode === "register" && (
-            <p className="mt-1 text-[11px] leading-snug text-ink3">
+            <p className="mt-2 text-[11px] leading-snug text-ink3">
               Creating an account links this device's current study chats to your email.
             </p>
           )}
@@ -870,14 +895,36 @@ export function AccountPanel({
       ) : (
         /* Standalone browser fallback */
         <div className="space-y-3">
-          <div className="sheet-2 rounded-md p-3">
-            <span className="smallcaps mb-1 block text-ink3">Email/password accounts</span>
-            <p className="text-[11px] leading-relaxed text-ink3">
-              Email/password login needs a connected Miko backend. Open Advanced settings above to add the backend URL.
-            </p>
-          </div>
           <div className="sheet rounded-md p-3">
-            <span className="smallcaps mb-2 block text-ink3">Google sign-in</span>
+            <span className="smallcaps mb-1 block text-ink3">Email &amp; password account</span>
+            <p className="text-[11px] leading-relaxed text-ink3">
+              Create an account and sign in with your email. This needs a connected Miko backend — paste its URL here to connect.
+            </p>
+            <div className="mt-2 flex gap-1.5">
+              <input
+                value={urlDraft}
+                onChange={(e) => setUrlDraft(e.target.value)}
+                placeholder="https://your-miko-server.example"
+                spellCheck={false}
+                className="min-w-0 flex-1 rounded border border-line bg-paper2 px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  run("probe", async () => {
+                    const info = await a.connectServerUrl(urlDraft);
+                    if (!info) throw new Error("No Miko backend responded at that URL.");
+                  })
+                }
+                disabled={busy === "probe"}
+                className="focus-ring shrink-0 rounded border border-line px-2.5 py-1.5 text-[11.5px] text-ink2 hover:border-linehard hover:text-ink"
+              >
+                {busy === "probe" ? "…" : "Connect"}
+              </button>
+            </div>
+          </div>
+          <div className="sheet-2 rounded-md p-3">
+            <span className="smallcaps mb-2 block text-ink3">Google sign-in (optional)</span>
             <div ref={setBtnHost} className="flex min-h-[38px] justify-center" />
             {!a.clientId && (
               <p className="mt-1.5 text-center text-[11px] text-ink3">
@@ -911,6 +958,18 @@ export function AccountPanel({
         </div>
       )}
 
+      {success && !err && (
+        <div className="flex items-start gap-2 rounded-md border border-ok/40 px-2.5 py-2 text-[11.5px] leading-snug text-ok">
+          <span className="min-w-0 flex-1">{success}</span>
+          <button
+            onClick={() => setSuccess(null)}
+            aria-label="Dismiss message"
+            className="shrink-0 rounded px-1 opacity-70 hover:opacity-100"
+          >
+            ×
+          </button>
+        </div>
+      )}
       {(err || a.notice) && (
         <div
           className={`flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11.5px] leading-snug ${

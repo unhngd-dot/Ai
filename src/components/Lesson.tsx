@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { cloneElement, isValidElement, memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -58,9 +58,38 @@ const linkComponent = ({ href, children }: any) => (
   </a>
 );
 
+/** Adds column headers as data-labels so tables can stack cleanly on phones. */
+function labelTableRows(children: any) {
+  const sections = asArray(children);
+  let headers: string[] = [];
+  return sections.map((section: any) => {
+    if (!isValidElement(section)) return section;
+    if (section.type === "thead") {
+      const rows = asArray((section.props as any).children);
+      const lastRow = rows[rows.length - 1];
+      if (isValidElement(lastRow)) {
+        headers = asArray((lastRow.props as any).children).map((cell: any) => extract(cell?.props?.children).trim());
+      }
+      return section;
+    }
+    if (section.type === "tbody") {
+      const rows = asArray((section.props as any).children).map((row: any) => {
+        if (!isValidElement(row)) return row;
+        const cells = asArray((row.props as any).children).map((cell: any, index: number) => {
+          if (!isValidElement(cell) || cell.type !== "td") return cell;
+          return cloneElement(cell as any, { "data-label": headers[index] || "" } as any);
+        });
+        return cloneElement(row as any, undefined, ...cells);
+      });
+      return cloneElement(section as any, undefined, ...rows);
+    }
+    return section;
+  });
+}
+
 const tableComponent = ({ children }: any) => (
-  <div className="thin my-4 overflow-x-auto rounded-md border border-line">
-    <table>{children}</table>
+  <div className="lesson-table-wrap thin my-4 overflow-x-auto rounded-md border border-line">
+    <table>{labelTableRows(children)}</table>
   </div>
 );
 

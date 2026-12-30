@@ -22,6 +22,7 @@ import { backendApi } from "../lib/backend";
 import { useStore } from "../lib/store";
 import { PROVIDERS, providerById } from "../lib/providers";
 import { listModels, testConnection, toCurl } from "../lib/api";
+import { DEEP_MODE_LABEL, DIRECT_MODE_LABEL } from "../lib/brand";
 import { MEMORY_META, type MemoryKind } from "../lib/types";
 import { uid } from "../lib/types";
 import { cn } from "../utils/cn";
@@ -748,7 +749,7 @@ function ApiTab() {
         <SliderRow label="Max output tokens" value={s.settings.maxTokens} min={512} max={16384} step={512} onChange={(v) => s.setSettings({ maxTokens: v })} hint="Raise it if the tutor gets cut off mid-derivation." />
         <Toggle label="Stream tokens" on={s.settings.stream} set={(v) => s.setSettings({ stream: v })} hint="Render the reply as it arrives." />
         {s.session.mode === "understanding" && (
-          <Toggle label="Deep concepts: hold the checkpoint rule" on={s.settings.strictCheckpoint} set={(v) => s.setSettings({ strictCheckpoint: v })} hint="Only used in Deep concepts. Ask / Chat always answers directly." />
+          <Toggle label={`${DEEP_MODE_LABEL}: hold the checkpoint rule`} on={s.settings.strictCheckpoint} set={(v) => s.setSettings({ strictCheckpoint: v })} hint={`Only used in ${DEEP_MODE_LABEL}. ${DIRECT_MODE_LABEL} always answers directly.`} />
         )}
         <Toggle label="Render figures" on={s.settings.showFigures} set={(v) => s.setSettings({ showFigures: v })} hint="Turn off if a model emits malformed plot blocks." />
       </div>

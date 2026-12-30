@@ -27,6 +27,7 @@ jobs:
           # GitHub Pages serves the project at /<repo>/, so the bundle needs
           # that prefix. Everything else (Express, static hosts) uses "/".
           VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

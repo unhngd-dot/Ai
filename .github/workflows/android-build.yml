@@ -83,6 +83,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
         run: npm run build:android:release
 
       - name: Build signed release App Bundle
@@ -91,6 +92,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
         run: npm run build:android:bundle
 
       - name: Name release artifacts

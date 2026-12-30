@@ -70,15 +70,10 @@ test("email/password auth and the study API work together", async (t) => {
       },
     });
     assert.equal(response.status, 201, response.text);
+    assert.equal(response.body.ok, true);
     assert.equal(response.body.user.email, "student@example.com");
     assert.equal(response.body.user.settings.theme, "nordic");
-    assert.ok(response.body.token);
-    assert.equal(response.body.sessions.length, 1);
-    assert.equal(response.body.sessions[0].mode, "chat");
-    assert.equal(response.body.sessions[0].examStyle, undefined);
-    token = response.body.token;
-    sessionId = response.body.sessions[0].id;
-    assert.equal(sessionId, "local-study");
+    assert.equal(response.body.token, undefined);
   });
 
   await t.test("duplicate emails and wrong passwords are rejected", async () => {
@@ -99,6 +94,11 @@ test("email/password auth and the study API work together", async (t) => {
     assert.equal(login.status, 200, login.text);
     assert.ok(login.body.token);
     token = login.body.token;
+    assert.equal(login.body.sessions.length, 1);
+    assert.equal(login.body.sessions[0].mode, "chat");
+    assert.equal(login.body.sessions[0].examStyle, undefined);
+    sessionId = login.body.sessions[0].id;
+    assert.equal(sessionId, "local-study");
     const me = await request("/api/auth/me", { token });
     assert.equal(me.status, 200);
     assert.equal(me.body.sessions[0].title, "Calculus");
@@ -156,7 +156,11 @@ test("email/password auth and the study API work together", async (t) => {
       method: "POST", body: { email: "other@example.com", password: "other-password", name: "Other" },
     });
     assert.equal(other.status, 201, other.text);
-    const otherToken = other.body.token;
+    const otherLogin = await request("/api/auth/login", {
+      method: "POST", body: { email: "other@example.com", password: "other-password" },
+    });
+    assert.equal(otherLogin.status, 200, otherLogin.text);
+    const otherToken = otherLogin.body.token;
     const read = await request(`/api/sessions/${sessionId}`, { token: otherToken });
     assert.equal(read.status, 404);
     const patch = await request(`/api/sessions/${sessionId}`, {

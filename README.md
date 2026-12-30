@@ -80,8 +80,12 @@ npm run server
 ```
 
 In another terminal, run `npm run dev`. In the app open **Account → Advanced
-settings → Server connection**, enter `http://localhost:3001` (without `/api`),
-and choose **Connect**. Then use **Create account** or **Sign in**.
+settings → Server connection** (or the server URL box shown in Account), enter
+`http://localhost:3001` (without `/api`), and choose **Connect**. Then use **Create
+account** to register with your email and password; once created, sign in with
+the same email and password. For hosted/Android builds you can also set
+`VITE_SERVER_URL` at build time (for example in `.env` or CI variables) so the
+app connects to the backend automatically.
 
 For a combined production deployment, run `npm run build` and then `npm start`.
 The server serves `dist/` and `/api` from the same origin. Use a persistent disk

@@ -36,9 +36,19 @@ describe("buildSystemPrompt", () => {
 
   it("switches to the direct-answer contract for chat sessions", () => {
     const prompt = buildSystemPrompt(session({ mode: "chat", topic: "Entropy" }), false);
-    expect(prompt).toContain("warm and helpful orange-cat assistant");
-    expect(prompt).toContain("ANSWER STYLE — ASK / CHAT");
-    expect(prompt).not.toContain("CHECKPOINTS — this is the most important rule");
+    expect(prompt).toContain("warm, sharp orange-cat study assistant");
+    expect(prompt).toContain("ANSWER STYLE — DIRECT ANSWERS");
+    expect(prompt).toContain("Answer the user's actual question immediately");
+    expect(prompt).toContain("Never answer a question with another question");
+    expect(prompt).not.toContain("CHECKPOINTS — the interface uses this");
+  });
+
+  it("tells deep-concept sessions to answer direct questions first and write naturally", () => {
+    const prompt = buildSystemPrompt(session({ mode: "understanding", topic: "Entropy" }), true);
+    expect(prompt).toContain("When I ask a direct question");
+    expect(prompt).toContain("Never reply to a question with another question just to be Socratic");
+    expect(prompt).toContain("Write like a thoughtful human tutor");
+    expect(prompt).toContain("2–3 columns");
   });
 
   it("only adds the strictness paragraph when strict checkpoints are on", () => {
@@ -108,7 +118,9 @@ describe("openingInstruction", () => {
   it("asks for a direct answer in chat mode", () => {
     const text = openingInstruction(session({ mode: "chat", topic: "Entropy" }));
     expect(text).toContain("Entropy");
-    expect(text).toContain("Answer each question directly");
+    expect(text).toContain("direct questions");
+    expect(text).toContain("don't explain the topic");
+    expect(text).not.toContain("Teach me");
   });
 
   it("carries setup details into the first tutor turn", () => {

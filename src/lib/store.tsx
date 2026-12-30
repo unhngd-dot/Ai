@@ -112,7 +112,7 @@ function hideSetupInstruction(session: Session): Session {
 function normalizeStoredSession(session: Session): Session {
   const normalized = {
     ...session,
-    // Older saved exam sessions become the direct Ask / Chat flow.
+    // Older saved exam sessions become the Direct answers flow.
     mode: session.mode === "understanding" ? "understanding" : "chat",
   } as Session & { examStyle?: unknown };
   delete normalized.examStyle;
@@ -701,12 +701,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sid: string,
       aid: string,
       opts: { action: "send" | "open" | "regenerate" | "edit"; text?: string; messageId?: string; attachments?: Attachment[]; replyTo?: string },
+      sessionOverride?: Session,
     ) => {
       const st = settingsRef.current;
       const a = authRef.current;
       const p = providerById(st.providerId);
       const model = st.models[st.providerId] ?? p.models[0].id;
-      const currentSession = sessionsRef.current.find((x) => x.id === sid);
+      const currentSession = sessionOverride ?? sessionsRef.current.find((x) => x.id === sid);
       const ctrl = new AbortController();
       abort.current = ctrl;
       setBusy(true);
@@ -927,7 +928,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       );
 
       if (authRef.current.fullstackActive) {
-        void runServerStream(sid, aid, { action: "send", text: t, attachments, replyTo });
+        void runServerStream(sid, aid, { action: "send", text: t, attachments, replyTo }, s);
         return;
       }
 
@@ -979,7 +980,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (authRef.current.fullstackActive) {
         const a = authRef.current;
         void (initial ? backendApi.patchSession(a.serverUrl, sid, initial).catch(() => {}) : Promise.resolve()).then(
-          () => runServerStream(sid, aid, { action: "open", text: opener }),
+          () => runServerStream(sid, aid, { action: "open", text: opener }, s),
         );
         return;
       }
@@ -1011,7 +1012,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ),
     );
     if (authRef.current.fullstackActive) {
-      void runServerStream(s.id, aid, { action: "regenerate" });
+      void runServerStream(s.id, aid, { action: "regenerate" }, s);
       return;
     }
     void runBrowser(msgs, s.id, aid);
@@ -1041,7 +1042,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ),
       );
       if (authRef.current.fullstackActive) {
-        void runServerStream(s.id, aid, { action: "edit", messageId: id, text });
+        void runServerStream(s.id, aid, { action: "edit", messageId: id, text }, s);
         return;
       }
       void runBrowser(history, s.id, aid);

@@ -19,7 +19,9 @@ export function isAuthError(error: unknown): boolean {
 }
 
 export function getSavedServerUrl(): string {
-  return (localStorage.getItem(SERVER_URL_KEY) || "").replace(/\/+$/, "");
+  const saved = localStorage.getItem(SERVER_URL_KEY);
+  const fallback = String(import.meta.env.VITE_SERVER_URL || "");
+  return (saved || fallback).trim().replace(/\/+$/, "");
 }
 
 export function setSavedServerUrl(url: string) {
@@ -113,9 +115,14 @@ export interface AuthPayload {
   dueCount: number;
 }
 
+export interface RegisterResult {
+  ok: boolean;
+  user: ServerUser;
+}
+
 export const backendApi = {
   register: (base: string, body: { email: string; password: string; name: string; workspace?: { sessions: Session[]; settings: Settings } }) =>
-    req<AuthPayload>(base, "/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
+    req<RegisterResult>(base, "/api/auth/register", { method: "POST", body: JSON.stringify(body) }),
 
   login: (base: string, body: { email: string; password: string }) =>
     req<AuthPayload>(base, "/api/auth/login", { method: "POST", body: JSON.stringify(body) }),

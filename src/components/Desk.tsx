@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { CatAvatar, CatMascot, LiveCat } from "./CatMascot";
-import { APP_NAME, INTRO_LINE, INTRO_SUB } from "../lib/brand";
+import { APP_NAME, DEEP_MODE_LABEL, DIRECT_MODE_LABEL, INTRO_LINE, INTRO_SUB } from "../lib/brand";
 import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
@@ -452,7 +452,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
             <span className="smallcaps block text-accent">Pick up where you left off</span>
             <span className="mt-1 block truncate text-[14px] font-medium text-ink">{previousStudy.title || previousStudy.topic}</span>
             <span className="mt-0.5 block text-[11.5px] text-ink3">
-              {previousStudy.mode === "understanding" ? "Deep concepts" : "Ask / Chat"}
+              {previousStudy.mode === "understanding" ? DEEP_MODE_LABEL : DIRECT_MODE_LABEL}
             </span>
           </span>
           <ArrowRight size={16} className="shrink-0 text-ink3" />
@@ -490,8 +490,8 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
           <div className="inline-flex rounded-full border border-line bg-paper2 p-0.5" aria-label="Conversation style">
             {(
               [
-                ["chat", "Ask / Chat"],
-                ["understanding", "Deep concepts"],
+                ["chat", DIRECT_MODE_LABEL],
+                ["understanding", DEEP_MODE_LABEL],
               ] as const
             ).map(([id, label]) => (
               <button

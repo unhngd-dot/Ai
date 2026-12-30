@@ -225,7 +225,7 @@ export function normalizeSession(input = {}) {
     level: stringField(input.level, "", 4000),
     goal: stringField(input.goal, "", 4000),
     timeBudget: stringField(input.timeBudget, "", 1000),
-    // Legacy exam sessions become direct Ask / Chat sessions.
+    // Legacy exam sessions become Direct answers sessions.
     mode: input.mode === "understanding" ? "understanding" : "chat",
     messages: arrayField(input.messages),
     memory: arrayField(input.memory),

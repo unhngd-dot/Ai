@@ -159,7 +159,7 @@ export interface Session {
   level: string;
   goal: string;
   timeBudget: string;
-  /** Ask / Chat gives direct answers; Deep concepts keeps the guided tutor flow. */
+  /** Direct answers gives plain answers; Deep concepts keeps the guided tutor flow. */
   mode: SessionMode;
   messages: ChatMessage[];
   memory: MemoryItem[];

@@ -228,8 +228,9 @@ app.post("/api/auth/register", guardAuth, asyncRoute(async (req, res) => {
     }
     throw error;
   }
-  const token = createAuthToken(user.id);
-  res.status(201).json(authPayload(userById(user.id), token));
+  // Creating an account does not sign the student in. They sign in with the
+  // same email and password next, which keeps registration and login separate.
+  res.status(201).json({ ok: true, user: publicUser(userById(user.id)) });
 }));
 
 app.post("/api/auth/login", guardAuth, asyncRoute(async (req, res) => {
