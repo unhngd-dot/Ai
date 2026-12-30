@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -24,14 +24,7 @@ import { providerById } from "../lib/providers";
 import type { ChatMessage } from "../lib/types";
 import { cn } from "../utils/cn";
 import { Btn, Tag } from "./ui";
-
-/**
- * The markdown + KaTeX renderer is the single heaviest thing the app imports,
- * and it is only needed once a tutor reply exists. Load it off the critical
- * path, then warm it in the background so the first reply still lands fast.
- */
-const loadLesson = () => import("./Lesson");
-const Lesson = lazy(loadLesson);
+import Lesson from "./Lesson";
 
 function AccountChip({ onOpenAccount }: { onOpenAccount: () => void }) {
   const a = useAuth();
@@ -199,9 +192,7 @@ function Turn({ m }: { m: ChatMessage }) {
         </div>
       ) : m.content ? (
         <div className={cn(m.streaming && "caret")}>
-          <Suspense fallback={null}>
-            <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} />
-          </Suspense>
+          <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} />
         </div>
       ) : (
         !m.streaming && <p className="text-[14px] italic text-ink3">— empty response —</p>
@@ -255,12 +246,6 @@ export default function Desk({
 
   const stickingBottom = useRef(true);
   const autoScrollAt = useRef(0);
-
-  // Warm the lesson renderer once the first page is on screen.
-  useEffect(() => {
-    const timer = window.setTimeout(() => void loadLesson(), 1200);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useLayoutEffect(() => {
     const el = scroller.current;
