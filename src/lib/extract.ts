@@ -20,12 +20,15 @@ function clean(s: string) {
 export function checkpointOf(text: string): string | null {
   if (!text || text.trim().length < 30) return null;
 
-  // Preferred: an explicit [!check] callout, last one wins. Group 1 is any
-  // title written on the same line, group 2 is the body beneath it — the
-  // question lives in the body, the title is just a label.
+  // Preferred: an explicit [!check] callout, last one wins. Group 1 is the line
+  // beside the tag, group 2 is the quoted body beneath it. The prompt asks for
+  // the question on the tag line and the reason below it, but models sometimes
+  // swap them, so take whichever line actually reads as a question.
   const blocks = [...text.matchAll(/\[!check\]([^\n]*)\n?([\s\S]*?)(?=\n> \[!|\n\n(?!\n?>)|$)/gi)];
   for (let i = blocks.length - 1; i >= 0; i--) {
-    const q = clean(blocks[i][2]) || clean(blocks[i][1]);
+    const title = clean(blocks[i][1]);
+    const body = clean(blocks[i][2]);
+    const q = title.includes("?") ? title : body.includes("?") ? body : title || body;
     if (q) return q;
   }
 

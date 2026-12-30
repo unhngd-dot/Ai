@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2, Type, X } from "lucide-react";
 import { useStore } from "../lib/store";
 import {
@@ -14,6 +14,7 @@ import {
 } from "../lib/themes";
 import type { ContentWidth, CustomThemePreset, FontPreset, RadiusStyle, SurfaceStyle } from "../lib/types";
 import { uid } from "../lib/types";
+import { useDialog } from "../lib/useDialog";
 import { cn } from "../utils/cn";
 
 type StudioTab = "themes" | "colors" | "layout";
@@ -22,15 +23,7 @@ export default function AppearanceModal({ open, onClose }: { open: boolean; onCl
   const s = useStore();
   const [tab, setTab] = useState<StudioTab>("themes");
   const [presetName, setPresetName] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [open, onClose]);
+  const panelRef = useDialog(open, onClose);
 
   if (!open) return null;
 
@@ -110,14 +103,23 @@ export default function AppearanceModal({ open, onClose }: { open: boolean; onCl
   const darkThemes = BUILTIN_THEMES.filter((t) => t.dark);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="settle relative flex max-h-[86vh] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl border border-linehard bg-paper shadow-[var(--shadow-2)]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="appearance-title"
+    >
+      <div className="absolute inset-0 bg-black/30" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="settle relative flex max-h-[86vh] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl border border-linehard bg-paper shadow-[var(--shadow-2)] focus:outline-none"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-linesoft px-5 py-3.5">
           <div className="flex items-center gap-2">
             <Palette size={15} className="text-accent" />
-            <h3 className="display text-[15px] text-ink">Appearance</h3>
+            <h3 id="appearance-title" className="display text-[15px] text-ink">Appearance</h3>
           </div>
           <button
             type="button"

@@ -58,6 +58,7 @@ import {
   readProviderResponse,
   fetchProvider,
 } from "./providers.js";
+import { createRateLimiter } from "./rateLimit.js";
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 1 } });
@@ -80,6 +81,29 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "30mb" }));
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));
+
+// Behind a reverse proxy set TRUST_PROXY (for example "1") so limits bucket on
+// the real client address instead of the proxy's.
+if (process.env.TRUST_PROXY) {
+  const hops = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isFinite(hops) && hops > 0 ? hops : process.env.TRUST_PROXY);
+}
+
+// Generous ceiling for normal use; provider streaming counts as one request.
+const apiLimiter = createRateLimiter({
+  windowMs: Number(process.env.API_RATE_WINDOW_MS || 5 * 60 * 1000),
+  max: Number(process.env.API_RATE_LIMIT || 900),
+});
+app.use("/api", apiLimiter);
+
+// Tight limit on credential endpoints: scrypt is deliberately slow, so an
+// unthrottled login route is also a cheap way to exhaust the CPU.
+const authLimiter = createRateLimiter({
+  windowMs: Number(process.env.AUTH_RATE_WINDOW_MS || 15 * 60 * 1000),
+  max: Number(process.env.AUTH_RATE_LIMIT || 12),
+  message: "Too many sign-in attempts. Wait a few minutes and try again.",
+});
+const guardAuth = (req, res, next) => authLimiter(req, res, next);
 
 app.get("/api/health", (req, res) => {
   const googleClientId = process.env.GOOGLE_CLIENT_ID || "";
@@ -166,7 +190,7 @@ async function googleUser(claims) {
   return user;
 }
 
-app.post("/api/auth/register", asyncRoute(async (req, res) => {
+app.post("/api/auth/register", guardAuth, asyncRoute(async (req, res) => {
   const { email, password } = credentials(req.body, true);
   if (userByEmail(email)) throw httpError(409, "An account with this email already exists. Try signing in.");
   const name = String(req.body.name || "Student").trim().slice(0, 120) || "Student";
@@ -188,7 +212,7 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
   res.status(201).json(authPayload(userById(user.id), token));
 }));
 
-app.post("/api/auth/login", asyncRoute(async (req, res) => {
+app.post("/api/auth/login", guardAuth, asyncRoute(async (req, res) => {
   const { email, password } = credentials(req.body);
   const user = userByEmail(email);
   if (!user?.password_hash || !(await verifyPassword(password, user.password_hash))) {
@@ -247,7 +271,7 @@ app.get("/api/auth/google/callback", asyncRoute(async (req, res) => {
   res.redirect(`${returnTo.split("#")[0]}#fp_token=${encodeURIComponent(token)}`);
 }));
 
-app.post("/api/auth/google/token", asyncRoute(async (req, res) => {
+app.post("/api/auth/google/token", guardAuth, asyncRoute(async (req, res) => {
   const { client, clientId } = await googleClient(req);
   const verified = await client.verifyIdToken({ idToken: String(req.body?.idToken || ""), audience: clientId });
   const user = await googleUser(verified.getPayload());
