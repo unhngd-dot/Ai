@@ -1,3 +1,4 @@
+import { CAT_NAME } from "../lib/brand";
 import { useState } from "react";
 import { Check, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2, Type, X } from "lucide-react";
 import { useStore } from "../lib/store";
@@ -487,7 +488,7 @@ export default function AppearanceModal({ open, onClose }: { open: boolean; onCl
               {/* Cat companion controls */}
               <div className="rounded-lg border border-line bg-paper2 p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="smallcaps text-ink3">Cat companion</span>
+                  <span className="smallcaps text-ink3">{CAT_NAME} companion</span>
                   <button
                     type="button"
                     onClick={() => s.setAppearance({ catEnabled: !ap.catEnabled })}
@@ -534,7 +535,7 @@ export default function AppearanceModal({ open, onClose }: { open: boolean; onCl
                   </div>
                 )}
                 <p className="mt-2 text-[11px] leading-snug text-ink3">
-                  Your cat thinks, blinks, and keeps you company for each check.
+                  {CAT_NAME} thinks, blinks, and keeps you company for each discovery.
                 </p>
               </div>
             </div>

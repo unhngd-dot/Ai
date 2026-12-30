@@ -174,6 +174,7 @@ export interface Session {
 }
 
 export type BuiltinThemeId =
+  | "doraemon"
   | "atelier"
   | "sage"
   | "nordic"
@@ -220,6 +221,8 @@ export interface AppearanceSettings {
 }
 
 export interface Settings {
+  /** One-time visual-default migration; does not change credentials or studies. */
+  experienceVersion?: number;
   providerId: string;
   models: Record<string, string>;
   temperature: number;

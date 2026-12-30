@@ -1,15 +1,63 @@
-# Miko
+# Doraemon — The Little Study Room
 
-Miko is a React + TypeScript study tutor with an Android Capacitor shell.
+A storybook-inspired React + TypeScript study companion with an Android
+Capacitor shell. Doraemon is the default companion in the real app—not just a
+preview. This is an **unofficial fan project**, not an official anime product;
+the 3D model is a custom rendition. See `NOTICE`.
+
+## The experience
+
+- A sunny study-room scene, pink Anywhere Door, chapter-like studies, and pocket
+  details. The new **Doraemon** theme is the default; all existing themes and
+  appearance controls are still available, including dark mode.
+- A shared, articulated 3D character on the welcome/loading screens and a live
+  study companion card. Chat avatars use headshots from that same model rather
+  than allocating a WebGL context per message.
+- Thinking, writing, waiting, celebration, idle, and sleepy states; live reactions
+  follow actual streaming/checkpoint state. Embedded rendering is capped at
+  30 fps, pauses offscreen/in background tabs, honours reduced motion, and falls
+  back to a matching portrait without WebGL. The study card has a pause button.
+- Both real AI conversation modes use Doraemon’s warm, patient personality while
+  retaining their direct-answer/deep-concept contracts. Fictional gadgets are
+  not presented as real capabilities, and accuracy takes priority over roleplay.
+- Existing studies, credentials, database paths, backup keys, and Android app ID
+  are retained. A one-time migration upgrades only the former default visual
+  settings; deliberately selected themes, custom colours, and hidden companions
+  are preserved. Legacy `miko-v` version labels remain readable.
 
 ## Development
 
+Use Node **24+** (required by Capacitor CLI).
+
 ```bash
 npm ci
+npm run dev -- --host 0.0.0.0
 npm run typecheck
-npm test          # unit tests for the prompt builder, maths engine, extractors
+npm test
+npm run test:server
 npm run build
 ```
+
+The normal app (`/` or `?app`) uses your configured provider and saved workspace.
+A real provider key/backend is needed for live AI answers.
+
+### Optional demos
+
+- `?demo=doraemon` — standalone motion studio, with six selectable states,
+  draggable rotation, speed, pause/replay, and camera controls.
+- `?demo=doraemon-app` — the real app interface with an isolated, **scripted**
+  gravity lesson. No real workspace/credentials are loaded or saved, no provider
+  requests are sent, and sign-in/cloud sync are disabled. Reload discards sample
+  studies and settings. The toolbar explicitly labels this sandbox.
+
+```bash
+# Default the local preview root to the sample app (or use MASCOT_DEMO=1 for studio).
+MASCOT_DEMO=app npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+These environment switches only change the dev-server landing route; production
+always opens the live app by default. `previews/` contains local review images and
+is not shipped in Git.
 
 ### Build paths
 
@@ -24,9 +72,8 @@ Never hardcode a deploy prefix in `vite.config.ts`; set `VITE_BASE` per target.
 
 ### Tests
 
-- `npm test` — Vitest suites in `src/lib/*.test.ts` (pure logic: prompt
-  assembly, the expression parser used by figure blocks, checkpoint/problem
-  extraction).
+- `npm test` — Vitest suites in `src/**/*.test.ts` (prompts/personality, parsing, settings migration,
+  legacy update-label compatibility, scripted preview transport, and the animation rig).
 - `npm run test:server` — Node's test runner against a temporary SQLite
   database, plus the rate-limiter unit tests.
 
@@ -34,9 +81,9 @@ Both run in CI alongside `typecheck` and `build`.
 
 ## Versioning and Android releases
 
-- `package.json.version` is the semantic version: currently `1.0.6`.
-- `package.json.android.versionCode` is the Android build number: currently `1798653257`.
-- The app displays `miko-v1.0.6` (with the native build number when available).
+- `package.json.version` is the semantic version: currently `1.1.0`.
+- `package.json.android.versionCode` is the Android build number: currently `1798667895`.
+- The app displays `doraemon-v1.1.0` (with the native build number when available).
 - Git release tags use the `v<version>` format (for example, `v1.0.4`).
 
 For each release, increment **both** `version` and `android.versionCode`. Never
@@ -46,14 +93,14 @@ an older test APK with a lower version code, uninstall it before installing this
 release; Android may otherwise report a downgrade.
 
 The Android workflow builds signed APK and AAB artifacts and publishes them as
-`miko-v<version>.apk` and `miko-v<version>.aab`.
+`doraemon-v<version>.apk` and `doraemon-v<version>.aab`.
 
 Release signing uses the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and
 `KEY_PASSWORD` GitHub secrets.
 
 ## Updates
 
-On Android, Miko checks GitHub's latest release when it opens and when it returns
+On Android, Doraemon checks GitHub's latest release when it opens and when it returns
 to the foreground. **About → Updates → Check for updates** starts the same check
 manually. The update dialog shows release notes and opens the downloaded APK for
 installation.
@@ -103,7 +150,7 @@ process memory: if you run several instances, put the throttle at the edge too.
 
 Optional Google sign-in uses `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
 `GOOGLE_REDIRECT_URI`. Provider keys can be supplied through the environment
-variables in `.env.example` or saved per user in **Margin → API**; saved keys are
+variables in `.env.example` or saved per user in **Pocket → API**; saved keys are
 encrypted with AES-256-GCM and only masked values are returned to the browser.
 
 Run the backend integration tests with:

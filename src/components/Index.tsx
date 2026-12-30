@@ -7,6 +7,9 @@ import { resolveThemeDef } from "../lib/themes";
 import { cn } from "../utils/cn";
 import { Btn } from "./ui";
 
+import { APP_NAME } from "../lib/brand";
+import { IS_DORAEMON_APP_PREVIEW } from "../lib/previewMode";
+
 function ago(ts: number) {
   const m = Math.floor((Date.now() - ts) / 60000);
   if (m < 1) return "now";
@@ -68,7 +71,7 @@ export default function Index({
   }, [s.sessions, q]);
 
   const p = providerById(s.settings.providerId);
-  const ready =
+  const ready = IS_DORAEMON_APP_PREVIEW ||
     !p.needsKey ||
     !!s.keys[p.id] ||
     !!auth.keyStatus[p.id] ||
@@ -79,13 +82,13 @@ export default function Index({
       {open && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={onClose} />}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[248px] shrink-0 flex-col border-r border-line bg-rail transition-transform duration-300 lg:static lg:z-0",
+          "story-index fixed inset-y-0 left-0 z-40 flex w-[248px] shrink-0 flex-col border-r border-line bg-rail transition-transform duration-300 lg:static lg:z-0",
           open ? "translate-x-0" : "-translate-x-full lg:hidden",
         )}
       >
         <div className="flex h-13 items-center justify-between gap-2 border-b border-linesoft px-4">
-          <span className="display truncate text-[14.5px] font-semibold text-ink">Miko</span>
-          <button type="button" onClick={onClose} className="focus-ring shrink-0 rounded p-1 text-ink3 hover:text-ink lg:hidden">
+          <span className="story-wordmark"><span className="story-bell" aria-hidden="true" />{APP_NAME}<small>THE LITTLE STUDY ROOM</small></span>
+          <button type="button" onClick={onClose} aria-label="Close studies sidebar" className="focus-ring shrink-0 rounded p-1 text-ink3 hover:text-ink lg:hidden">
             <X size={15} />
           </button>
         </div>
@@ -100,7 +103,7 @@ export default function Index({
               onClose();
             }}
           >
-            <Plus size={13} /> New study
+            <Plus size={13} /> New adventure
           </Btn>
           {s.sessions.length > 2 && (
             <div className="relative">
@@ -115,6 +118,7 @@ export default function Index({
           )}
         </div>
 
+        <p className="story-index-label">YOUR STORY SO FAR</p>
         <div className="thin min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           <div className="space-y-0.5">
             {list.map((x) => {
@@ -217,6 +221,7 @@ export default function Index({
           </div>
         </div>
 
+        <div className="story-pocket-note"><span className="story-pocket-icon" /><p>A pocket full of possibilities.<small>Bring your questions. We’ll find a way.</small></p></div>
         <div className="space-y-2 border-t border-linesoft px-3 py-3">
           <button
             type="button"
@@ -231,8 +236,8 @@ export default function Index({
               style={{ background: ready ? "var(--ok)" : "var(--warn)" }}
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[11.5px] font-medium text-ink">{p.name}</span>
-              <span className="block truncate font-mono text-[10px] text-ink3">{s.model}</span>
+              <span className="block truncate text-[11.5px] font-medium text-ink">{IS_DORAEMON_APP_PREVIEW ? "Scripted preview" : p.name}</span>
+              <span className="block truncate font-mono text-[10px] text-ink3">{IS_DORAEMON_APP_PREVIEW ? "No API calls or keys" : s.model}</span>
             </span>
           </button>
 

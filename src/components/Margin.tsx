@@ -29,6 +29,8 @@ import { cn } from "../utils/cn";
 import AboutPanel from "./AboutPanel";
 import { Btn, Empty, Field, Tag, areaCls, inputCls } from "./ui";
 
+import { IS_DORAEMON_APP_PREVIEW } from "../lib/previewMode";
+
 export type MarginTab = "memory" | "source" | "api" | "account" | "about";
 
 const TABS: { id: MarginTab; label: string; icon: React.ReactNode }[] = [
@@ -59,7 +61,7 @@ export default function Margin({
   return (
     <div className="flex h-full flex-col bg-rail">
       <div className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
-        <span className="display text-[13.5px]">Margin</span>
+        <span className="display text-[13.5px]">The pocket</span>
         <span className="truncate text-[11px] text-ink3">
           {auth.fullstackActive ? "synced to server" : "notes, problems, keys"}
         </span>
@@ -111,12 +113,21 @@ export default function Margin({
       <div className="thin flex-1 overflow-y-auto">
         {activeTab === "memory" && <MemoryTab />}
         {activeTab === "source" && <SourceTab />}
-        {activeTab === "api" && <ApiTab />}
-        {activeTab === "account" && <AccountTab />}
+        {activeTab === "api" && (IS_DORAEMON_APP_PREVIEW ? <PreviewConnectionNotice /> : <ApiTab />)}
+        {activeTab === "account" && (IS_DORAEMON_APP_PREVIEW ? <PreviewConnectionNotice /> : <AccountTab />)}
         {activeTab === "about" && <AboutPanel />}
       </div>
     </div>
   );
+}
+
+function PreviewConnectionNotice() {
+  return <div className="p-4 text-[13px] leading-relaxed text-ink2">
+    <p className="display mb-2 text-[17px] text-ink">Just a local test drive.</p>
+    <p>This preview uses a fixed, scripted gravity lesson to show Doraemon’s reactions inside the real app interface.</p>
+    <p className="mt-3">No sign-in, API keys, provider requests, or cloud sync. Your existing studies and settings are not read or changed.</p>
+    <a className="mt-4 inline-block text-accent underline" href="?app">Open the original app</a>
+  </div>;
 }
 
 /* ============================================================

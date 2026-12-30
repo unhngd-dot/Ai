@@ -1,4 +1,4 @@
-const CACHE_NAME = "miko-shell-v2";
+const CACHE_NAME = "doraemon-shell-v3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

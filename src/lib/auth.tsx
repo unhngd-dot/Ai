@@ -135,6 +135,27 @@ export const useAuth = () => {
   return v;
 };
 
+/** No probes, credentials, persistence, or account operations in the opt-in app demo. */
+export function PreviewAuthProvider({ children }: { children: ReactNode }) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const disabled = useCallback(() => { setNotice("Accounts and cloud sync are off in this local preview."); }, []);
+  const unavailable = useCallback(async (): Promise<never> => {
+    throw new Error("Accounts and cloud sync are off in this local preview. Open the original app to sign in.");
+  }, []);
+  const value = useMemo<Auth>(() => ({
+    serverUrl: "", serverInfo: null, checkingServer: false, serverUser: null,
+    keyStatus: {}, fullstackActive: false, profile: null, clientId: "",
+    connected: false, syncing: false, lastSync: null, notice,
+    connectServerUrl: unavailable, registerServer: unavailable, loginServer: unavailable,
+    startGoogleServerFlow: unavailable, refreshServerUser: unavailable,
+    setKeyStatus: disabled, onHydrateFromServer: () => () => {},
+    saveClientId: disabled, signInLocal: disabled, signInGoogle: unavailable,
+    connectDrive: unavailable, backup: unavailable, restore: unavailable, signOut: disabled,
+    clearNotice: () => setNotice(null),
+  }), [notice, disabled, unavailable]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [serverUrl, setServerUrl] = useState<string>(() => getSavedServerUrl());
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
@@ -602,7 +623,7 @@ export function AccountPanel({
                 onClick={() =>
                   run("probe", async () => {
                     const info = await a.connectServerUrl(urlDraft);
-                    if (!info) throw new Error("No Miko backend responded at that URL.");
+                    if (!info) throw new Error("No Doraemon backend responded at that URL.");
                   })
                 }
                 disabled={busy === "probe"}
@@ -830,13 +851,13 @@ export function AccountPanel({
           <div className="sheet rounded-md p-3">
             <span className="smallcaps mb-1 block text-ink3">Email &amp; password account</span>
             <p className="text-[11px] leading-relaxed text-ink3">
-              Create an account and sign in with your email. This needs a connected Miko backend — paste its URL here to connect.
+              Create an account and sign in with your email. This needs a connected Doraemon backend — paste its URL here to connect.
             </p>
             <div className="mt-2 flex gap-1.5">
               <input
                 value={urlDraft}
                 onChange={(e) => setUrlDraft(e.target.value)}
-                placeholder="https://your-miko-server.example"
+                placeholder="https://your-study-server.example"
                 spellCheck={false}
                 className="min-w-0 flex-1 rounded border border-line bg-paper2 px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
               />
@@ -845,7 +866,7 @@ export function AccountPanel({
                 onClick={() =>
                   run("probe", async () => {
                     const info = await a.connectServerUrl(urlDraft);
-                    if (!info) throw new Error("No Miko backend responded at that URL.");
+                    if (!info) throw new Error("No Doraemon backend responded at that URL.");
                   })
                 }
                 disabled={busy === "probe"}

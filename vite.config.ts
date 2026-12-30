@@ -17,7 +17,21 @@ const base = process.env.VITE_BASE || "/";
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), {
+    name: "doraemon-preview-entry",
+    configureServer(server) {
+      // Opt-in local preview only; normal dev and production routes are unchanged.
+      if (!["1", "app"].includes(process.env.MASCOT_DEMO ?? "")) return;
+      server.middlewares.use((req, res, next) => {
+        if (req.url === "/") {
+          res.writeHead(302, { Location: process.env.MASCOT_DEMO === "app" ? "/?demo=doraemon-app" : "/?demo=doraemon" });
+          res.end();
+          return;
+        }
+        next();
+      });
+    },
+  }],
   server: {
     host: "0.0.0.0",
     // Allow Arena's ephemeral preview hostname during local development.

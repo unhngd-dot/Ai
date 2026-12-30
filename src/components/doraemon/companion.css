@@ -1,0 +1,65 @@
+/* Shared mascot layout; all app chrome is restricted to the opt-in preview. */
+.doraemon-portrait { display: block; object-fit: contain; flex-shrink: 0; border-radius: 50%; }
+.doraemon-mascot { position: relative; flex-shrink: 0; isolation: isolate; }
+.dora-character-canvas { position: absolute; inset: 0; }
+.dora-character-canvas canvas { cursor: grab; }
+.dora-character-canvas canvas:active { cursor: grabbing; }
+.dora-character-fallback { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; background: var(--desk); }
+.dora-character-fallback img { max-width: 100%; max-height: 100%; }
+.doraemon-app-preview { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+.dora-app-body { min-height: 0; flex: 1; position: relative; contain: layout paint; }
+.dora-app-toolbar { position: relative; min-height: 43px; padding: 7px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; background: var(--paper); color: var(--ink-2); border-bottom: 1px solid var(--line); font-family: Arial, sans-serif; flex-shrink: 0; z-index: 10; }
+.dora-app-preview-badge { display: flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--accent); font-size: 11px; }
+.dora-app-preview-badge > span { font-size: 7px; letter-spacing: 1.2px; color: var(--ink-3); border-left: 1px solid var(--line); padding-left: 8px; }
+.dora-app-safe { font-size: 9px; color: var(--ink-3); }
+.dora-app-toolbar-actions { margin-left: auto; display: flex; align-items: center; gap: 7px; }
+.dora-app-toolbar button, .dora-app-toolbar a { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 27px; padding: 5px 7px; border-radius: 5px; color: var(--ink-3); border: 1px solid transparent; font-size: 9px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.dora-app-toolbar button:hover, .dora-app-toolbar a:hover { background: var(--raise); color: var(--accent); }
+.dora-app-toolbar button:disabled { opacity: .55; cursor: default; }
+.dora-app-toolbar :is(button, a, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dora-app-toolbar button.dora-app-sample-button { background: var(--accent); color: var(--paper); padding: 6px 11px; }
+.dora-app-toolbar button.dora-app-sample-button:hover:not(:disabled) { filter: brightness(1.1); }
+.dora-app-mood-select select { background: var(--paper-2); border: 1px solid var(--line); color: var(--ink-2); padding: 6px 5px; border-radius: 5px; font-family: inherit; font-size: 9px; max-width: 112px; }
+.dora-local-account { font: 9px Arial, sans-serif; border: 1px solid var(--line); color: var(--ink-3); border-radius: 20px; padding: 6px 9px; white-space: nowrap; }
+.doraemon-app-preview .cat-hero { position: relative; isolation: isolate; border-radius: 24px; margin-bottom: 8px; }
+.doraemon-app-preview .cat-hero::before { content: ''; position: absolute; width: 280px; height: 210px; border-radius: 50%; top: 13px; left: 50%; transform: translateX(-50%); background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); z-index: -1; }
+.doraemon-app-preview .cat-hero::after { content: '✦'; position: absolute; top: 41px; left: calc(50% - 106px); color: #d3af4f; font-size: 20px; z-index: -1; }
+.dora-welcome-eyebrow { text-align: center; color: var(--accent); font: 8px Arial, sans-serif; letter-spacing: 2.4px; margin: 0 0 10px; }
+.dora-welcome-sample-note { color: var(--ink-2); background: var(--paper); border: 1px solid var(--line); padding: 10px 13px; border-radius: 10px; text-align: center; font-size: 11px; line-height: 1.75; margin: -3px 0 14px; }
+.dora-welcome-sample-note span { color: var(--ink-3); font-size: 10px; }
+.dora-companion-dock { position: relative; display: flex; align-items: center; flex-shrink: 0; gap: 13px; min-height: 108px; margin: 15px 24px 0; padding: 0 22px 0 8px; border: 1px solid var(--line); border-radius: 15px; background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 7%, var(--paper)), var(--paper)); overflow: hidden; }
+.dora-dock-character { align-self: center; display: flex; justify-content: center; width: 120px; flex-shrink: 0; }
+.dora-dock-copy { min-width: 0; padding: 12px 0; }
+.dora-dock-eyebrow { display: flex; align-items: center; gap: 5px; color: var(--accent); font: 7px Arial, sans-serif; letter-spacing: 1.7px; }
+.dora-dock-eyebrow > span { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.dora-dock-copy p { color: var(--ink); font-family: var(--font-display); font-size: 19px; line-height: 1.4; margin: 5px 0 2px; }
+.dora-dock-copy > span:last-child { font-size: 11px; color: var(--ink-3); }
+.dora-dock-sample-label { color: var(--ink-3); font: 7px Arial, sans-serif; letter-spacing: 1.2px; margin-left: auto; white-space: nowrap; opacity: .7; }
+@media (max-width: 1150px) {
+  .dora-app-safe { display: none; }
+}
+@media (max-width: 700px) {
+  .dora-app-toolbar { gap: 7px 12px; padding: 8px 12px; }
+  .dora-app-preview-badge { font-size: 10px; }
+  .dora-app-toolbar-actions { gap: 4px; }
+  .dora-app-toolbar a span { display: none; }
+  .dora-app-toolbar button, .dora-app-toolbar a { padding: 4px 6px; }
+  .dora-app-preview-badge > span { font-size: 6px; }
+  .dora-companion-dock { margin: 10px 12px 0; min-height: 95px; gap: 3px; padding: 0 11px 0 0; }
+  .dora-dock-character { width: 100px; }
+  .dora-dock-copy p { font-size: 16px; }
+  .dora-dock-copy > span:last-child { font-size: 10px; line-height: 1.4; display: block; }
+  .dora-dock-eyebrow { font-size: 6px; letter-spacing: 1.2px; }
+  .dora-dock-sample-label { display: none; }
+  .dora-local-account { display: none; }
+}
+@media (max-width: 540px) {
+  .dora-app-toolbar { justify-content: space-between; }
+  .dora-app-preview-badge { width: 100%; }
+  .dora-app-toolbar-actions { width: 100%; margin-left: 0; }
+  .dora-app-toolbar .dora-app-studio-link { margin-left: auto; }
+  .dora-app-toolbar button.dora-app-sample-button { flex: 1; max-width: 210px; }
+  .dora-app-mood-select select { font-size: 9px; max-width: 103px; }
+  .doraemon-app-preview .cat-hero::after { left: calc(50% - 95px); }
+  .dora-welcome-eyebrow { font-size: 7px; }
+}

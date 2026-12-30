@@ -1,16 +1,14 @@
-export const APP_NAME = "Miko";
-export const CAT_NAME = "Miko";
+export const APP_NAME = "Doraemon";
+export const CAT_NAME = "Doraemon";
 export const CREATOR_HANDLE = "@unhngd";
 
-/** User-facing names for the two conversation styles. */
+/** Stable conversation styles: personality never changes their learning contract. */
 export const DIRECT_MODE_LABEL = "Direct answers";
 export const DEEP_MODE_LABEL = "Deep concepts";
 
-/** Heading shown on the new-study screen. */
-export const INTRO_LINE = "What would you like to ask?";
-
+export const INTRO_LINE = "What shall we discover today?";
 export const INTRO_SUB =
-  "Ask a question and get a direct, plain answer. Choose Deep concepts when you want to understand something from the ground up.";
+  "A tricky question, a little curiosity, and your blue robot-cat buddy. Let’s turn the next page together.";
 
-export const ABOUT_MIKO =
-  "I'm Miko, the orange study cat who lives in this app. Direct answers gives you plain answers without forced questions or exam-style steps. Choose Deep concepts when you want intuition, step-by-step explanations, and optional checkpoints.";
+export const ABOUT_DORAEMON =
+  "Your warm, curious study companion from the 22nd century. Bring a question or your course notes, and we’ll work through it together—one little discovery at a time. Direct answers gets straight to the point; Deep concepts takes the scenic route through the why. This is an unofficial fan project with a custom 3D rendition, not an official Doraemon product.";

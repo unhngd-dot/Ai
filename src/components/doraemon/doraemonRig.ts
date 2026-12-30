@@ -1,0 +1,247 @@
+import * as THREE from "three";
+
+export type DoraemonMood = "idle" | "thinking" | "writing" | "waiting" | "celebrate" | "sleepy";
+export type DoraemonView = "front" | "three-quarter";
+export const LOOP_SECONDS = 6;
+
+/** A locally modelled, articulated Doraemon. No remote models or textures. */
+export function createDoraemon({ compact = false }: { compact?: boolean } = {}) {
+  const root = new THREE.Group();
+  const character = new THREE.Group();
+  root.add(character);
+  character.name = "character";
+  const blue = new THREE.MeshStandardMaterial({ color: "#008fdf", roughness: 0.42, metalness: 0.03 });
+  const white = new THREE.MeshStandardMaterial({ color: "#fffdf5", roughness: 0.45 });
+  const red = new THREE.MeshStandardMaterial({ color: "#ed3048", roughness: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: "#ffcd35", metalness: 0.38, roughness: 0.27 });
+  const ink = new THREE.MeshStandardMaterial({ color: "#18323c", roughness: 0.7 });
+  const pink = new THREE.MeshStandardMaterial({ color: "#f39a99", roughness: 0.5 });
+  const sphere = new THREE.SphereGeometry(1, compact ? 28 : 48, compact ? 20 : 32);
+
+  function ball(parent: THREE.Object3D, material: THREE.Material, position: number[], scale: number[]) {
+    const mesh = new THREE.Mesh(sphere, material);
+    mesh.position.set(position[0], position[1], position[2]);
+    mesh.scale.set(scale[0], scale[1], scale[2]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  function line(parent: THREE.Object3D, points: THREE.Vector3[], radius = 0.012, material = ink) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, compact ? 24 : 40, radius, compact ? 6 : 8, false), material);
+    parent.add(mesh);
+    return mesh;
+  }
+  const body = new THREE.Group();
+  character.add(body);
+  ball(body, blue, [0, 1.30, 0], [0.82, 0.90, 0.65]);
+  ball(body, white, [-0.41, 0.30, 0.15], [0.43, 0.23, 0.59]);
+  ball(body, white, [0.41, 0.30, 0.15], [0.43, 0.23, 0.59]);
+  ball(body, white, [0, 1.26, 0.47], [0.66, 0.69, 0.25]);
+  // The pocket follows the belly surface rather than floating in front of it.
+  const bellyZ = (x: number, y: number) => 0.47 + 0.25 * Math.sqrt(Math.max(0, 1 - (x / 0.66) ** 2 - ((y - 1.26) / 0.69) ** 2)) + 0.014;
+  const pocket: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const angle = Math.PI * i / 40;
+    const x = -0.46 * Math.cos(angle), y = 1.35 - 0.38 * Math.sin(angle);
+    pocket.push(new THREE.Vector3(x, y, bellyZ(x, y)));
+  }
+  line(body, pocket, 0.013);
+  line(body, Array.from({ length: 20 }, (_, i) => {
+    const x = -0.46 + i / 19 * 0.92;
+    return new THREE.Vector3(x, 1.35, bellyZ(x, 1.35));
+  }), 0.013);
+  // Red collar, gold bell, little black bell slot.
+  ball(body, red, [0, 1.98, 0.02], [0.78, 0.115, 0.61]);
+  const bell = new THREE.Group();
+  bell.position.set(0, 1.83, 0.80);
+  body.add(bell);
+  ball(bell, gold, [0, 0, 0], [0.19, 0.19, 0.16]);
+  line(bell, [new THREE.Vector3(-0.16, 0.055, 0.1), new THREE.Vector3(0, 0.065, 0.163), new THREE.Vector3(0.16, 0.055, 0.1)], 0.017);
+  ball(bell, ink, [0, -0.055, 0.157], [0.035, 0.035, 0.014]);
+  line(bell, [new THREE.Vector3(0, -0.06, 0.165), new THREE.Vector3(0, -0.17, 0.08)], 0.013);
+  // Back-mounted red tail, visible when the character is turned.
+  line(body, [new THREE.Vector3(0, 0.94, -0.57), new THREE.Vector3(0, 0.94, -0.86)], 0.035);
+  ball(body, red, [0, 0.94, -0.88], [0.13, 0.13, 0.13]);
+
+  const head = new THREE.Group();
+  head.position.y = 2.77;
+  head.name = "head";
+  character.add(head);
+  ball(head, blue, [0, 0.15, 0], [1.12, 1.06, 0.91]);
+  ball(head, white, [0, -0.03, 0.49], [0.97, 0.88, 0.54]);
+  const faceZ = (x: number, y: number) => 0.49 + 0.54 * Math.sqrt(Math.max(0, 1 - (x / 0.97) ** 2 - ((y + 0.03) / 0.88) ** 2)) + 0.018;
+  function faceLine(points: [number, number][], radius = 0.014) {
+    return line(head, points.map(([x, y]) => new THREE.Vector3(x, y, faceZ(x, y))), radius);
+  }
+  const eyes = new THREE.Group();
+  head.add(eyes);
+  eyes.name = "open-eyes";
+  const pupils: THREE.Mesh[] = [];
+  [-1, 1].forEach(side => {
+    ball(head, ink, [side * 0.232, 0.49, 0.897], [0.249, 0.334, 0.143]);
+    ball(head, white, [side * 0.232, 0.49, 0.912], [0.234, 0.319, 0.14]);
+    const pupil = ball(eyes, ink, [side * 0.117, 0.46, 1.046], [0.066, 0.115, 0.034]);
+    ball(pupil, white, [-0.2, 0.3, 0.83], [0.27, 0.2, 0.2]);
+    pupils.push(pupil);
+  });
+  const closedEyes = new THREE.Group();
+  head.add(closedEyes);
+  closedEyes.name = "closed-eyes";
+  [-1, 1].forEach(side => {
+    const x = side * 0.23;
+    line(closedEyes, [new THREE.Vector3(x - 0.13, 0.44, 1.045), new THREE.Vector3(x, 0.54, 1.067), new THREE.Vector3(x + 0.13, 0.44, 1.045)], 0.023);
+  });
+  ball(head, red, [0, 0.245, 1.085], [0.164, 0.152, 0.14]);
+  ball(head, white, [-0.045, 0.293, 1.205], [0.036, 0.028, 0.014]);
+  faceLine([[0, 0.1], [0, -0.1], [0, -0.36]], 0.014);
+  const smile: [number, number][] = [];
+  for (let i = 0; i <= 32; i++) {
+    const x = -0.64 + i / 32 * 1.28;
+    smile.push([x, -0.37 + 0.6 * x * x]);
+  }
+  const smileLine = faceLine(smile, 0.018);
+  const openMouth = new THREE.Group();
+  head.add(openMouth);
+  openMouth.name = "happy-mouth";
+  // A broad anime-style smile, curved onto the muzzle instead of a flat decal.
+  const mouthShape = new THREE.Shape();
+  mouthShape.moveTo(-0.63, -0.12);
+  mouthShape.quadraticCurveTo(0, -0.59, 0.63, -0.12);
+  mouthShape.bezierCurveTo(0.48, -0.65, 0.25, -0.73, 0, -0.74);
+  mouthShape.bezierCurveTo(-0.25, -0.73, -0.48, -0.65, -0.63, -0.12);
+  const mouthGeometry = new THREE.ShapeGeometry(mouthShape, 32);
+  const mouthPositions = mouthGeometry.getAttribute("position");
+  for (let i = 0; i < mouthPositions.count; i++) {
+    mouthPositions.setZ(i, faceZ(mouthPositions.getX(i), mouthPositions.getY(i)) + 0.005);
+  }
+  mouthGeometry.computeVertexNormals();
+  const mouthMaterial = new THREE.MeshStandardMaterial({ color: "#7b253a", roughness: 0.8, side: THREE.DoubleSide });
+  openMouth.add(new THREE.Mesh(mouthGeometry, mouthMaterial));
+  ball(openMouth, pink, [0, -0.61, faceZ(0, -0.61) + 0.026], [0.24, 0.105, 0.035]);
+  [-1, 1].forEach(side => {
+    for (let row = 0; row < 3; row++) {
+      const y = 0.06 - row * 0.18;
+      faceLine([[side * 0.40, y], [side * 0.61, y + (1 - row) * 0.055], [side * 0.81, y + (1 - row) * 0.10]], 0.012);
+    }
+  });
+
+  function arm(side: number) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.69, 1.8, 0);
+    body.add(pivot);
+    const sleeve = ball(pivot, blue, [side * 0.22, -0.24, 0.015], [0.265, 0.42, 0.28]);
+    sleeve.rotation.z = side * 0.52;
+    const hand = new THREE.Group();
+    hand.position.set(side * 0.39, -0.52, 0.07);
+    pivot.add(hand);
+    ball(hand, white, [0, 0, 0], [0.255, 0.255, 0.255]);
+    return { pivot, hand };
+  }
+  const left = arm(-1), right = arm(1);
+  left.pivot.name = "left-arm";
+  right.pivot.name = "right-arm";
+  const pencil = new THREE.Group();
+  pencil.name = "pencil";
+  right.hand.add(pencil);
+  pencil.rotation.z = -0.25;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.82, 6), gold);
+  pencil.add(barrel);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 6), ink);
+  tip.position.y = -0.5;
+  tip.rotation.z = Math.PI;
+  pencil.add(tip);
+  ball(pencil, red, [0, 0.45, 0], [0.05, 0.08, 0.05]);
+  pencil.position.set(0, 0.09, 0.21);
+
+  const copter = new THREE.Group();
+  copter.position.set(0, 4.02, 0);
+  copter.name = "take-copter";
+  character.add(copter);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.28), gold);
+  stem.position.y = 0.02;
+  copter.add(stem);
+  const rotor = new THREE.Group();
+  rotor.position.y = 0.17;
+  copter.add(rotor);
+  ball(rotor, gold, [0, 0, 0], [0.12, 0.07, 0.12]);
+  ball(rotor, gold, [0, 0, 0], [0.69, 0.027, 0.09]);
+
+  const sparkles = new THREE.Group();
+  sparkles.name = "stars";
+  root.add(sparkles);
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.07 : 0.16;
+    if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  starShape.closePath();
+  const starGeometry = new THREE.ExtrudeGeometry(starShape, { depth: 0.045, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, steps: 1 });
+  for (let i = 0; i < 7; i++) {
+    const star = new THREE.Mesh(starGeometry, i % 2 ? gold : white);
+    sparkles.add(star);
+  }
+
+  function update(time: number, mood: DoraemonMood, yaw: number) {
+    const wave = Math.sin(time * 2);
+    character.position.y = 0.025 * Math.sin(time * 2.2);
+    character.rotation.set(0, yaw, 0);
+    character.scale.set(1, 1 + 0.006 * wave, 1);
+    head.rotation.set(0, 0, 0);
+    left.pivot.rotation.set(0, 0, -0.04 + 0.04 * wave);
+    right.pivot.rotation.set(0, 0, 0.04 - 0.04 * wave);
+    bell.rotation.z = 0.035 * wave;
+    const blink = time % 4.7 > 4.5;
+    const smiling = mood === "celebrate";
+    eyes.visible = !blink && !smiling && mood !== "sleepy";
+    closedEyes.visible = !eyes.visible;
+    closedEyes.rotation.z = 0;
+    closedEyes.scale.y = mood === "sleepy" ? -0.45 : 1;
+    closedEyes.position.y = mood === "sleepy" ? 0.69 : 0;
+    pupils.forEach((pupil, i) => {
+      pupil.position.x = (i === 0 ? -0.117 : 0.117) + (mood === "thinking" ? 0.045 : Math.sin(time * 0.65) * 0.018);
+      pupil.position.y = mood === "thinking" ? 0.53 : 0.46;
+    });
+    openMouth.visible = smiling;
+    smileLine.visible = !smiling;
+    pencil.visible = mood === "writing";
+    copter.visible = smiling;
+    sparkles.visible = smiling;
+    if (mood === "thinking") {
+      head.rotation.z = -0.10 + 0.025 * wave;
+      right.pivot.rotation.set(-0.65, -0.3, 1.95 + 0.05 * wave);
+      left.pivot.rotation.z = -0.1;
+    } else if (mood === "writing") {
+      head.rotation.x = 0.12;
+      head.rotation.z = -0.05;
+      right.pivot.rotation.set(-0.7, 0.2, 0.65 + 0.1 * Math.sin(time * 8));
+      left.pivot.rotation.z = -0.25;
+    } else if (mood === "waiting") {
+      head.rotation.z = 0.09;
+      right.pivot.rotation.z = 2.1 + 0.2 * Math.sin(time * 5);
+      right.pivot.rotation.x = -0.2;
+    } else if (mood === "celebrate") {
+      character.position.y = 0.19 + 0.12 * Math.sin(time * 3);
+      character.rotation.z = 0.04 * Math.sin(time * 3);
+      left.pivot.rotation.z = -1.6 - 0.15 * wave;
+      right.pivot.rotation.z = 1.6 + 0.15 * wave;
+      bell.rotation.z = 0.15 * Math.sin(time * 5);
+      rotor.rotation.y = time * 35;
+      sparkles.children.forEach((star, i) => {
+        const a = time * 0.6 + i * Math.PI * 2 / 7;
+        star.position.set(Math.cos(a) * 1.65, 2.0 + Math.sin(a * 2) * 1.15, Math.sin(a) * 0.7);
+        star.rotation.set(0.1, time + i, Math.sin(time + i) * 0.3);
+        star.scale.setScalar(0.7 + 0.25 * Math.sin(time * 3 + i));
+      });
+    } else if (mood === "sleepy") {
+      head.rotation.z = 0.13;
+      head.rotation.x = 0.10 + 0.025 * wave;
+      character.scale.y = 0.98 + 0.012 * Math.sin(time * 1.5);
+      left.pivot.rotation.z = -0.13;
+      right.pivot.rotation.z = 0.13;
+    }
+  }
+  return { root, update };
+}

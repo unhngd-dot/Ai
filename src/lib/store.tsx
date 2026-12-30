@@ -30,9 +30,13 @@ import type {
 } from "./types";
 import { uid } from "./types";
 
+import { migrateStorybookSettings } from "./storybookSettings";
+import { IS_DORAEMON_APP_PREVIEW } from "./previewMode";
+
 const KEY = "first-principles-v1";
 
 const DEFAULT_SETTINGS: Settings = {
+  experienceVersion: 1,
   providerId: "openai",
   models: {
     openai: "gpt-5.2",
@@ -49,7 +53,7 @@ const DEFAULT_SETTINGS: Settings = {
   topP: 1,
   maxTokens: 8192,
   stream: true,
-  theme: "atelier",
+  theme: "doraemon",
   appearance: { ...DEFAULT_APPEARANCE },
   customBaseUrl: "http://localhost:1234/v1",
   customModel: "local-model",
@@ -58,6 +62,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 function normalizeSettings(input: Partial<Settings> | undefined): Settings {
+  input = migrateStorybookSettings(input);
   const merged: Settings = {
     ...DEFAULT_SETTINGS,
     ...(input ?? {}),
@@ -120,6 +125,7 @@ function normalizeStoredSession(session: Session): Session {
 }
 
 function load(): { sessions: Session[]; activeId: string; settings: Settings; keys: Record<string, string> } | null {
+  if (IS_DORAEMON_APP_PREVIEW) return null;
   try {
     const r = localStorage.getItem(KEY);
     if (!r) return null;
@@ -234,8 +240,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     applyThemeToDom(settings.theme, settings.appearance);
   }, [settings.theme, settings.appearance]);
 
+  // The app preview stays in memory and never reads or overwrites a real workspace.
   // Persist browser backup (when not exclusively server-backed, still kept locally as cache)
   useEffect(() => {
+    if (IS_DORAEMON_APP_PREVIEW) return;
     const t = setTimeout(() => {
       try {
         localStorage.setItem(KEY, JSON.stringify({ sessions: sessions.slice(0, 40), activeId, settings, keys }));
@@ -358,7 +366,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSettingsState((s) => {
       const next: Settings = {
         ...s,
-        theme: "atelier",
+        theme: "doraemon",
         appearance: { ...DEFAULT_APPEARANCE, savedThemes: s.appearance?.savedThemes ?? [] },
       };
       syncSettings(next);
@@ -690,6 +698,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /* ---------------- streaming ---------------- */
   const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => { abort.current?.abort(); }, []);
 
   const stop = useCallback(() => {
     abort.current?.abort();
@@ -793,7 +802,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (history: ChatMessage[], sid: string, aid: string, sessionOverride?: Session) => {
       const st = settingsRef.current;
       const p = providerById(st.providerId);
-      const model = st.models[st.providerId] ?? p.models[0].id;
+      const model = IS_DORAEMON_APP_PREVIEW ? "Scripted preview" : st.models[st.providerId] ?? p.models[0].id;
       const s = sessionOverride ?? sessionsRef.current.find((x) => x.id === sid) ?? sessionsRef.current[0];
       const ctrl = new AbortController();
       abort.current = ctrl;
@@ -821,7 +830,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
 
       try {
-        const r = await streamChat({
+        const stream = IS_DORAEMON_APP_PREVIEW ? (await import("../demo/previewReply")).streamPreviewReply : streamChat;
+        const r = await stream({
           providerId: st.providerId,
           model,
           systemPrompt: buildSystemPrompt(s, st.strictCheckpoint),
@@ -848,7 +858,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         streamBuf = "";
         const promptChars = history.reduce((n, m) => n + m.content.length, 0) + buildSystemPrompt(s, st.strictCheckpoint).length;
-        const price = p.models.find((x) => x.id === model)?.price;
+        const price = IS_DORAEMON_APP_PREVIEW ? undefined : p.models.find((x) => x.id === model)?.price;
         write((m) => ({
           ...m,
           content: r.text,
@@ -1111,7 +1121,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSessions(next);
       let localSaveError: unknown;
       try {
-        localStorage.setItem(
+        if (!IS_DORAEMON_APP_PREVIEW) localStorage.setItem(
           KEY,
           JSON.stringify({
             sessions: next.slice(0, 40),
@@ -1173,6 +1183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const generateImage = useCallback(
     async (prompt: string, appendToThread = false): Promise<GeneratedVisual> => {
+      if (IS_DORAEMON_APP_PREVIEW) throw new Error("Image generation is off in the local preview. No provider requests are sent.");
       const st = settingsRef.current;
       const a = authRef.current;
       const sid = activeIdRef.current;
@@ -1226,7 +1237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const wipe = useCallback(() => {
-    localStorage.removeItem(KEY);
+    if (!IS_DORAEMON_APP_PREVIEW) localStorage.removeItem(KEY);
     const s = blankSession();
     setSessions([s]);
     setActiveId(s.id);
@@ -1252,7 +1263,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toasts,
     busy,
     model,
-    providerName: providerById(settings.providerId).name,
+    providerName: IS_DORAEMON_APP_PREVIEW ? "Local sample · no API" : providerById(settings.providerId).name,
     awaiting: awaiting ?? null,
     awaitingId: awaiting ? lastAssistant?.id ?? null : null,
     dueCount,
