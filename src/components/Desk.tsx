@@ -21,7 +21,8 @@ import Lesson from "./Lesson";
 import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
-import type { ChatMessage } from "../lib/types";
+import { providerById } from "../lib/providers";
+import type { ChatMessage, ExamStyle } from "../lib/types";
 import { cn } from "../utils/cn";
 import { Btn, Tag } from "./ui";
 
@@ -167,11 +168,7 @@ function Turn({ m }: { m: ChatMessage }) {
       <div className="mb-2 flex items-center gap-2">
         <CatAvatar size={24} mood={catMood} />
         <span className="smallcaps text-ink3">Miko</span>
-        {m.streaming && !m.content && s.settings.appearance?.catEnabled !== false && (
-          <span className="flex items-center text-[11px] italic text-ink3">
-            <CatMascot mood="thinking" size={38} />
-          </span>
-        )}
+        {m.streaming && !m.content && <span className="text-[11px] italic text-ink3">Thinking…</span>}
         {m.stopped && <Tag tone="ochre">stopped</Tag>}
       </div>
 
@@ -333,7 +330,7 @@ export default function Desk({
           className="thin absolute inset-0 overflow-y-auto"
         >
           {msgs.length === 0 ? (
-            <FirstPage onOpenNotes={() => onOpenMargin("source")} onOpenApi={() => onOpenMargin("api")} />
+            <FirstPage key={s.session.id} onOpenMargin={onOpenMargin} />
           ) : (
             <div className="study-col px-4 pb-10 pt-8 sm:px-8">
               <div className="space-y-8">
@@ -368,7 +365,7 @@ export default function Desk({
 /* ============================================================
    Clean startup sheet — zero fluff, straight to learning
    ============================================================ */
-function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpenApi: () => void }) {
+function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void }) {
   const s = useStore();
   const previousStudy = useMemo(
     () =>
@@ -381,9 +378,18 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
   const [level, setLevel] = useState("");
   const [goal, setGoal] = useState("");
   const [mode, setMode] = useState<"exam" | "understanding">("understanding");
+  const [examStyle, setExamStyle] = useState<ExamStyle>(s.session.examStyle ?? "balanced");
   const [showContext, setShowContext] = useState(false);
 
-  const canStart = Boolean(topic.trim()) && !s.busy;
+  const auth = useAuth();
+  const provider = providerById(s.settings.providerId);
+  const serverHasKey = Boolean(
+    auth.keyStatus[provider.id] || auth.serverInfo?.serverProviders?.includes(provider.id),
+  );
+  const hasKey =
+    (!provider.needsKey || Boolean(s.keys[provider.id]?.trim()) || serverHasKey) &&
+    (provider.id !== "custom" || Boolean(s.settings.customBaseUrl.trim()));
+  const canStart = Boolean(topic.trim()) && hasKey && !s.busy;
 
   const go = () => {
     const cleanTopic = topic.trim();
@@ -393,6 +399,7 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
       level: level.trim(),
       goal: goal.trim(),
       mode,
+      ...(mode === "exam" ? { examStyle } : {}),
       title: cleanTopic,
     });
   };
@@ -400,12 +407,18 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
   return (
     <div className="mx-auto flex min-h-full max-w-[38rem] flex-col justify-center px-5 py-10 sm:px-8">
       {s.settings.appearance?.catEnabled !== false && (
-        <div className="cat-hero mb-2 flex justify-center">
+        <button
+          type="button"
+          className="cat-hero focus-ring mb-2 flex justify-center rounded-full bg-transparent transition-transform active:scale-95"
+          onClick={() => s.toast("ok", "Miko: one small step at a time. You’ve got this.")}
+          aria-label="Say hello to Miko"
+          title="Say hello to Miko"
+        >
           <CatMascot
             mood={topic.trim() ? "waiting" : "idle"}
             size={s.settings.appearance?.catSize === "small" ? 108 : s.settings.appearance?.catSize === "large" ? 185 : 150}
           />
-        </div>
+        </button>
       )}
       <div className="mb-6 text-center">
         <span className="smallcaps text-accent">{APP_NAME}</span>
@@ -416,6 +429,18 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
           {INTRO_SUB}
         </p>
       </div>
+
+      {!hasKey && (
+        <button
+          type="button"
+          onClick={() => onOpenMargin("api")}
+          className="focus-ring sheet mb-3 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left"
+        >
+          <span className="smallcaps text-accent">API key needed</span>
+          <span className="text-[12px] text-ink2">Connect {provider.name} to start a real study session.</span>
+          <ArrowRight size={14} className="ml-auto shrink-0 text-ink3" />
+        </button>
+      )}
 
       {previousStudy && (
         <button
@@ -483,6 +508,31 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
             ))}
           </div>
 
+          {mode === "exam" && (
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Exam answer style">
+              <span className="smallcaps text-ink3">Answers</span>
+              {(
+                [
+                  ["simple", "Simple"],
+                  ["balanced", "Balanced"],
+                  ["detailed", "Detailed"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setExamStyle(id)}
+                  className={cn(
+                    "focus-ring rounded-full px-2 py-0.5 text-[11px] transition-colors",
+                    examStyle === id ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setShowContext((v) => !v)}
@@ -493,7 +543,7 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
 
           <button
             type="button"
-            onClick={onOpenNotes}
+            onClick={() => onOpenMargin("source")}
             className="focus-ring inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] text-ink3 transition-colors hover:bg-raise hover:text-ink"
           >
             <FileText size={12} />
@@ -505,7 +555,7 @@ function FirstPage({ onOpenNotes, onOpenApi }: { onOpenNotes: () => void; onOpen
 
           <button
             type="button"
-            onClick={onOpenApi}
+            onClick={() => onOpenMargin("api")}
             className="focus-ring ml-auto rounded-full px-2 py-1 font-mono text-[11px] text-ink3 transition-colors hover:bg-raise hover:text-ink"
           >
             {s.model}

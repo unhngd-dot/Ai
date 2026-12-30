@@ -1,5 +1,5 @@
 export type Role = "user" | "assistant" | "system";
-export type EngineKind = "openai" | "anthropic" | "gemini" | "demo";
+export type EngineKind = "openai" | "anthropic" | "gemini";
 
 export interface ProviderDef {
   id: string;
@@ -150,6 +150,8 @@ export interface SourceDoc {
 }
 
 /* ---------------- study session ---------------- */
+export type ExamStyle = "simple" | "balanced" | "detailed";
+
 export interface Session {
   id: string;
   title: string;
@@ -158,6 +160,8 @@ export interface Session {
   goal: string;
   timeBudget: string;
   mode: "exam" | "understanding";
+  /** How directly exam prep should answer: concise, balanced, or detailed. */
+  examStyle?: ExamStyle;
   messages: ChatMessage[];
   memory: MemoryItem[];
   problems: Problem[];
@@ -225,7 +229,6 @@ export interface Settings {
   stream: boolean;
   theme: ThemeId;
   appearance: AppearanceSettings;
-  demoSpeed: number;
   customBaseUrl: string;
   customModel: string;
   strictCheckpoint: boolean;

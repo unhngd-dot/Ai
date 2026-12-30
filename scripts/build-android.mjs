@@ -6,6 +6,16 @@ import path from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const androidDir = path.join(root, "android");
 const releaseBuild = process.argv.includes("--release");
+const bundleBuild = process.argv.includes("--bundle");
+const packageJson = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
+const appVersionCode = packageJson.android?.versionCode;
+
+if (!Number.isInteger(appVersionCode) || appVersionCode <= 0) {
+  throw new Error("package.json must contain a positive integer android.versionCode.");
+}
+if (bundleBuild && !releaseBuild) {
+  throw new Error("Use --release with --bundle to create a signed Android App Bundle.");
+}
 
 function run(command, args, cwd = root) {
   const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
@@ -19,13 +29,11 @@ run("npx", ["cap", "sync", "android"]);
 const appGradlePath = path.join(androidDir, "app/build.gradle");
 let appGradle = readFileSync(appGradlePath, "utf8");
 if (!appGradle.includes("def packageJson =")) {
-  appGradle = `def packageJson = new groovy.json.JsonSlurper().parse(file("../../package.json"))
-def appVersionCode = (System.currentTimeMillis() / 1000L).toInteger()
-
-${appGradle}`;
+  appGradle = `def packageJson = new groovy.json.JsonSlurper().parse(file("../../package.json"))\n\n${appGradle}`;
 }
 appGradle = appGradle
-  .replace(/^\s*versionCode\s+.*$/m, "        versionCode appVersionCode")
+  .replace(/^\s*def appVersionCode\s+.*$/m, "")
+  .replace(/^\s*versionCode\s+.*$/m, `        versionCode ${appVersionCode}`)
   .replace(/^\s*versionName\s+.*$/m, "        versionName packageJson.version");
 
 if (!appGradle.includes("signingConfigs {")) {
@@ -48,7 +56,11 @@ appGradle = appGradle.replace(
   /(buildTypes\s*\{\s*release\s*\{)/,
   "$1\n            signingConfig signingConfigs.release",
 );
-if (!appGradle.includes("versionName packageJson.version") || !appGradle.includes("signingConfig signingConfigs.release")) {
+if (
+  !appGradle.includes(`versionCode ${appVersionCode}`) ||
+  !appGradle.includes("versionName packageJson.version") ||
+  !appGradle.includes("signingConfig signingConfigs.release")
+) {
   throw new Error("Could not configure Android version tracking and release signing.");
 }
 writeFileSync(appGradlePath, appGradle);
@@ -72,7 +84,7 @@ if (!manifest.includes('android:icon="@drawable/miko"')) {
 }
 writeFileSync(manifestPath, manifest);
 
-const gradleArgs = [releaseBuild ? "assembleRelease" : "assembleDebug"];
+const gradleArgs = [bundleBuild ? "bundleRelease" : releaseBuild ? "assembleRelease" : "assembleDebug"];
 if (releaseBuild) {
   const requiredSigningVariables = ["KEYSTORE_FILE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"];
   const missing = requiredSigningVariables.filter((name) => !process.env[name]);

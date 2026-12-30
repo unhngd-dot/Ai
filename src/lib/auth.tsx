@@ -12,6 +12,7 @@ import {
   backendApi,
   getAuthToken,
   getSavedServerUrl,
+  isAuthError,
   probeServer,
   setAuthToken,
   setSavedServerUrl,
@@ -183,9 +184,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setServerUser(me.user);
             setKeyStatusState(me.keyStatus || {});
             emitHydrate(me);
-          } catch {
-            setAuthToken("");
-            setServerUser(null);
+          } catch (error) {
+            if (isAuthError(error)) {
+              setAuthToken("");
+              setServerUser(null);
+              setNotice("Your session expired. Please sign in again.");
+            } else {
+              // Keep the saved session during a temporary network or server error.
+              setNotice("Could not refresh your account. Your saved session was kept.");
+            }
           }
         } else if (!info) {
           setServerUser(null);
@@ -776,8 +783,10 @@ export function AccountPanel({
                     name: name.trim(),
                     workspace: getWorkspaceSnapshot?.(),
                   });
+                  setPassword("");
                 } else {
                   await a.loginServer({ email: normalizedEmail, password });
+                  setPassword("");
                 }
               });
             }}
@@ -804,11 +813,11 @@ export function AccountPanel({
             <input
               type="password"
               required
-              minLength={authMode === "register" ? 6 : undefined}
+              minLength={authMode === "register" ? 8 : undefined}
               autoComplete={authMode === "register" ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={authMode === "register" ? "Create a password (6+ characters)" : "Password"}
+              placeholder={authMode === "register" ? "Create a password (8+ characters)" : "Password"}
               className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
             />
             <button
@@ -854,6 +863,12 @@ export function AccountPanel({
       ) : (
         /* Standalone browser fallback */
         <div className="space-y-3">
+          <div className="sheet-2 rounded-md p-3">
+            <span className="smallcaps mb-1 block text-ink3">Email/password accounts</span>
+            <p className="text-[11px] leading-relaxed text-ink3">
+              Email/password login needs a connected Miko backend. Open Advanced settings above to add the backend URL.
+            </p>
+          </div>
           <div className="sheet rounded-md p-3">
             <span className="smallcaps mb-2 block text-ink3">Google sign-in</span>
             <div ref={setBtnHost} className="flex min-h-[38px] justify-center" />

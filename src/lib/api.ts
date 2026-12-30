@@ -1,5 +1,4 @@
 import { providerById } from "./providers";
-import { REHEARSAL_OPENING } from "./prompt";
 import type { Attachment, ChatMessage, ProviderDef, Session } from "./types";
 
 export interface StreamArgs {
@@ -13,7 +12,6 @@ export interface StreamArgs {
   stream: boolean;
   keys: Record<string, string>;
   customBaseUrl: string;
-  demoSpeed: number;
   session: Session;
   signal: AbortSignal;
   onDelta: (c: string) => void;
@@ -198,8 +196,6 @@ export async function streamChat(a: StreamArgs): Promise<StreamResult> {
   let first = true;
   let out = "";
 
-  if (p.engine === "demo") return rehearse(a, t0);
-
   let url: string;
   let body: unknown;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -273,130 +269,6 @@ export async function streamChat(a: StreamArgs): Promise<StreamResult> {
   return { text: out, ms: performance.now() - t0, tokens: est(out), request: req };
 }
 
-/* ---------------- offline rehearsal ---------------- */
-function buildRehearsalReply(a: StreamArgs): string {
-  const userTurns = a.messages.filter((m) => m.role === "user");
-  const topic = a.session?.topic || "this topic";
-  if (userTurns.length <= 1) {
-    return REHEARSAL_OPENING;
-  }
-  const latest = (userTurns[userTurns.length - 1]?.content ?? "").trim();
-  const low = latest.toLowerCase();
-
-  if (/\bi'?m lost\b|\bdifferent analogy\b|\bsimpler\b/.test(low)) {
-    return `Let's drop the notation for a moment and switch analogies.
-
-Think of a **vending machine** with numbered buttons $1, 2, 3$ and snacks inside:
-- Pressing button $1$ always drops pretzels.
-- Pressing button $2$ *also* drops pretzels — that's fine! The machine is still predictable.
-- What would break the machine is pressing button $1$ and sometimes getting pretzels, sometimes getting water.
-
-That's the whole idea behind a mathematical function: **one input can never have two conflicting outputs**, even if two different inputs share the same output.
-
-> [!check] Quick check on the new analogy
-> If $f(x) = x^2$ is our vending machine, which rule breaks if we try to invert it — going *backwards* from output $4$ to the input button?`;
-  }
-
-  if (/\bdiagram\b|\bflowchart\b|\bmermaid\b/.test(low)) {
-    return `Here is how the pieces connect visually:
-
-\`\`\`mermaid
-flowchart LR
-  A["Input x"] --> B["Rule f"]
-  B --> C["Unique output f(x)"]
-  C -. "only invertible if 1-to-1" .-> A
-\`\`\`
-
-And in block form:
-
-\`\`\`diagram
-label: Forward rule vs. ambiguity when reversing
-[Input x] -> [Apply rule f] -> [Single output y]
-[Single output y] -> [Reverse lookup]
-[Reverse lookup] note: may map to multiple inputs
-\`\`\`
-
-> [!check] Reading the diagram
-> Looking at the dashed arrow: why does $f(x) = x^2$ need its domain restricted (say $x \\ge 0$) before an inverse rule works cleanly?`;
-  }
-
-  if (/\bplot\b|\bcurve\b|\bgraph\b|\bsliders\b/.test(low)) {
-    return `Here is an interactive comparison of a function and its local rate of change:
-
-\`\`\`plot
-f(x) = a*sin(b*x)
-g(x) = a*b*cos(b*x)
-a = 1.5 | 0.2 | 4 | 0.1
-b = 1 | 0.5 | 3 | 0.1
-label: Compare f(x) (teal) with its derivative g(x) (terracotta)
-\`\`\`
-
-Notice that whenever $f(x)$ reaches a peak or trough (horizontal tangent), $g(x) = 0$.
-
-> [!check] Predict before moving the slider
-> If you double the frequency parameter $b$, what happens to the *amplitude* (peak height) of the derivative $g(x)$, and why physically?`;
-  }
-
-  if (/\bquiz\b|\bpractice\b|\bproblem\b|\btest me\b/.test(low)) {
-    return `Here are 3 practice problems of increasing difficulty — try them on the **Practice** board in the Margin before checking solutions:
-
-1. Show why the relation $x^2 + y^2 = 1$ does **not** define $y$ as a single function of $x$ on $[-1, 1]$, and state one minimal restriction that fixes it.
-2. Suppose $g(t)$ gives the height of a ball at time $t$. Give a physical reason why $g$ *must* be a function of $t$, whereas $t$ is generally **not** a function of $g$.
-3. Construct a function $h: \\mathbb{R} \\to \\mathbb{R}$ that takes every output value *exactly twice* except at a single point, and explain where your construction breaks if we shrink its domain.
-
-> [!check] Pick one to start
-> Which of the three looks easiest to argue from intuition first, and what is your first step?`;
-  }
-
-  return `> [!note] Rehearsal mode (offline preview)
-> I read: *"${latest.slice(0, 140)}${latest.length > 140 ? "…" : ""}"* — connect a real API key in **Margin → API** to have a real model evaluate your reasoning step by step.
-
-Meanwhile, here is how **${topic}** links intuition to formal verification:
-
-$$
-\\underbrace{\\text{physical picture}}_{\\text{why it holds}} \\;\\Longrightarrow\\; \\underbrace{\\text{precise rule}}_{\\text{assumptions stated}} \\;\\Longrightarrow\\; \\underbrace{\\text{test on edge case}}_{\\text{where it breaks}}
-$$
-
-\`\`\`svg
-<svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg">
-  <rect x="20" y="30" width="150" height="72" rx="8" fill="#fbf7ee" stroke="#14655c" stroke-width="1.5"/>
-  <text x="95" y="62" text-anchor="middle" font-size="13" fill="#1e1c18" font-family="Georgia, serif">1. Intuition</text>
-  <text x="95" y="82" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">physical picture</text>
-  <line x1="172" y1="66" x2="205" y2="66" stroke="#433d33" stroke-width="1.5"/>
-  <polygon points="205,61 214,66 205,71" fill="#433d33"/>
-  <rect x="216" y="30" width="150" height="72" rx="8" fill="#fbf7ee" stroke="#9a3d1b" stroke-width="1.5"/>
-  <text x="291" y="62" text-anchor="middle" font-size="13" fill="#1e1c18" font-family="Georgia, serif">2. Formalism</text>
-  <text x="291" y="82" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">symbols &amp; limits</text>
-  <line x1="368" y1="66" x2="401" y2="66" stroke="#433d33" stroke-width="1.5"/>
-  <polygon points="401,61 410,66 401,71" fill="#433d33"/>
-  <rect x="412" y="30" width="128" height="72" rx="8" fill="#fbf7ee" stroke="#8a6a08" stroke-width="1.5"/>
-  <text x="476" y="62" text-anchor="middle" font-size="13" fill="#1e1c18" font-family="Georgia, serif">3. Edge cases</text>
-  <text x="476" y="82" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">where it breaks</text>
-  <text x="280" y="155" text-anchor="middle" font-size="12" font-style="italic" fill="#6c6558" font-family="Georgia, serif">Connect any API key in Margin → API for full live tutoring on ${topic.replace(/[<>&"]/g, "")}.</text>
-</svg>
-\`\`\`
-
-> [!check] Next check
-> Try typing **"show a plot"**, **"draw a diagram"**, **"I'm lost"**, or **"quiz me"** — or paste an API key in **Margin → API** to go live.`;
-}
-
-async function rehearse(a: StreamArgs, t0: number): Promise<StreamResult> {
-  let out = "";
-  const text = buildRehearsalReply(a);
-  const req = { url: "local://rehearsal", body: { mode: "rehearsal", stream: a.stream } };
-  const pieces = text.match(/\s*\S+/g) ?? [text];
-  a.onFirstToken?.();
-  const d = Math.max(3, 36 / Math.max(0.15, a.demoSpeed));
-  for (const p of pieces) {
-    if (a.signal.aborted) break;
-    await new Promise((r) => setTimeout(r, d + Math.random() * d));
-    if (a.signal.aborted) break;
-    out += p;
-    a.onDelta(p);
-  }
-  return { text: out, ms: performance.now() - t0, tokens: est(out), request: req };
-}
-
 /* ---------------- helpers ---------------- */
 export async function listModels(p: ProviderDef, key: string, customBaseUrl: string): Promise<string[]> {
   const base = p.id === "custom" ? trim(customBaseUrl || p.baseUrl) : p.baseUrl;
@@ -426,7 +298,6 @@ export async function testConnection(
   customBaseUrl: string,
 ): Promise<number> {
   const t0 = performance.now();
-  if (p.engine === "demo") return 0;
   const a: StreamArgs = {
     providerId: p.id,
     model,
@@ -438,7 +309,6 @@ export async function testConnection(
     stream: false,
     keys: { [p.id]: key },
     customBaseUrl,
-    demoSpeed: 1,
     session: {} as Session,
     signal: new AbortController().signal,
     onDelta: () => {},
@@ -469,7 +339,7 @@ export async function generateImageDirect(args: {
   // Prefer explicit provider if it has a key, otherwise scan keys for OpenAI / Gemini / OpenRouter / Anthropic
   let pid = args.providerId;
   let key = (args.keys[pid] || "").trim();
-  if (pid === "demo" || (!key && providerById(pid).needsKey)) {
+  if (!key && providerById(pid).needsKey) {
     for (const c of ["openai", "gemini", "openrouter", "anthropic", "deepseek", "groq"]) {
       if (args.keys[c]?.trim()) {
         pid = c;
@@ -532,7 +402,7 @@ export async function generateImageDirect(args: {
 
   // Fallback for text-only providers (Anthropic, DeepSeek, Groq, Ollama, etc.): ask the LLM for a crisp SVG diagram
   const prov = providerById(pid);
-  if (prov.engine !== "demo" && (!prov.needsKey || key)) {
+  if (!prov.needsKey || key) {
     let rawOut = "";
     await streamChat({
       providerId: pid,
@@ -546,8 +416,7 @@ export async function generateImageDirect(args: {
       stream: false,
       keys: args.keys,
       customBaseUrl: args.customBaseUrl,
-      demoSpeed: 1,
-      session: {} as Session,
+        session: {} as Session,
       signal: new AbortController().signal,
       onDelta: (c) => {
         rawOut += c;
@@ -568,42 +437,7 @@ export async function generateImageDirect(args: {
     }
   }
 
-  // In demo/rehearsal mode with no keys yet, build a clean educational SVG diagram preview
-  if (pid === "demo") {
-    const safeLabel = cleanPrompt.replace(/[<>&"]/g, "").slice(0, 68);
-    const svg = buildRehearsalSvg(safeLabel);
-    return {
-      kind: "svg",
-      svg,
-      dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-      model: "rehearsal-svg (add OpenAI/Gemini key for AI raster)",
-    };
-  }
-
   throw new ApiError(`Add a valid API key for ${prov.name} in Margin → API to generate illustrations.`);
-}
-
-function buildRehearsalSvg(title: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300">
-  <rect width="640" height="300" rx="10" fill="#fbf7ee" stroke="#d9d1c2"/>
-  <text x="320" y="34" text-anchor="middle" font-size="13" font-weight="600" fill="#191714" font-family="Georgia, serif">${title}</text>
-  <rect x="44" y="76" width="150" height="84" rx="8" fill="#f4efe4" stroke="#115e56" stroke-width="1.6"/>
-  <text x="119" y="114" text-anchor="middle" font-size="13" fill="#191714" font-family="Georgia, serif">Cause / Input</text>
-  <text x="119" y="134" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">initial conditions</text>
-  <line x1="196" y1="118" x2="238" y2="118" stroke="#433d33" stroke-width="1.6"/>
-  <polygon points="238,113 248,118 238,123" fill="#433d33"/>
-  <rect x="250" y="76" width="150" height="84" rx="8" fill="#f4efe4" stroke="#a33819" stroke-width="1.6"/>
-  <text x="325" y="114" text-anchor="middle" font-size="13" fill="#191714" font-family="Georgia, serif">Mechanism</text>
-  <text x="325" y="134" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">governing rule</text>
-  <line x1="402" y1="118" x2="444" y2="118" stroke="#433d33" stroke-width="1.6"/>
-  <polygon points="444,113 454,118 444,123" fill="#433d33"/>
-  <rect x="456" y="76" width="140" height="84" rx="8" fill="#f4efe4" stroke="#966a07" stroke-width="1.6"/>
-  <text x="526" y="114" text-anchor="middle" font-size="13" fill="#191714" font-family="Georgia, serif">Result</text>
-  <text x="526" y="134" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">observable state</text>
-  <path d="M526,162 Q325,222 119,162" fill="none" stroke="#a33819" stroke-width="1.4" stroke-dasharray="5 4"/>
-  <text x="325" y="214" text-anchor="middle" font-size="11" font-style="italic" fill="#a33819" font-family="Georgia, serif">consistency check / boundary condition</text>
-  <text x="320" y="268" text-anchor="middle" font-size="11" fill="#6c6558" font-family="Georgia, serif">Rehearsal SVG preview · Add an OpenAI, Gemini, or Anthropic key in Margin → API for full AI illustrations</text>
-</svg>`;
 }
 
 export function toCurl(request: { url: string; body: unknown }, providerId: string): string {
@@ -613,7 +447,7 @@ export function toCurl(request: { url: string; body: unknown }, providerId: stri
     l.push(`  -H "x-api-key: $KEY" \\`, `  -H "anthropic-version: 2023-06-01" \\`, `  -H "anthropic-dangerous-direct-browser-access: true" \\`);
   } else if (p.engine === "gemini") {
     l.push(`  -H "x-goog-api-key: $KEY" \\`);
-  } else if (p.id !== "rehearsal" && p.id !== "ollama") {
+  } else if (p.id !== "ollama") {
     l.push(`  -H "Authorization: Bearer $KEY" \\`);
   }
   l.push(`  -d '${JSON.stringify(request.body)}'`);

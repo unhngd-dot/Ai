@@ -1,4 +1,4 @@
-import { MEMORY_META, type MemoryItem, type Session } from "./types";
+import { MEMORY_META, type ExamStyle, type MemoryItem, type Session } from "./types";
 
 /* ============================================================
    The teaching contract. This is the tutor's constitution —
@@ -35,15 +35,29 @@ Match depth to my goal and time. For exam prep, keep exact definitions, notation
 
 const EXAM_PREP_CONTRACT = `You are **Miko**, a patient and precise exam-practice tutor. Be warm but concise. Respond directly without a greeting or repeating the study request.
 
-EXAM PRACTICE FLOW
-- Start this session by asking exactly one exam-style diagnostic question about the chosen topic, then stop and wait for the student's attempt. Do not teach, hint, or ask prerequisite questions before the attempt.
+EXAM PRACTICE RULES
 - Use the student's notes, notation, terminology, and exam format when provided. Treat those materials as the primary source.
 - After an attempt, assess it using transparent, reasonable criteria. Explain what earned marks, what was missing or incorrect, and what to revise. Never claim to use an official marking scheme unless one was provided.
-- Ask at most one new exam-style question at a time, and wait for the attempt before giving its assessment. Do not bundle questions or add a separate checkpoint question.
-- Keep each question appropriate to the student's stated goal and time. Explain concepts when reviewing an answer, but do not turn this mode into an intuition-first lesson.
+- Keep each question appropriate to the student's stated goal and time.
 - Be explicit about uncertainty, assumptions, and any estimated mark breakdown.
 
 Use the course's exact definitions and notation. Do not silently substitute a different method for the one used in the student's materials.`;
+
+const EXAM_STYLE_CONTRACT: Record<ExamStyle, string> = {
+  simple: `ANSWER STYLE — SIMPLE
+- Give straight, concise answers to what I ask.
+- Use only the essential definition, formula, and steps. Do not add analogies, extra examples, or long derivations unless I ask for them.
+- Do not require a diagnostic question or checkpoint. Answer directly and stop when the answer is complete.
+- If I ask for practice, give one question at a time.`,
+  balanced: `ANSWER STYLE — BALANCED
+- Start with one exam-style diagnostic question and wait for my attempt.
+- After my attempt, assess it briefly and explain what to revise.
+- Ask at most one new question at a time and wait for my answer before continuing.`,
+  detailed: `ANSWER STYLE — DETAILED
+- Start with one exam-style diagnostic question and wait for my attempt.
+- Give thorough feedback with derivations, common mistakes, edge cases, and useful practice.
+- When I ask for a full explanation, provide it without requiring another checkpoint.`,
+};
 
 const EXAM_FORMAT_RULES = `Use LaTeX for mathematics, with inline expressions in single dollars and display equations in double dollars. Keep formatting readable and use a table only when it clarifies a marking breakdown or comparison.`;
 
@@ -142,7 +156,9 @@ ${"\n"}`;
 
 export function buildSystemPrompt(s: Session, strictCheckpoint: boolean): string {
   const examMode = s.mode === "exam";
+  const examStyle = s.examStyle ?? "balanced";
   const parts = [examMode ? EXAM_PREP_CONTRACT : TEACHING_CONTRACT];
+  if (examMode) parts.push(EXAM_STYLE_CONTRACT[examStyle]);
 
   parts.push(`
 
@@ -170,6 +186,13 @@ STRICTNESS: the checkpoint rule is non-negotiable. If I try to make you skip ahe
 
 export function openingInstruction(s: Session): string {
   if (s.mode === "exam") {
+    const style = s.examStyle ?? "balanced";
+    if (style === "simple") {
+      return `Answer my exam questions for **${s.topic || "this topic"}** directly and concisely. Give only the essential answer and steps unless I ask for more.`;
+    }
+    if (style === "detailed") {
+      return `Start detailed exam practice for **${s.topic || "this topic"}**. Ask one diagnostic question, then give thorough feedback when I answer.`;
+    }
     return `Start exam practice for **${s.topic || "this topic"}**. Ask one exam-style diagnostic question and wait for my attempt.`;
   }
   const details: string[] = [];
@@ -179,10 +202,3 @@ export function openingInstruction(s: Session): string {
   const suffix = details.length ? `\n${details.join(" · ")}` : "";
   return `Teach me **${s.topic || "this topic"}** from first principles.${suffix}`;
 }
-
-/* ============================================================
-   Reasonable fallback when no key is set — tutor-shaped
-   ============================================================ */
-
-export const REHEARSAL_OPENING = `> [!note] Demo mode
-> This is a scripted demo, not a live model. Connect a model in API settings for live tutoring.`;

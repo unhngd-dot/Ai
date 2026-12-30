@@ -527,7 +527,7 @@ function ApiTab() {
       const ms = auth.fullstackActive
         ? (await backendApi.testConnection(auth.serverUrl, p.id, s.model, key, s.settings.customBaseUrl)).ms
         : await testConnection(p, key, s.model, s.settings.customBaseUrl);
-      setResult({ ok: true, text: p.engine === "demo" ? "Rehearsal mode is active." : `Answered in ${Math.round(ms)}ms.` });
+      setResult({ ok: true, text: `Answered in ${Math.round(ms)}ms.` });
     } catch (e: any) {
       setResult({ ok: false, text: String(e?.message ?? e).slice(0, 200) });
     } finally {
@@ -658,7 +658,7 @@ function ApiTab() {
               {show ? <EyeOff size={13} /> : <Eye size={13} />}
             </button>
           </div>
-          {auth.fullstackActive && p.id !== "demo" && (
+          {auth.fullstackActive && (
             <Btn size="sm" variant="outline" onClick={saveKeyToServer} disabled={savingKey} className="shrink-0">
               {savingKey ? "…" : key ? "Save" : vaultEntry ? "Clear" : "Save"}
             </Btn>
@@ -733,13 +733,11 @@ function ApiTab() {
           </button>
         </div>
         <code className="block break-all font-mono text-[10.5px] text-accent2">
-          {p.engine === "demo"
-            ? "local://rehearsal"
-            : p.engine === "anthropic"
-              ? `${p.baseUrl}/messages`
-              : p.engine === "gemini"
-                ? `${p.baseUrl}/models/{model}:streamGenerateContent?alt=sse`
-                : `${p.id === "custom" ? s.settings.customBaseUrl || "<base-url>" : p.baseUrl}/chat/completions`}
+          {p.engine === "anthropic"
+            ? `${p.baseUrl}/messages`
+            : p.engine === "gemini"
+              ? `${p.baseUrl}/models/{model}:streamGenerateContent?alt=sse`
+              : `${p.id === "custom" ? s.settings.customBaseUrl || "<base-url>" : p.baseUrl}/chat/completions`}
         </code>
       </div>
 

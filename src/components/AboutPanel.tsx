@@ -1,15 +1,31 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Cat, KeyRound, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowUpRight, Cat, KeyRound, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
 import { APP_NAME, ABOUT_MIKO, CAT_NAME, CREATOR_HANDLE, INTRO_LINE, INTRO_SUB } from "../lib/brand";
-import { getCurrentAppVersion } from "../lib/appVersion";
+import { formatAppVersion } from "../lib/version";
 import { CatMascot } from "./CatMascot";
+import { Btn } from "./ui";
+import { useUpdates } from "./UpdateChecker";
 
 export default function AboutPanel() {
-  const [version, setVersion] = useState("");
+  const {
+    currentVersion,
+    currentBuild,
+    release,
+    checking,
+    checked,
+    downloading,
+    error,
+    checkForUpdates,
+  } = useUpdates();
 
-  useEffect(() => {
-    void getCurrentAppVersion().then(setVersion);
-  }, []);
+  const updateStatus = downloading
+    ? "Downloading the update…"
+    : release
+      ? "A new version is ready."
+      : checking
+        ? "Checking for updates…"
+        : checked
+          ? "You’re up to date."
+          : "Updates are checked when Miko opens.";
 
   return (
     <div className="thin flex-1 overflow-y-auto p-4">
@@ -74,7 +90,7 @@ export default function AboutPanel() {
         </div>
       </section>
 
-      <section className="sheet p-3.5">
+      <section className="sheet mb-4 p-3.5">
         <div className="mb-2 flex items-center gap-2">
           <KeyRound size={14} className="text-accent2" />
           <span className="smallcaps text-ink3">How the API works</span>
@@ -92,18 +108,51 @@ export default function AboutPanel() {
             as she thinks, writes, and waits for your answer.
           </p>
           <p>
-            <strong>No key yet?</strong> {CAT_NAME} still runs in local rehearsal mode so you can explore the interface,
-            math, plots, diagrams, and themes — then paste a key whenever you're ready for live tutoring.
+            <strong>No key yet?</strong> Open <em>Margin → API</em> to connect a provider. Miko only returns tutoring
+            answers after a real API connection is configured.
+          </p>
+        </div>
+      </section>
+
+      <section className="sheet mb-4 p-3.5" aria-label="App updates">
+        <div className="mb-2 flex items-center gap-2">
+          <RefreshCw size={14} className="text-accent2" />
+          <span className="smallcaps text-ink3">Updates</span>
+        </div>
+        <div className="space-y-2 text-[12.5px] leading-relaxed text-ink2">
+          <p className="font-mono text-[11px] text-ink">
+            {formatAppVersion(currentVersion)}
+            {currentBuild ? ` · build ${currentBuild}` : ""}
+          </p>
+          <p aria-live="polite">{updateStatus}</p>
+          {error && <p role="alert" className="text-[12px] text-err">{error}</p>}
+          <Btn
+            size="sm"
+            variant="outline"
+            onClick={() => void checkForUpdates()}
+            disabled={checking || downloading}
+          >
+            <RefreshCw size={13} className={checking ? "animate-spin" : ""} />
+            {checking ? "Checking…" : "Check for updates"}
+          </Btn>
+        </div>
+      </section>
+
+      <section className="sheet p-3.5" aria-label="Copyright and notices">
+        <div className="mb-2">
+          <span className="smallcaps text-ink3">Copyright & notices</span>
+        </div>
+        <div className="space-y-2 text-[12px] leading-relaxed text-ink2">
+          <p>Copyright © {new Date().getFullYear()} {CREATOR_HANDLE}. All rights reserved.</p>
+          <p>
+            Third-party libraries, fonts, and artwork remain the property of their respective owners and are used under
+            their respective licenses. See NOTICE for the project notice.
           </p>
         </div>
       </section>
 
       <p className="mt-5 text-center font-mono text-[10.5px] text-ink3">
         {APP_NAME} · {CAT_NAME} · by {CREATOR_HANDLE}
-      </p>
-      {version && <p className="mt-1 text-center font-mono text-[10px] text-ink3">v{version}</p>}
-      <p className="mt-1 text-center font-mono text-[10px] text-ink3">
-        © {new Date().getFullYear()} {CREATOR_HANDLE}. All rights reserved.
       </p>
     </div>
   );

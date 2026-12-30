@@ -372,6 +372,14 @@ input[type="range"]::-moz-range-thumb {
 .cat-hero {
   animation: settle 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
+@keyframes cat-logo-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.cat-logo {
+  transform-origin: center;
+  animation: cat-logo-breathe 3.2s ease-in-out infinite;
+}
 @keyframes loader-glow {
   0%, 100% { opacity: 0.35; transform: scale(1); }
   50% { opacity: 0.65; transform: scale(1.12); }
@@ -395,8 +403,17 @@ input[type="range"]::-moz-range-thumb {
   .cat-paws svg,
   .cat-loader-glow,
   .cat-loader-fill,
-  .cat-hero {
+  .cat-hero,
+  .cat-logo,
+  .rise,
+  .settle,
+  .thinking span,
+  .draw-line,
+  .caret::after {
     animation: none !important;
+  }
+  .cat-hero {
+    transition: none !important;
   }
 }
 
