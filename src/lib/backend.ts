@@ -207,14 +207,25 @@ export const backendApi = {
     const headers: Record<string, string> = {};
     const tok = getAuthToken();
     if (tok) headers["Authorization"] = `Bearer ${tok}`;
-    const res = await fetch(apiUrl(base, `/api/sessions/${sid}/sources/upload`), {
-      method: "POST",
-      headers,
-      body: form,
-      credentials: "include",
-    });
-    const j = await res.json();
-    if (!res.ok) throw new Error(j?.error || `Upload failed (${res.status})`);
+    let res: Response;
+    try {
+      res = await fetch(apiUrl(base, `/api/sessions/${sid}/sources/upload`), {
+        method: "POST",
+        headers,
+        body: form,
+        credentials: "include",
+      });
+    } catch {
+      throw new ApiError("Could not reach the Miko server. Check the server URL and your connection.");
+    }
+    const text = await res.text();
+    let j: any = {};
+    try {
+      j = text ? JSON.parse(text) : {};
+    } catch {
+      j = {};
+    }
+    if (!res.ok) throw new ApiError(j?.error || `Upload failed (${res.status})`, res.status);
     return j as { session: Session; chars: number };
   },
 
@@ -285,30 +296,46 @@ export const backendApi = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error || `Stream failed (${res.status})`);
+      throw new ApiError(err?.error || `Stream failed (${res.status})`, res.status);
     }
-    const reader = res.body!.getReader();
+    if (!res.body) throw new Error("The server returned an empty stream.");
+    const reader = res.body.getReader();
     const dec = new TextDecoder();
     let buf = "";
     let finalSession: Session | null = null;
-    while (true) {
-      if (signal.aborted) break;
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const parts = buf.split(/\r?\n\r?\n/);
-      buf = parts.pop() ?? "";
-      for (const p of parts) {
-        for (const line of p.split(/\r?\n/)) {
-          const t = line.trim();
-          if (!t.startsWith("data:")) continue;
-          const raw = t.slice(5).trim();
-          if (!raw) continue;
-          const ev = JSON.parse(raw);
-          if (ev.type === "delta" && ev.text) onDelta(ev.text);
-          else if (ev.type === "error") throw new Error(ev.message || "Server stream error");
-          else if (ev.type === "done" && ev.session) finalSession = ev.session;
+    const handle = (raw: string) => {
+      if (!raw) return;
+      let ev: any;
+      try {
+        ev = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (ev.type === "delta" && ev.text) onDelta(ev.text);
+      else if (ev.type === "error") throw new Error(ev.message || "Server stream error");
+      else if (ev.type === "done" && ev.session) finalSession = ev.session;
+    };
+    try {
+      while (true) {
+        if (signal.aborted) break;
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const parts = buf.split(/\r?\n\r?\n/);
+        buf = parts.pop() ?? "";
+        for (const p of parts) {
+          for (const line of p.split(/\r?\n/)) {
+            const t = line.trim();
+            if (!t.startsWith("data:")) continue;
+            handle(t.slice(5).trim());
+          }
         }
+      }
+    } finally {
+      try {
+        await reader.cancel();
+      } catch {
+        /* stream already closed */
       }
     }
     if (!finalSession) throw new Error("Stream ended before server saved the reply.");

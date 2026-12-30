@@ -67,7 +67,12 @@ const asyncRoute = (handler) => (req, res, next) => Promise.resolve(handler(req,
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+app.use("/api", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
   next();
 });
 
@@ -163,7 +168,19 @@ function credentials(body, registering = false) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw httpError(400, "Enter a valid email address.");
   if (registering && password.length < 8) throw httpError(400, "Choose a password with at least 8 characters.");
   if (!password) throw httpError(400, "Enter your password.");
+  if (password.length > 1024) throw httpError(400, "That password is too long.");
   return { email, password };
+}
+
+// Used to keep login timing similar when the email does not exist.
+const DUMMY_PASSWORD_HASH = await hashPassword("miko-dummy-password-for-timing");
+
+function readUserSettings(userId) {
+  try {
+    return cleanObject(JSON.parse(userById(userId)?.settings_json || "{}"));
+  } catch {
+    return {};
+  }
 }
 
 async function googleClient(req) {
@@ -206,6 +223,9 @@ app.post("/api/auth/register", guardAuth, asyncRoute(async (req, res) => {
     ensureWorkspace(user.id);
   } catch (error) {
     if (user) db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
+    if (String(error?.code || "").startsWith("SQLITE_CONSTRAINT")) {
+      throw httpError(409, "An account with this email already exists. Try signing in.");
+    }
     throw error;
   }
   const token = createAuthToken(user.id);
@@ -215,7 +235,11 @@ app.post("/api/auth/register", guardAuth, asyncRoute(async (req, res) => {
 app.post("/api/auth/login", guardAuth, asyncRoute(async (req, res) => {
   const { email, password } = credentials(req.body);
   const user = userByEmail(email);
-  if (!user?.password_hash || !(await verifyPassword(password, user.password_hash))) {
+  if (!user?.password_hash) {
+    await verifyPassword(password, DUMMY_PASSWORD_HASH);
+    throw httpError(401, "Invalid email or password.");
+  }
+  if (!(await verifyPassword(password, user.password_hash))) {
     throw httpError(401, "Invalid email or password.");
   }
   const token = createAuthToken(user.id);
@@ -231,9 +255,9 @@ app.get("/api/auth/me", requireAuth, (req, res) => res.json(authPayload(req.user
 
 app.patch("/api/auth/settings", requireAuth, (req, res) => {
   const settings = cleanObject(req.body?.settings || {});
-  const current = cleanObject(userById(req.user.id).settings_json ? JSON.parse(userById(req.user.id).settings_json) : {});
+  const current = readUserSettings(req.user.id);
   updateUserSettings(req.user.id, { ...current, ...settings });
-  res.json({ settings: userById(req.user.id).settings_json ? JSON.parse(userById(req.user.id).settings_json) : {} });
+  res.json({ settings: readUserSettings(req.user.id) });
 });
 
 app.get("/api/auth/google/url", asyncRoute(async (req, res) => {
@@ -679,9 +703,19 @@ if (existsSync(distPath)) {
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return res.end();
-  const status = Number(error.status) || (error instanceof ProviderError ? 502 : 500);
+  if (error instanceof multer.MulterError) {
+    const message = error.code === "LIMIT_FILE_SIZE"
+      ? "The uploaded file is too large (20 MB max)."
+      : "The uploaded file could not be processed.";
+    return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: message });
+  }
+  const status = Number(error.status) || Number(error.statusCode) || (error instanceof ProviderError ? 502 : 500);
   if (status >= 500) console.error(error);
-  res.status(status).json({ error: String(error.message || error).slice(0, 1000) });
+  // Never expose internals of unexpected errors to clients.
+  const message = status < 500 || error instanceof ProviderError
+    ? String(error.message || error).slice(0, 1000)
+    : "Something went wrong on the server. Please try again.";
+  res.status(status).json({ error: message });
 });
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

@@ -282,7 +282,8 @@ export async function listProviderModels({ providerId, key, customBaseUrl }) {
     throw new ProviderError(`Could not reach the provider: ${error?.message || error}`, 502);
   }
   if (!response.ok) throw await errorFromResponse(response);
-  const json = await response.json();
+  const json = await response.json().catch(() => null);
+  if (!json) throw new ProviderError("The provider returned an unreadable model list.", 502);
   if (provider.engine === "gemini") {
     return (json.models || []).map((model) => String(model.name || "").replace(/^models\//, ""))
       .filter((name) => /gemini/.test(name) && !/embedding|aqa|image|tts|veo/.test(name));
@@ -301,31 +302,41 @@ export async function generateProviderImage({ providerId, key, customBaseUrl, mo
   if (providerId === "openai" || providerId === "openrouter") {
     const base = providerId === "openai" ? "https://api.openai.com/v1" : cleanBase(provider.baseUrl);
     for (const imageModel of ["gpt-image-1", "dall-e-3"]) {
-      const response = await fetch(`${base}/images/generations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({ model: imageModel, prompt: styled, n: 1, size: "1024x1024", response_format: "b64_json" }),
-      });
+      let response;
+      try {
+        response = await fetch(`${base}/images/generations`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({ model: imageModel, prompt: styled, n: 1, size: "1024x1024", response_format: "b64_json" }),
+        });
+      } catch (error) {
+        throw new ProviderError(`Could not reach the image provider: ${error?.message || error}`, 502);
+      }
       if (!response.ok) continue;
-      const json = await response.json();
-      const item = json.data?.[0];
+      const json = await response.json().catch(() => null);
+      const item = json?.data?.[0];
       if (item?.b64_json) return { kind: "raster", dataUrl: `data:image/png;base64,${item.b64_json}`, model: imageModel };
       if (item?.url) return { kind: "raster", dataUrl: item.url, model: imageModel };
     }
   }
 
   if (providerId === "gemini") {
-    const response = await fetch(`${provider.baseUrl}/models/gemini-2.5-flash-image:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: styled }] }],
-        generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-      }),
-    });
+    let response;
+    try {
+      response = await fetch(`${provider.baseUrl}/models/gemini-2.5-flash-image:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: styled }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+        }),
+      });
+    } catch (error) {
+      throw new ProviderError(`Could not reach the image provider: ${error?.message || error}`, 502);
+    }
     if (response.ok) {
-      const json = await response.json();
-      const part = (json.candidates?.[0]?.content?.parts || []).find((item) => item.inlineData?.data);
+      const json = await response.json().catch(() => null);
+      const part = (json?.candidates?.[0]?.content?.parts || []).find((item) => item.inlineData?.data);
       if (part) return { kind: "raster", dataUrl: `data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data}`, model: "gemini-2.5-flash-image" };
     }
   }
@@ -349,6 +360,9 @@ export async function generateProviderImage({ providerId, key, customBaseUrl, mo
   if (match) {
     const svg = match[0]
       .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+      .replace(/<(iframe|object|embed|link|meta)[\s\S]*?(?:<\/\1>)?/gi, "")
+      .replace(/\s(?:xlink:)?href\s*=\s*(["'])\s*(?:javascript|data:text\/html)[^"']*\1/gi, "")
       .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
       .replace(/javascript:/gi, "");
     return { kind: "svg", svg, dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, model: providerId };

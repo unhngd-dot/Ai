@@ -11,6 +11,8 @@ fs.mkdirSync(path.dirname(databasePath), { recursive: true });
 export const db = new Database(databasePath);
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
+db.pragma("busy_timeout = 5000");
+db.pragma("synchronous = NORMAL");
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
@@ -50,10 +52,21 @@ db.exec(`
     return_to TEXT NOT NULL,
     expires_at INTEGER NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS auth_tokens_expires ON auth_tokens(expires_at);
+  CREATE INDEX IF NOT EXISTS oauth_states_expires ON oauth_states(expires_at);
 `);
 
 export const newId = () => crypto.randomUUID();
 export const now = () => Date.now();
+
+/** Removes expired sessions and OAuth states so the tables do not grow forever. */
+export function purgeExpiredAuthData() {
+  const timestamp = now();
+  db.prepare("DELETE FROM auth_tokens WHERE expires_at <= ?").run(timestamp);
+  db.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").run(timestamp);
+}
+
+purgeExpiredAuthData();
 
 export function httpError(status, message) {
   const error = new Error(message);
@@ -138,6 +151,7 @@ export function updateUserSettings(userId, settings) {
 }
 
 export function createAuthToken(userId) {
+  purgeExpiredAuthData();
   const token = crypto.randomBytes(32).toString("base64url");
   const created = now();
   db.prepare("INSERT INTO auth_tokens (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
@@ -360,6 +374,7 @@ export function maskApiKey(value) {
 }
 
 export function saveOAuthState(returnTo) {
+  purgeExpiredAuthData();
   const state = crypto.randomBytes(24).toString("base64url");
   db.prepare("INSERT INTO oauth_states (state, return_to, expires_at) VALUES (?, ?, ?)")
     .run(state, returnTo, now() + 10 * 60_000);

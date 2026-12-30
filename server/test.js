@@ -9,6 +9,7 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "miko-backend-test-"));
 process.env.DATABASE_PATH = path.join(tempDir, "test.db");
 process.env.KEY_ENCRYPTION_KEY = "MikoTestKeyMikoTestKeyMikoTestKey32";
 process.env.CORS_ORIGIN = "http://localhost:5173";
+process.env.AUTH_RATE_LIMIT = "8";
 
 const { app, closeDatabase } = await import("./index.js");
 const server = app.listen(0, "127.0.0.1");
@@ -49,6 +50,9 @@ test("email/password auth and the study API work together", async (t) => {
     assert.equal(health.status, 200);
     assert.equal(health.body.mode, "fullstack");
     assert.equal(health.body.database, "sqlite");
+    assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(health.headers.get("x-frame-options"), "DENY");
+    assert.equal(health.headers.get("cache-control"), "no-store");
     assert.equal((await request("/api/sessions")).status, 401);
   });
 
@@ -203,5 +207,27 @@ test("email/password auth and the study API work together", async (t) => {
   await t.test("logout revokes the token", async () => {
     assert.equal((await request("/api/auth/logout", { method: "POST", token })).status, 200);
     assert.equal((await request("/api/auth/me", { token })).status, 401);
+  });
+
+  await t.test("overlong passwords are rejected", async () => {
+    const response = await request("/api/auth/login", {
+      method: "POST", body: { email: "student@example.com", password: "x".repeat(2000) },
+    });
+    assert.equal(response.status, 400);
+  });
+
+  await t.test("repeated auth attempts are rate limited", async () => {
+    let limited = null;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const response = await request("/api/auth/login", {
+        method: "POST", body: { email: "student@example.com", password: "wrong-password" },
+      });
+      if (response.status === 429) {
+        limited = response;
+        break;
+      }
+    }
+    assert.ok(limited, "expected a 429 response after repeated login attempts");
+    assert.ok(Number(limited.headers.get("retry-after")) > 0);
   });
 });

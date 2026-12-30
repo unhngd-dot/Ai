@@ -230,7 +230,8 @@ export async function streamChat(a: StreamArgs): Promise<StreamResult> {
   if (!res.ok) throw new ApiError(friendly(res.status, await readErr(res)));
 
   if (!a.stream) {
-    const j = await res.json();
+    const j = await res.json().catch(() => null);
+    if (!j) throw new ApiError("The provider returned an unreadable response.");
     const text =
       p.engine === "anthropic"
         ? (j.content ?? []).map((c: any) => c.text ?? "").join("")
@@ -242,6 +243,8 @@ export async function streamChat(a: StreamArgs): Promise<StreamResult> {
     out = text;
     return { text: out, ms: performance.now() - t0, tokens: est(out), request: req };
   }
+
+  if (!res.body) throw new ApiError("The provider returned an empty response stream.");
 
   for await (const ev of sse(res, a.signal)) {
     let chunk = "";
@@ -281,9 +284,15 @@ export async function listModels(p: ProviderDef, key: string, customBaseUrl: str
     h["anthropic-version"] = "2023-06-01";
     h["anthropic-dangerous-direct-browser-access"] = "true";
   } else if (key) h["Authorization"] = `Bearer ${key}`;
-  const res = await fetch(`${base}/models`, { headers: h });
+  let res: Response;
+  try {
+    res = await fetch(`${base}/models`, { headers: h });
+  } catch (e: any) {
+    throw new ApiError(friendly(0, String(e?.message ?? e)));
+  }
   if (!res.ok) throw new ApiError(friendly(res.status, await readErr(res)));
-  const j = await res.json();
+  const j = await res.json().catch(() => null);
+  if (!j) throw new ApiError("The provider returned an unreadable model list.");
   if (p.engine === "gemini")
     return (j.models ?? [])
       .map((m: any) => String(m.name).replace(/^models\//, ""))
@@ -426,6 +435,9 @@ export async function generateImageDirect(args: {
     if (m) {
       const svg = m[0]
         .replace(/<script[\s\S]*?<\/script>/gi, "")
+        .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
+        .replace(/<(iframe|object|embed|link|meta)[\s\S]*?(?:<\/\1>)?/gi, "")
+        .replace(/\s(?:xlink:)?href\s*=\s*(["'])\s*(?:javascript|data:text\/html)[^"']*\1/gi, "")
         .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
         .replace(/javascript:/gi, "");
       return {

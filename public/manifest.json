@@ -1,8 +1,11 @@
 {
   "name": "Miko",
   "short_name": "Miko",
+  "description": "A study tutor that remembers what you know and where you struggle.",
   "start_url": "./",
   "display": "standalone",
+  "theme_color": "#f2ece0",
+  "background_color": "#e6dfd1",
   "icons": [
     {
       "src": "Miko.png",

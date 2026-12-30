@@ -81,14 +81,23 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const response = await fetch(RELEASES_URL, {
-        headers: { Accept: "application/vnd.github+json" },
-      });
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 10_000);
+      let response: Response;
+      try {
+        response = await fetch(RELEASES_URL, {
+          headers: { Accept: "application/vnd.github+json" },
+          signal: controller.signal,
+        });
+      } finally {
+        window.clearTimeout(timer);
+      }
       if (!response.ok) throw new Error(`GitHub Releases returned HTTP ${response.status}.`);
 
       const latest = (await response.json()) as GitHubRelease;
       if (!mounted.current) return;
-      setRelease(isNewerVersion(latest.tag_name, info.version) ? latest : null);
+      const validTag = typeof latest?.tag_name === "string" && /^v?\d+\.\d+\.\d+/.test(latest.tag_name);
+      setRelease(validTag && isNewerVersion(latest.tag_name, info.version) ? latest : null);
       setChecked(true);
     } catch (cause) {
       if (!mounted.current) return;
@@ -160,6 +169,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     } catch (cause) {
       console.error("Could not download or open the app update.", cause);
       setError(cause instanceof Error ? cause.message : "The update could not be installed.");
+      await Filesystem.deleteFile({ path: apkPath, directory: Directory.Cache }).catch(() => {});
     } finally {
       if (progressListener) {
         try {

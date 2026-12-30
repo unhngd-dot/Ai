@@ -1162,6 +1162,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         messages: src.messages.map((m) => ({ ...m, id: uid(), streaming: false })),
         memory: src.memory.map((m) => ({ ...m, id: uid() })),
         problems: src.problems.map((p) => ({ ...p, id: uid() })),
+        sources: src.sources.map((d) => ({ ...d, id: uid() })),
       };
       setSessions((prev) => [copy, ...prev]);
       setActiveId(copy.id);

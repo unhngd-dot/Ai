@@ -56,7 +56,7 @@ function decodeJwt(idToken: string): any | null {
   try {
     const part = idToken.split(".")[1];
     if (!part) return null;
-    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
     const json = decodeURIComponent(
       atob(b64)
         .split("")
@@ -265,7 +265,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setKeyStatusState(me.keyStatus || {});
       emitHydrate(me);
       return me;
-    } catch {
+    } catch (error) {
+      if (isAuthError(error)) {
+        setAuthToken("");
+        setServerUser(null);
+        setNotice("Your session expired. Please sign in again.");
+      }
       return null;
     }
   }, [serverInfo, serverUrl, emitHydrate]);
@@ -552,9 +557,11 @@ export function AccountPanel({
         await a.signInGoogle(btnHost);
       } catch (e: any) {
         if (!dead) {
-          btnHost.innerHTML = `<p style="font:12px/1.5 var(--font-text);color:var(--ink-3);text-align:center;padding:6px">${String(
-            e?.message ?? e,
-          )}</p>`;
+          const message = document.createElement("p");
+          message.style.cssText =
+            "font:12px/1.5 var(--font-text);color:var(--ink-3);text-align:center;padding:6px";
+          message.textContent = String(e?.message ?? e);
+          btnHost.replaceChildren(message);
         }
       }
     })();
