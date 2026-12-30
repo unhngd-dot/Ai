@@ -346,7 +346,6 @@ export default function Composer() {
             )}
 
             <div className="ml-auto flex items-center gap-2">
-              {s.busy && <PawPulse />}
               {s.busy ? (
                 <div className="flex items-center gap-2">
                   {s.settings.appearance?.catEnabled !== false && (
@@ -387,28 +386,6 @@ export default function Composer() {
         </div>
       </div>
     </div>
-  );
-}
-
-function PawPulse() {
-  return (
-    <span className="cat-paws hidden items-center gap-1 sm:flex" aria-label="Cat is working">
-      <PawPrint delay="0s" />
-      <PawPrint delay=".2s" />
-      <PawPrint delay=".4s" />
-    </span>
-  );
-}
-
-function PawPrint({ delay }: { delay: string }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="text-accent" style={{ animationDelay: delay }}>
-      <ellipse cx="12" cy="16" rx="5" ry="4" />
-      <circle cx="6" cy="9.5" r="2.1" />
-      <circle cx="10" cy="7" r="2.1" />
-      <circle cx="14.5" cy="7" r="2.1" />
-      <circle cx="18.5" cy="9.5" r="2.1" />
-    </svg>
   );
 }
 

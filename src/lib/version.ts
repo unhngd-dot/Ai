@@ -3,7 +3,7 @@ export interface ParsedVersion {
   prerelease: string[] | null;
 }
 
-/** Accept both the public Git tag (v1.0.1) and the display label (miko-v1.0.1). */
+/** Accept both the public Git tag (v1.0.4) and the display label (miko-v1.0.4). */
 export function normalizeVersion(raw: string): string {
   return raw.trim().replace(/^miko-v/i, "").replace(/^v/i, "");
 }

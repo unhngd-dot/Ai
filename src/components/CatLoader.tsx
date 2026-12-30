@@ -3,7 +3,7 @@ import { APP_NAME, INTRO_LINE } from "../lib/brand";
 import { useStore } from "../lib/store";
 import { CatMascot, useReducedMotion } from "./CatMascot";
 
-const PAWS = [
+const LOADER_LINES = [
   "Unpacking first principles…",
   "Checking the footing…",
   "Following the thread…",
@@ -11,19 +11,22 @@ const PAWS = [
   "Asking a good question…",
 ];
 
-/** Initial full-page animated cat loading screen (brief, graceful, no blocking). */
+/** Initial full-page animated Miko loading screen (brief, graceful, no blocking). */
 export function CatLoader({ onDone }: { onDone: () => void }) {
   const s = useStore();
   const reducedMotion = useReducedMotion();
-  const [line, setLine] = useState(PAWS[0]);
+  const [lineIndex, setLineIndex] = useState(0);
 
   useEffect(() => {
     const done = setTimeout(onDone, 1050);
     if (reducedMotion) return () => clearTimeout(done);
 
-    const t = setInterval(() => setLine(PAWS[Math.floor(Math.random() * PAWS.length)]), 900);
+    // Cycle in order instead of randomly repeating the same loading message.
+    const interval = setInterval(() => {
+      setLineIndex((index) => (index + 1) % LOADER_LINES.length);
+    }, 900);
     return () => {
-      clearInterval(t);
+      clearInterval(interval);
       clearTimeout(done);
     };
   }, [onDone, reducedMotion]);
@@ -40,7 +43,7 @@ export function CatLoader({ onDone }: { onDone: () => void }) {
       )}
       <p className="display relative mt-3 text-[19px] text-ink">{APP_NAME}</p>
       <p className="relative mt-1.5 max-w-[34ch] text-center text-[13.5px] text-ink2">{INTRO_LINE}</p>
-      <p className="relative mt-1 font-mono text-[11px] tracking-wide text-ink3">{line}</p>
+      <p className="relative mt-1 font-mono text-[11px] tracking-wide text-ink3">{LOADER_LINES[lineIndex]}</p>
       <div className="cat-loader-bar relative mt-5 h-[2px] w-40 overflow-hidden rounded-full" style={{ background: "var(--line)" }}>
         <span className="cat-loader-fill block h-full w-1/2 rounded-full" style={{ background: "var(--accent)" }} />
       </div>

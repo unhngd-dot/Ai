@@ -532,7 +532,7 @@ export default function AppearanceModal({ open, onClose }: { open: boolean; onCl
                   </div>
                 )}
                 <p className="mt-2 text-[11px] leading-snug text-ink3">
-                  Your cat thinks, blinks, sways its tail, and waits with you for each check.
+                  Your cat thinks, blinks, and keeps you company for each check.
                 </p>
               </div>
             </div>

@@ -361,32 +361,100 @@ input[type="range"]::-moz-range-thumb {
   animation: draw 1.4s ease-out both;
 }
 
-/* ---------- Cat companion animations ---------- */
-@keyframes cat-paw-bounce {
-  0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 0.45; }
-  45% { transform: translateY(-4px) rotate(10deg); opacity: 1; }
-}
-.cat-paws svg {
-  animation: cat-paw-bounce 1.05s ease-in-out infinite;
-}
+/* ---------- Miko companion animations ---------- */
 .cat-hero {
   animation: settle 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
-@keyframes loader-glow {
+
+/* The official logo stays still in the layout; only this group moves. */
+.miko-motion {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: miko-breathe 4s ease-in-out infinite;
+}
+.cat-thinking .miko-motion {
+  animation: miko-tilt 2.8s ease-in-out infinite;
+}
+.cat-writing .miko-motion {
+  animation: miko-write 3.4s ease-in-out infinite;
+}
+.cat-waiting .miko-motion {
+  animation: miko-wait 5s ease-in-out infinite;
+}
+.cat-happy .miko-motion,
+.cat-celebrate .miko-motion {
+  animation: miko-bob 1.35s ease-in-out infinite;
+}
+.cat-sleepy .miko-motion {
+  animation: miko-sleep 5s ease-in-out infinite;
+}
+
+/* Blinking is a brief overlay, so the underlying logo remains untouched. */
+.miko-blink {
+  opacity: 0;
+  animation: miko-blink 5.4s infinite;
+}
+.miko-closed {
+  opacity: 1;
+}
+.miko-accent {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: miko-spark 1.6s ease-in-out infinite;
+}
+.miko-accent-delayed {
+  animation-delay: 0.45s;
+}
+
+@keyframes miko-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.012); }
+}
+@keyframes miko-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-3deg) translateY(-2px); }
+  70% { transform: rotate(2deg); }
+}
+@keyframes miko-write {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(2px) rotate(1.5deg); }
+}
+@keyframes miko-wait {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-2deg) translateY(-2px); }
+}
+@keyframes miko-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-8px) rotate(-2deg); }
+}
+@keyframes miko-sleep {
+  0%, 100% { transform: translateY(2px) scale(0.985); }
+  50% { transform: translateY(5px) scale(0.975); }
+}
+@keyframes miko-blink {
+  0%, 44%, 47%, 100% { opacity: 0; }
+  45%, 46% { opacity: 1; }
+}
+@keyframes miko-spark {
+  0%, 100% { opacity: 0.25; transform: translateY(3px) scale(0.85); }
+  50% { opacity: 1; transform: translateY(-5px) scale(1.08); }
+}
+
+@keyframes miko-loader-glow {
   0%, 100% { opacity: 0.35; transform: scale(1); }
   50% { opacity: 0.65; transform: scale(1.12); }
 }
 .cat-loader-glow {
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 68%);
   filter: blur(30px);
-  animation: loader-glow 2.4s ease-in-out infinite;
+  animation: miko-loader-glow 2.4s ease-in-out infinite;
 }
-@keyframes loader-fill {
+@keyframes miko-loader-fill {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(280%); }
 }
 .cat-loader-fill {
-  animation: loader-fill 1.05s ease-in-out infinite;
+  animation: miko-loader-fill 1.05s ease-in-out infinite;
 }
 
 .cat-mascot.reduced-motion *,
@@ -398,7 +466,6 @@ input[type="range"]::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .cat-mascot *,
   .cat-avatar *,
-  .cat-paws svg,
   .cat-loader-glow,
   .cat-loader-fill,
   .cat-hero,
@@ -408,6 +475,9 @@ input[type="range"]::-moz-range-thumb {
   .draw-line,
   .caret::after {
     animation: none !important;
+  }
+  .miko-blink {
+    opacity: 0 !important;
   }
   .cat-hero {
     transition: none !important;

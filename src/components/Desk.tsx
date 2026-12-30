@@ -168,11 +168,6 @@ function Turn({ m }: { m: ChatMessage }) {
       <div className="mb-2 flex items-center gap-2">
         <CatAvatar size={24} mood={catMood} />
         <span className="smallcaps text-ink3">Miko</span>
-        {m.streaming && !m.content && s.settings.appearance?.catEnabled !== false && (
-          <span className="flex items-center text-[11px] italic text-ink3" aria-label="Miko is thinking…">
-            <CatMascot mood="thinking" size={38} />
-          </span>
-        )}
         {m.stopped && <Tag tone="ochre">stopped</Tag>}
       </div>
 

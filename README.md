@@ -12,16 +12,16 @@ npm run build
 
 ## Versioning and Android releases
 
-- `package.json.version` is the semantic version: currently `1.0.1`.
-- `package.json.android.versionCode` is the Android build number: currently `101`.
-- The app displays `miko-v1.0.1` (with the native build number when available).
-- Git release tags remain `v1.0.1`, `v1.0.2`, and so on.
+- `package.json.version` is the semantic version: currently `1.0.4`.
+- `package.json.android.versionCode` is the Android build number: currently `1798646146`.
+- The app displays `miko-v1.0.4` (with the native build number when available).
+- Git release tags use the `v<version>` format (for example, `v1.0.4`).
 
 For each release, increment **both** `version` and `android.versionCode`. Never
-reuse an Android version code. The first official release uses build `101`.
-If you installed an older test APK that used the previous timestamp-based
-version code, uninstall it before installing this first official release;
-Android may otherwise report a downgrade.
+reuse an Android version code. The Android build number uses a Unix timestamp,
+so it remains greater than earlier timestamp-based test builds. If you installed
+an older test APK with a lower version code, uninstall it before installing this
+release; Android may otherwise report a downgrade.
 
 The Android workflow builds signed APK and AAB artifacts and publishes them as
 `miko-v<version>.apk` and `miko-v<version>.aab`.
