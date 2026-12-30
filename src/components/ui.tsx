@@ -1,5 +1,6 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
+import { useDialog } from "../lib/useDialog";
 import { cn } from "../utils/cn";
 
 /* ---------------- Button ---------------- */
@@ -66,26 +67,38 @@ export function Modal({
   title?: string;
   wide?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [open, onClose]);
+  const panelRef = useDialog(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[6vh]">
-      <div className="absolute inset-0 bg-black/45" style={{ backdropFilter: "blur(3px)" }} onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[6vh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div
+        className="absolute inset-0 bg-black/45"
+        style={{ backdropFilter: "blur(3px)" }}
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div
+        ref={panelRef}
+        tabIndex={-1}
         className={cn(
-          "settle relative flex max-h-[86vh] w-full flex-col overflow-hidden rounded-xl border border-linehard bg-paper shadow-[var(--shadow-2)]",
+          "settle relative flex max-h-[86vh] w-full flex-col overflow-hidden rounded-xl border border-linehard bg-paper shadow-[var(--shadow-2)] focus:outline-none",
           wide ? "max-w-2xl" : "max-w-lg",
         )}
       >
         {title && (
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <h3 className="display text-[15px]">{title}</h3>
-            <button type="button" onClick={onClose} className="focus-ring rounded p-1 text-ink3 hover:text-ink">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dialog"
+              className="focus-ring rounded p-1 text-ink3 hover:text-ink"
+            >
               <X size={15} />
             </button>
           </div>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -17,7 +17,6 @@ import {
 import { ErrorBoundary } from "./ErrorBoundary";
 import { CatAvatar, CatMascot, LiveCat } from "./CatMascot";
 import { APP_NAME, INTRO_LINE, INTRO_SUB } from "../lib/brand";
-import Lesson from "./Lesson";
 import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
 import { useAuth } from "../lib/auth";
@@ -25,6 +24,14 @@ import { providerById } from "../lib/providers";
 import type { ChatMessage } from "../lib/types";
 import { cn } from "../utils/cn";
 import { Btn, Tag } from "./ui";
+
+/**
+ * The markdown + KaTeX renderer is the single heaviest thing the app imports,
+ * and it is only needed once a tutor reply exists. Load it off the critical
+ * path, then warm it in the background so the first reply still lands fast.
+ */
+const loadLesson = () => import("./Lesson");
+const Lesson = lazy(loadLesson);
 
 function AccountChip({ onOpenAccount }: { onOpenAccount: () => void }) {
   const a = useAuth();
@@ -168,6 +175,12 @@ function Turn({ m }: { m: ChatMessage }) {
       <div className="mb-2 flex items-center gap-2">
         <CatAvatar size={24} mood={catMood} />
         <span className="smallcaps text-ink3">Miko</span>
+        {m.streaming && !m.content && s.settings.appearance?.catEnabled !== false && (
+          <span className="flex items-center gap-1.5" aria-label="Miko is thinking…">
+            <CatMascot mood="thinking" size={34} />
+            <span className="text-[11px] italic text-ink3">Thinking…</span>
+          </span>
+        )}
         {m.stopped && <Tag tone="ochre">stopped</Tag>}
       </div>
 
@@ -186,7 +199,9 @@ function Turn({ m }: { m: ChatMessage }) {
         </div>
       ) : m.content ? (
         <div className={cn(m.streaming && "caret")}>
-          <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} />
+          <Suspense fallback={null}>
+            <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} />
+          </Suspense>
         </div>
       ) : (
         !m.streaming && <p className="text-[14px] italic text-ink3">— empty response —</p>
@@ -240,6 +255,12 @@ export default function Desk({
 
   const stickingBottom = useRef(true);
   const autoScrollAt = useRef(0);
+
+  // Warm the lesson renderer once the first page is on screen.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadLesson(), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useLayoutEffect(() => {
     const el = scroller.current;

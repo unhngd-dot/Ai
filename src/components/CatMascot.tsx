@@ -155,6 +155,7 @@ function MikoArtwork({
   className?: string;
 }) {
   const logo = useMikoLogo();
+  const reducedMotion = useReducedMotion();
   const isLooking = mood === "thinking" || mood === "writing" || mood === "waiting";
   const isClosed = mood === "happy" || mood === "sleepy" || mood === "celebrate";
   const isHappy = mood === "happy" || mood === "celebrate";
@@ -180,6 +181,7 @@ function MikoArtwork({
         variant === "avatar" ? "cat-avatar shrink-0" : "cat-mascot",
         `cat-${mood}`,
         "overflow-visible",
+        reducedMotion && "reduced-motion",
         className,
       )}
       strokeLinecap="round"

@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { buildSystemPrompt, openingInstruction, TEACHING_CONTRACT } from "./prompt";
+import { MEMORY_META, type MemoryItem, type Session } from "./types";
+
+function session(overrides: Partial<Session> = {}): Session {
+  return {
+    id: "s1",
+    title: "Untitled",
+    topic: "",
+    level: "",
+    goal: "",
+    timeBudget: "",
+    mode: "understanding",
+    messages: [],
+    memory: [],
+    problems: [],
+    sources: [],
+    createdAt: 0,
+    updatedAt: 0,
+    started: false,
+    ...overrides,
+  };
+}
+
+function memory(kind: MemoryItem["kind"], text: string, settled = false): MemoryItem {
+  return { id: `${kind}-${text}`, kind, text, source: "student", createdAt: 0, reviews: 0, settled };
+}
+
+describe("buildSystemPrompt", () => {
+  it("uses the teaching contract for deep-concept sessions", () => {
+    const prompt = buildSystemPrompt(session({ topic: "Fourier transforms" }), false);
+    expect(prompt).toContain(TEACHING_CONTRACT);
+    expect(prompt).toContain("Fourier transforms");
+    expect(prompt).toContain("CHECKPOINTS");
+  });
+
+  it("switches to the direct-answer contract for chat sessions", () => {
+    const prompt = buildSystemPrompt(session({ mode: "chat", topic: "Entropy" }), false);
+    expect(prompt).toContain("warm and helpful orange-cat assistant");
+    expect(prompt).toContain("ANSWER STYLE — ASK / CHAT");
+    expect(prompt).not.toContain("CHECKPOINTS — this is the most important rule");
+  });
+
+  it("only adds the strictness paragraph when strict checkpoints are on", () => {
+    const relaxed = buildSystemPrompt(session({ mode: "understanding" }), false);
+    const strict = buildSystemPrompt(session({ mode: "understanding" }), true);
+    expect(relaxed).not.toContain("STRICTNESS:");
+    expect(strict).toContain("STRICTNESS:");
+  });
+
+  it("groups memory by kind and marks what needs re-teaching", () => {
+    const prompt = buildSystemPrompt(
+      session({
+        memory: [memory("known", "chain rule"), memory("gap", "limits", true), memory("misconception", "integral = area under any curve")],
+      }),
+      false,
+    );
+    expect(prompt).toContain("SOLID:");
+    expect(prompt).toContain("- chain rule");
+    expect(prompt).toContain("GAP:");
+    expect(prompt).toContain("- limits (confirmed)");
+    expect(prompt).toContain(`${MEMORY_META.misconception.label.toUpperCase()}:`);
+    expect(prompt).toContain("Actively confront anything in 'Misconceptions'");
+  });
+
+  it("tells a chat session not to quiz the student over remembered context", () => {
+    const prompt = buildSystemPrompt(session({ mode: "chat", memory: [memory("gap", "vectors")] }), false);
+    expect(prompt).toContain("Do not interrupt a direct answer with questions");
+  });
+
+  it("includes uploaded course material and keeps it labelled", () => {
+    const prompt = buildSystemPrompt(
+      session({
+        sources: [
+          {
+            id: "d1",
+            title: "Lecture 4 — sampling",
+            text: "Nyquist: fs > 2 fmax.",
+            chars: 21,
+            addedAt: 0,
+          },
+        ],
+      }),
+      false,
+    );
+    expect(prompt).toContain("PRIMARY SOURCE MATERIAL");
+    expect(prompt).toContain("### Lecture 4 — sampling");
+    expect(prompt).toContain("Nyquist: fs > 2 fmax.");
+  });
+
+  it("truncates oversized sources instead of blowing up the context window", () => {
+    const huge = "x".repeat(120_000);
+    const prompt = buildSystemPrompt(
+      session({ sources: [{ id: "d1", title: "Huge", text: huge, chars: huge.length, addedAt: 0 }] }),
+      false,
+    );
+    expect(prompt).toContain("[truncated]");
+    expect(prompt.length).toBeLessThan(120_000);
+  });
+
+  it("states explicitly when the session has no topic yet", () => {
+    const prompt = buildSystemPrompt(session(), false);
+    expect(prompt).toContain("not set yet — find out what I want to study");
+  });
+});
+
+describe("openingInstruction", () => {
+  it("asks for a direct answer in chat mode", () => {
+    const text = openingInstruction(session({ mode: "chat", topic: "Entropy" }));
+    expect(text).toContain("Entropy");
+    expect(text).toContain("Answer each question directly");
+  });
+
+  it("carries setup details into the first tutor turn", () => {
+    const text = openingInstruction(
+      session({ topic: "Impedance", level: "calculus 2", goal: "lab exam", timeBudget: "3 days" }),
+    );
+    expect(text).toContain("from first principles");
+    expect(text).toContain("calculus 2");
+    expect(text).toContain("lab exam");
+    expect(text).toContain("3 days");
+  });
+
+  it("falls back to a generic topic when none is set", () => {
+    expect(openingInstruction(session())).toContain("this topic");
+  });
+});

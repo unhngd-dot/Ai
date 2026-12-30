@@ -7,8 +7,30 @@ Miko is a React + TypeScript study tutor with an Android Capacitor shell.
 ```bash
 npm ci
 npm run typecheck
+npm test          # unit tests for the prompt builder, maths engine, extractors
 npm run build
 ```
+
+### Build paths
+
+`vite.config.ts` reads `VITE_BASE` (default `/`). The default targets the Express
+server serving `dist/` from the origin root, and any normal static host.
+
+- **GitHub Pages** serves the repo under `/<repo>/`, so `.github/workflows/deploy.yml`
+  builds with `VITE_BASE=/Ai/` (derived from the repository name).
+- **Android** builds pass `--base=./` so assets resolve inside the Capacitor shell.
+
+Never hardcode a deploy prefix in `vite.config.ts`; set `VITE_BASE` per target.
+
+### Tests
+
+- `npm test` — Vitest suites in `src/lib/*.test.ts` (pure logic: prompt
+  assembly, the expression parser used by figure blocks, checkpoint/problem
+  extraction).
+- `npm run test:server` — Node's test runner against a temporary SQLite
+  database, plus the rate-limiter unit tests.
+
+Both run in CI alongside `typecheck` and `build`.
 
 ## Versioning and Android releases
 
@@ -67,6 +89,13 @@ for `DATABASE_PATH`; do not put the SQLite file or `.env` in source control.
 Set `APP_URL` and `CORS_ORIGIN` to the public frontend origin. If the frontend
 and backend are hosted separately, enter the backend's base URL in the app's
 Advanced settings.
+
+Credential endpoints are throttled in memory: `AUTH_RATE_LIMIT` attempts per IP
+per `AUTH_RATE_WINDOW_MS` (default 12 per 15 minutes) on register, login and
+Google token exchange, plus a broad `API_RATE_LIMIT` ceiling for the rest of
+`/api`. Behind a reverse proxy set `TRUST_PROXY` (for example `1`) so limits
+bucket on the real client address rather than the proxy's. These counters live in
+process memory: if you run several instances, put the throttle at the edge too.
 
 Optional Google sign-in uses `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
 `GOOGLE_REDIRECT_URI`. Provider keys can be supplied through the environment
