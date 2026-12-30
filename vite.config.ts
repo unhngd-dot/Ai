@@ -29,21 +29,11 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: {
-      output: {
-        // Keep the heavy, rarely-needed renderers out of the entry chunk so a
-        // phone parses ~half as much JavaScript before the first paint.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
-          if (/mermaid|cytoscape|dagre|roughjs|khroma/i.test(id)) return "mermaid";
-          if (/pdfjs/i.test(id)) return "pdf";
-          if (/katex/i.test(id)) return "katex";
-          if (/react-markdown|remark-|rehype-|unified|micromark|mdast|hast-|property-information|space-separated-tokens|comma-separated-tokens|trim-lines|devlop|vfile|unist-|character-entities|decode-named-character/i.test(id))
-            return "markdown";
-          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
-          return "vendor";
-        },
-      },
-    },
+    // NOTE: Android loads the bundle from a Capacitor WebView over its local
+    // scheme, and the 1.0.5 chunk split (manualChunks + modulepreload graph)
+    // produced a black screen there. Keep ONE entry chunk, exactly like the
+    // 1.0.4 build that worked on device. Dynamic imports (mermaid, pdf) still
+    // split off on their own, which the app already handled before.
+    chunkSizeWarningLimit: 1200,
   },
 });

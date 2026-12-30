@@ -36,5 +36,23 @@
   }
 </script>
 
+    <script>
+      // Last-resort guard: if the bundle never mounts, say so instead of leaving
+      // a silent blank screen (the 1.0.5 Android build failed exactly that way).
+      (function () {
+        function report() {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount > 0) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#fdfaf3;color:#1b1915;font:14px/1.5 system-ui,-apple-system,sans-serif;text-align:center">' +
+            '<div><p style="margin:0 0 6px;font-weight:600">Miko could not start</p>' +
+            '<p style="margin:0 0 14px;color:#6b6356">The app files did not load. Reload to try again.</p>' +
+            '<button onclick="location.reload()" style="font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #c9c0ad;background:#fff;color:inherit;cursor:pointer">Reload</button></div></div>';
+        }
+        window.addEventListener("load", function () {
+          setTimeout(report, 8000);
+        });
+      })();
+    </script>
   </body>
 </html>

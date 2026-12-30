@@ -34,9 +34,9 @@ Both run in CI alongside `typecheck` and `build`.
 
 ## Versioning and Android releases
 
-- `package.json.version` is the semantic version: currently `1.0.4`.
-- `package.json.android.versionCode` is the Android build number: currently `1798646146`.
-- The app displays `miko-v1.0.4` (with the native build number when available).
+- `package.json.version` is the semantic version: currently `1.0.6`.
+- `package.json.android.versionCode` is the Android build number: currently `1798653257`.
+- The app displays `miko-v1.0.6` (with the native build number when available).
 - Git release tags use the `v<version>` format (for example, `v1.0.4`).
 
 For each release, increment **both** `version` and `android.versionCode`. Never
