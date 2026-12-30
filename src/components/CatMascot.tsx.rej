@@ -1,0 +1,158 @@
+diff a/src/components/CatMascot.tsx b/src/components/CatMascot.tsx	(rejected hunks)
+@@ -38,6 +38,22 @@ function useCatScale(base: number) {
+   return Math.round(base * factor);
+ }
+ 
++export function useReducedMotion() {
++  const [reduced, setReduced] = useState(
++    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
++  );
++
++  useEffect(() => {
++    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
++    const update = () => setReduced(query.matches);
++    update();
++    query.addEventListener("change", update);
++    return () => query.removeEventListener("change", update);
++  }, []);
++
++  return reduced;
++}
++
+ /* ============================================================
+    The Cat — animated SVG mascot built from the attached drawing
+    ============================================================ */
+@@ -53,25 +69,37 @@ export function CatMascot({
+   showLabel?: boolean;
+ }) {
+   const { fur, cream, ink } = useCatColors();
++  const reducedMotion = useReducedMotion();
+   const [blink, setBlink] = useState(false);
+   const [earTwitch, setEarTwitch] = useState(false);
+ 
+-  // Natural intermittent blinking + occasional ear twitch
++  // Natural intermittent blinking + occasional ear twitch, unless reduced motion is requested.
+   useEffect(() => {
++    if (reducedMotion) {
++      setBlink(false);
++      setEarTwitch(false);
++      return;
++    }
+     let blinkTimer: number;
+     let earTimer: number;
++    let blinkOff: number;
++    let earOff: number;
+     const scheduleBlink = () => {
+       blinkTimer = window.setTimeout(() => {
+         setBlink(true);
+-        window.setTimeout(() => setBlink(false), 145);
+-        scheduleBlink();
++        blinkOff = window.setTimeout(() => {
++          setBlink(false);
++          scheduleBlink();
++        }, 145);
+       }, 2400 + Math.random() * 3800);
+     };
+     const scheduleTwitch = () => {
+       earTimer = window.setTimeout(() => {
+         setEarTwitch(true);
+-        window.setTimeout(() => setEarTwitch(false), 340);
+-        scheduleTwitch();
++        earOff = window.setTimeout(() => {
++          setEarTwitch(false);
++          scheduleTwitch();
++        }, 340);
+       }, 4200 + Math.random() * 5600);
+     };
+     scheduleBlink();
+@@ -79,8 +107,10 @@ export function CatMascot({
+     return () => {
+       clearTimeout(blinkTimer);
+       clearTimeout(earTimer);
++      clearTimeout(blinkOff);
++      clearTimeout(earOff);
+     };
+-  }, []);
++  }, [reducedMotion]);
+ 
+   const isThinking = mood === "thinking" || mood === "writing";
+   const isWaiting = mood === "waiting";
+@@ -99,7 +129,7 @@ export function CatMascot({
+         fill="none"
+         role="img"
+         aria-label={`${CAT_NAME} the cat — ${MOOD_LABELS[mood]}`}
+-        className={cn("cat-mascot overflow-visible", `cat-${mood.trim()}`)}
++        className={cn("cat-mascot overflow-visible", `cat-${mood.trim()}`, reducedMotion && "reduced-motion")}
+         strokeLinecap="round"
+         strokeLinejoin="round"
+       >
+@@ -281,17 +311,22 @@ export function CatMascot({
+ export function LiveCat({ size = 116, className }: { size?: number; className?: string }) {
+   const s = useStore();
+   const scaledSize = useCatScale(size);
++  const reducedMotion = useReducedMotion();
+   const [flashHappy, setFlashHappy] = useState(false);
+ 
+-  // Brief celebration when a reply completes or the user gets a correct check
++  // Brief celebration when a reply completes or the user gets a correct check.
+   const lastMsg = s.session?.messages[s.session?.messages.length - 1];
+   useEffect(() => {
++    if (reducedMotion) {
++      setFlashHappy(false);
++      return;
++    }
+     if (!s.busy && lastMsg?.role === "assistant" && lastMsg.content && !lastMsg.error) {
+       setFlashHappy(true);
+       const t = setTimeout(() => setFlashHappy(false), 1700);
+       return () => clearTimeout(t);
+     }
+-  }, [s.busy, lastMsg?.id, lastMsg?.role, lastMsg?.content, lastMsg?.error]);
++  }, [reducedMotion, s.busy, lastMsg?.id, lastMsg?.role, lastMsg?.content, lastMsg?.error]);
+ 
+   let mood: CatMood = "idle";
+   if (s.busy) mood = lastMsg?.content ? "writing" : "thinking";
+@@ -309,20 +344,31 @@ export function LiveCat({ size = 116, className }: { size?: number; className?:
+ export function CatAvatar({ size = 26, mood = "idle" }: { size?: number; mood?: CatMood }) {
+   const s = useStore();
+   const { fur, cream, ink } = useCatColors();
++  const reducedMotion = useReducedMotion();
+   const [blink, setBlink] = useState(false);
+ 
+   useEffect(() => {
++    if (reducedMotion) {
++      setBlink(false);
++      return;
++    }
+     let t: number;
++    let off: number;
+     const loop = () => {
+       t = window.setTimeout(() => {
+         setBlink(true);
+-        setTimeout(() => setBlink(false), 140);
+-        loop();
++        off = window.setTimeout(() => {
++          setBlink(false);
++          loop();
++        }, 140);
+       }, 2600 + Math.random() * 3200);
+     };
+     loop();
+-    return () => clearTimeout(t);
+-  }, []);
++    return () => {
++      clearTimeout(t);
++      clearTimeout(off);
++    };
++  }, [reducedMotion]);
+ 
+   if (s.settings.appearance?.catEnabled === false) return null;
+ 
+@@ -333,7 +379,7 @@ export function CatAvatar({ size = 26, mood = "idle" }: { size?: number; mood?:
+       viewBox="130 70 240 265"
+       role="img"
+       aria-label={`${CAT_NAME} the cat`}
+-      className="cat-avatar shrink-0 overflow-visible"
++      className={cn("cat-avatar shrink-0 overflow-visible", reducedMotion && "reduced-motion")}
+     >
+       <path d="M144 248 C134 199 134 134 154 92 C174 132 198 168 220 183 C196 194 170 216 156 244 Z" fill={fur} stroke={ink} strokeWidth="4" />
+       <path d="M262 182 C286 152 310 132 336 113 C350 154 352 208 346 248 C326 216 296 192 262 182 Z" fill={fur} stroke={ink} strokeWidth="4" />

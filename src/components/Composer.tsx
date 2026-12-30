@@ -93,7 +93,7 @@ export default function Composer() {
     setText("");
     setAtts([]);
     setDrawer(null);
-    s.send(t, atts, s.awaitingId ?? undefined);
+    s.send(t, atts, s.session.mode === "understanding" ? s.awaitingId ?? undefined : undefined);
   };
 
   const quick = (item: (typeof LANDED)[number]) => {
@@ -122,7 +122,7 @@ export default function Composer() {
 
   const toggleDrawer = (d: Exclude<Drawer, null>) => setDrawer((cur) => (cur === d ? null : d));
 
-  const showQuickBar = Boolean(s.awaiting && !s.busy && text.trim().length === 0 && !drawer);
+  const showQuickBar = Boolean(s.session.mode === "understanding" && s.awaiting && !s.busy && text.trim().length === 0 && !drawer);
 
   return (
     <div className="shrink-0 bg-transparent px-3 pb-4 pt-2 sm:px-8">
@@ -223,7 +223,7 @@ export default function Composer() {
                   type="button"
                   onClick={() => {
                     setDrawer(null);
-                    s.send(v.text, [], s.awaitingId ?? undefined);
+                    s.send(v.text, [], s.session.mode === "understanding" ? s.awaitingId ?? undefined : undefined);
                   }}
                   className="focus-ring rounded-full border border-line bg-paper2 px-2.5 py-1 text-[11.5px] text-ink2 hover:border-accent2 hover:text-accent2"
                 >

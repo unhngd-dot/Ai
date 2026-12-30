@@ -180,8 +180,7 @@ export function blankSession(title = "Untitled study") {
     level: "",
     goal: "",
     timeBudget: "",
-    mode: "understanding",
-    examStyle: "balanced",
+    mode: "chat",
     messages: [],
     memory: [],
     problems: [],
@@ -212,16 +211,17 @@ export function normalizeSession(input = {}) {
     level: stringField(input.level, "", 4000),
     goal: stringField(input.goal, "", 4000),
     timeBudget: stringField(input.timeBudget, "", 1000),
-    mode: input.mode === "exam" ? "exam" : "understanding",
-    examStyle: ["simple", "balanced", "detailed"].includes(input.examStyle) ? input.examStyle : "balanced",
+    // Legacy exam sessions become direct Ask / Chat sessions.
+    mode: input.mode === "understanding" ? "understanding" : "chat",
     messages: arrayField(input.messages),
     memory: arrayField(input.memory),
     problems: arrayField(input.problems),
     sources: arrayField(input.sources),
     createdAt: Number.isFinite(input.createdAt) ? input.createdAt : base.createdAt,
-    updatedAt: now(),
+    updatedAt: Number.isFinite(input.updatedAt) ? input.updatedAt : now(),
     started: Boolean(input.started),
   };
+  delete session.examStyle;
   if (typeof session.focus === "string") session.focus = session.focus.slice(0, 2000);
   else delete session.focus;
   return session;
@@ -234,19 +234,19 @@ function sessionRow(id) {
 export function getSession(userId, id) {
   const row = db.prepare("SELECT * FROM sessions WHERE id = ? AND user_id = ?").get(id, userId);
   if (!row) return null;
-  return JSON.parse(row.data_json);
+  return normalizeSession(JSON.parse(row.data_json));
 }
 
 export function listSessions(userId) {
   return db.prepare("SELECT data_json FROM sessions WHERE user_id = ? ORDER BY updated_at DESC").all(userId)
-    .map((row) => JSON.parse(row.data_json));
+    .map((row) => normalizeSession(JSON.parse(row.data_json)));
 }
 
 export function saveSession(userId, session) {
   const existing = sessionRow(session.id);
   if (existing && existing.user_id !== userId) throw httpError(404, "Study not found.");
   const timestamp = now();
-  const saved = { ...session, id: session.id, updatedAt: timestamp };
+  const saved = normalizeSession({ ...session, id: session.id, updatedAt: timestamp });
   db.prepare(`INSERT INTO sessions (id, user_id, data_json, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at`)
