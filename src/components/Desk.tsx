@@ -190,7 +190,7 @@ function Turn({ m }: { m: ChatMessage }) {
         </div>
       ) : m.content ? (
         <div className={cn(m.streaming && "caret")}>
-          <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} />
+          <Lesson text={m.content} showFigures={s.settings.showFigures} streaming={Boolean(m.streaming)} hasSources={s.session.sources.length > 0} />
         </div>
       ) : (
         !m.streaming && <p className="text-[14px] italic text-ink3">— empty response —</p>

@@ -10,7 +10,7 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   const character = new THREE.Group();
   root.add(character);
   character.name = "character";
-  const blue = new THREE.MeshStandardMaterial({ color: "#008fdf", roughness: 0.42, metalness: 0.03 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#009fe0", roughness: 0.42, metalness: 0.03 });
   const white = new THREE.MeshStandardMaterial({ color: "#fffdf5", roughness: 0.45 });
   const red = new THREE.MeshStandardMaterial({ color: "#ed3048", roughness: 0.3 });
   const gold = new THREE.MeshStandardMaterial({ color: "#ffcd35", metalness: 0.38, roughness: 0.27 });
@@ -69,7 +69,19 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   head.position.y = 2.77;
   head.name = "head";
   character.add(head);
-  ball(head, blue, [0, 0.15, 0], [1.12, 1.06, 0.91]);
+  ball(head, blue, [0, 0.15, 0], [1.16, 1.09, 0.94]);
+  // Half-dome ears: half-embedded at the sides of the head, with a darker
+  // inner crescent. They are the silhouette cue most people notice first.
+  const ears = new THREE.Group();
+  ears.name = "ears";
+  head.add(ears);
+  const earInner = new THREE.MeshStandardMaterial({ color: "#0077b6", roughness: 0.55 });
+  [-1, 1].forEach(side => {
+    const ear = ball(ears, blue, [side * 1.10, 0.30, 0], [0.30, 0.34, 0.20]);
+    ear.name = side < 0 ? "left-ear" : "right-ear";
+    const inner = ball(ears, earInner, [side * 1.21, 0.30, 0.07], [0.20, 0.24, 0.13]);
+    inner.name = side < 0 ? "left-ear-inner" : "right-ear-inner";
+  });
   ball(head, white, [0, -0.03, 0.49], [0.97, 0.88, 0.54]);
   const faceZ = (x: number, y: number) => 0.49 + 0.54 * Math.sqrt(Math.max(0, 1 - (x / 0.97) ** 2 - ((y + 0.03) / 0.88) ** 2)) + 0.018;
   function faceLine(points: [number, number][], radius = 0.014) {
@@ -84,9 +96,9 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   const glint = new THREE.MeshBasicMaterial({ color: "#e5f7ff" });
   const pupils: THREE.Mesh[] = [];
   [-1, 1].forEach(side => {
-    ball(eyes, ink, [side * 0.232, 0, 0.897], [0.249, 0.334, 0.143]);
-    ball(eyes, eyeWhite, [side * 0.232, 0, 0.912], [0.234, 0.319, 0.14]);
-    const pupil = ball(eyes, pupilInk, [side * 0.17, -0.03, 1.062], [0.067, 0.116, 0.035]);
+    ball(eyes, ink, [side * 0.238, 0, 0.897], [0.26, 0.34, 0.145]);
+    ball(eyes, eyeWhite, [side * 0.238, 0, 0.912], [0.245, 0.325, 0.142]);
+    const pupil = ball(eyes, pupilInk, [side * 0.185, -0.025, 1.062], [0.088, 0.15, 0.04]);
     pupil.name = side < 0 ? "left-pupil" : "right-pupil";
     ball(pupil, white, [-0.24, 0.32, 0.88], [0.29, 0.21, 0.16]).name = "eye-catchlight";
     ball(pupil, glint, [0.30, -0.34, 0.91], [0.13, 0.11, 0.10]).name = "eye-bounce-light";
@@ -96,16 +108,22 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   head.add(closedEyes);
   closedEyes.name = "closed-eyes";
   [-1, 1].forEach(side => {
-    const x = side * 0.23;
-    line(closedEyes, [new THREE.Vector3(x - 0.13, 0.44, 1.045), new THREE.Vector3(x, 0.54, 1.067), new THREE.Vector3(x + 0.13, 0.44, 1.045)], 0.023);
+    const cx = side * 0.238, cy = 0.47, rx = 0.20, ry = 0.11;
+    const points: THREE.Vector3[] = [];
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (0.08 + 0.84 * (i / 12));
+      const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      points.push(new THREE.Vector3(x, y, faceZ(x, y) + 0.012));
+    }
+    line(closedEyes, points, 0.026).name = side < 0 ? "left-closed-eye" : "right-closed-eye";
   });
-  ball(head, red, [0, 0.245, 1.085], [0.164, 0.152, 0.14]);
-  ball(head, white, [-0.045, 0.293, 1.205], [0.036, 0.028, 0.014]);
+  ball(head, red, [0, 0.232, 1.085], [0.185, 0.17, 0.15]);
+  ball(head, white, [-0.055, 0.288, 1.222], [0.044, 0.033, 0.016]);
   faceLine([[0, 0.1], [0, -0.1], [0, -0.36]], 0.014);
   const smile: [number, number][] = [];
   for (let i = 0; i <= 32; i++) {
     const x = -0.64 + i / 32 * 1.28;
-    smile.push([x, -0.37 + 0.6 * x * x]);
+    smile.push([x, -0.37 + 0.6 * x * x + 0.055 * Math.pow(Math.abs(x) / 0.64, 6)]);
   }
   const smileLine = faceLine(smile, 0.018);
   const openMouth = new THREE.Group();
@@ -178,7 +196,7 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   [-1, 1].forEach(side => {
     for (let row = 0; row < 3; row++) {
       const y = 0.06 - row * 0.18;
-      faceLine([[side * 0.40, y], [side * 0.61, y + (1 - row) * 0.055], [side * 0.81, y + (1 - row) * 0.10]], 0.012);
+      faceLine([[side * 0.40, y], [side * 0.65, y + (1 - row) * 0.055], [side * 0.89, y + (1 - row) * 0.10]], 0.013);
     }
   });
 
@@ -259,8 +277,8 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
     closedEyes.scale.y = mood === "sleepy" ? -0.45 : 1;
     closedEyes.position.y = mood === "sleepy" ? 0.69 : 0;
     pupils.forEach((pupil, i) => {
-      pupil.position.x = (i === 0 ? -0.17 : 0.17) + (mood === "thinking" ? 0.028 * Math.sin(Math.min(time / 1.8, 1) * Math.PI / 2) : Math.sin(time * 0.30) * 0.012);
-      pupil.position.y = mood === "thinking" ? 0.035 : -0.03;
+      pupil.position.x = (i === 0 ? -0.185 : 0.185) + (mood === "thinking" ? 0.028 * Math.sin(Math.min(time / 1.8, 1) * Math.PI / 2) : Math.sin(time * 0.30) * 0.012);
+      pupil.position.y = mood === "thinking" ? 0.035 : -0.025;
     });
     openMouth.visible = smiling;
     smileLine.visible = !smiling;

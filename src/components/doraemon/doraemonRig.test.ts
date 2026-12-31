@@ -42,7 +42,7 @@ describe("Doraemon animation rig", () => {
 
   it("gives eyes two catchlights and the mouth curved interior details", () => {
     withRig(rig => {
-      for (const name of ["left-pupil", "right-pupil", "mouth-cavity", "palate-shadow", "tongue", "tongue-crease", "mouth-outline"]) {
+      for (const name of ["left-pupil", "right-pupil", "left-ear", "right-ear", "left-ear-inner", "right-ear-inner", "left-closed-eye", "right-closed-eye", "mouth-cavity", "palate-shadow", "tongue", "tongue-crease", "mouth-outline"]) {
         expect(rig.root.getObjectByName(name), name).toBeTruthy();
       }
       const pupil = rig.root.getObjectByName("left-pupil")!;

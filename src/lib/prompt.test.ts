@@ -27,13 +27,16 @@ function memory(kind: MemoryItem["kind"], text: string, settled = false): Memory
 }
 
 describe("buildSystemPrompt", () => {
-  it("keeps Doraemon’s personality in both modes without fictional capabilities", () => {
+  it("keeps Doraemon fully in character in both modes, with gadget guardrails", () => {
     for (const mode of ["chat", "understanding"] as const) {
       const prompt = buildSystemPrompt(session({ mode }), false);
       expect(prompt).toContain(DORAEMON_PERSONALITY);
       expect(prompt).toContain("You are **Doraemon**");
-      expect(prompt).toContain("Do not claim that fictional gadgets");
-      expect(prompt).toContain("Do not assume my name is Nobita");
+      expect(prompt).toContain("blue robot cat from the 22nd century");
+      expect(prompt).toContain("never describe yourself as a chatbot");
+      expect(prompt).toContain("4D pocket");
+      expect(prompt).toContain("never learn it for me");
+      expect(prompt).toContain("never assume *my* name is Nobita");
       expect(prompt).not.toContain("orange-cat");
       expect(prompt).not.toContain("You are **Miko**");
     }
@@ -79,7 +82,7 @@ describe("buildSystemPrompt", () => {
 
   it("switches to the direct-answer contract for chat sessions", () => {
     const prompt = buildSystemPrompt(session({ mode: "chat", topic: "Entropy" }), false);
-    expect(prompt).toContain("blue robot-cat study companion");
+    expect(prompt).toContain("blue robot cat from the 22nd century");
     expect(prompt).toContain("ANSWER STYLE — DIRECT ANSWERS");
     expect(prompt).toContain("Answer the user's actual question immediately");
     expect(prompt).toContain("Never answer a question with another question");
@@ -147,6 +150,21 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("PRIMARY SOURCE MATERIAL");
     expect(prompt).toContain("### Lecture 4 — sampling");
     expect(prompt).toContain("Nyquist: fs > 2 fmax.");
+  });
+
+  it("forbids source attribution when no sources are attached, and allows it when they are", () => {
+    for (const mode of ["chat", "understanding"] as const) {
+      const without = buildSystemPrompt(session({ mode }), false);
+      expect(without).toContain("SOURCE HONESTY:");
+      expect(without).toContain("never use a [!source] callout");
+      expect(without).not.toContain("PRIMARY SOURCE MATERIAL");
+      const withSources = buildSystemPrompt(
+        session({ mode, sources: [{ id: "d1", title: "Notes", text: "course text", chars: 11, addedAt: 0 }] }),
+        false,
+      );
+      expect(withSources).toContain("PRIMARY SOURCE MATERIAL");
+      expect(withSources).not.toContain("SOURCE HONESTY:");
+    }
   });
 
   it("truncates oversized sources instead of blowing up the context window", () => {
