@@ -70,18 +70,8 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   head.name = "head";
   character.add(head);
   ball(head, blue, [0, 0.15, 0], [1.16, 1.09, 0.94]);
-  // Half-dome ears: half-embedded at the sides of the head, with a darker
-  // inner crescent. They are the silhouette cue most people notice first.
-  const ears = new THREE.Group();
-  ears.name = "ears";
-  head.add(ears);
-  const earInner = new THREE.MeshStandardMaterial({ color: "#0077b6", roughness: 0.55 });
-  [-1, 1].forEach(side => {
-    const ear = ball(ears, blue, [side * 1.10, 0.30, 0], [0.30, 0.34, 0.20]);
-    ear.name = side < 0 ? "left-ear" : "right-ear";
-    const inner = ball(ears, earInner, [side * 1.21, 0.30, 0.07], [0.20, 0.24, 0.13]);
-    inner.name = side < 0 ? "left-ear-inner" : "right-ear-inner";
-  });
+  // No ears. Doraemon canonically has none (a mouse bit them off; it is
+  // also why he is blue). The smooth round dome IS the silhouette.
   ball(head, white, [0, -0.03, 0.49], [0.97, 0.88, 0.54]);
   const faceZ = (x: number, y: number) => 0.49 + 0.54 * Math.sqrt(Math.max(0, 1 - (x / 0.97) ** 2 - ((y + 0.03) / 0.88) ** 2)) + 0.018;
   function faceLine(points: [number, number][], radius = 0.014) {
