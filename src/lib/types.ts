@@ -1,157 +1,246 @@
-export type StudyMode = "chat" | "understanding";
+export type Role = "user" | "assistant" | "system";
+export type EngineKind = "openai" | "anthropic" | "gemini";
 
-export type DoraemonMood =
-  | "sitting"
-  | "waving"
-  | "thinking"
-  | "writing"
-  | "celebrate"
-  | "sleepy";
+export interface ProviderDef {
+  id: string;
+  name: string;
+  blurb: string;
+  engine: EngineKind;
+  baseUrl: string;
+  needsKey: boolean;
+  keyUrl?: string;
+  keyLabel?: string;
+  models: ModelDef[];
+  supportsImages: boolean;
+  supportsModels: boolean;
+  hue: string;
+  glyph: string;
+}
 
-export type MemoryKind =
-  | "known"
-  | "gap"
-  | "misconception"
-  | "preference"
-  | "goal"
-  | "term";
+export interface ModelDef {
+  id: string;
+  label: string;
+  price?: [number, number];
+  ctx?: string;
+  tags?: string[];
+}
 
-export type ThemeId =
-  | "doraemon-sky"
-  | "nobita-warm"
-  | "anywhere-rose"
-  | "starlight-dark";
-
-export interface AttachmentItem {
+export interface Attachment {
   id: string;
   name: string;
   mime: string;
-  dataUrl?: string;
-  textExcerpt?: string;
+  dataUrl: string;
   size: number;
 }
 
 export interface MsgStats {
   ms: number;
+  chars: number;
   tokens: number;
-  mode?: StudyMode;
-  provider?: string;
+  tps: number;
+  ttft?: number;
+  costIn?: number;
+  costOut?: number;
 }
 
 export interface ChatMessage {
   id: string;
-  studyId: string;
-  role: "user" | "assistant" | "system";
+  role: Role;
   content: string;
-  model: string;
-  attachments: AttachmentItem[];
-  stats: MsgStats | null;
-  createdAt: string;
-  streaming?: boolean;
+  createdAt: number;
+  hidden?: boolean;
+  model?: string;
+  attachments?: Attachment[];
+  stats?: MsgStats;
   error?: string;
+  streaming?: boolean;
+  stopped?: boolean;
+  request?: { url: string; body: unknown };
+  /** true if this message is the student's answer to a checkpoint */
+  replyTo?: string;
 }
 
-export interface SourceDocument {
-  id: string;
-  studyId: string;
-  title: string;
-  content: string;
-  charCount: number;
-  createdAt: string;
-}
+/* ---------------- memory ---------------- */
+export type MemoryKind = "known" | "gap" | "misconception" | "preference" | "goal" | "term";
 
 export interface MemoryItem {
   id: string;
-  studyId: string | null;
   kind: MemoryKind;
   text: string;
-  source: "student" | "tutor" | "auto";
-  settled: boolean;
+  /** where it came from; "auto" = detected from chat, awaiting the student's review */
+  source: "student" | "tutor" | "setup" | "check" | "auto";
+  createdAt: number;
+  /** how many times we've re-tested this */
   reviews: number;
-  nextReviewAt: string;
-  createdAt: string;
+  /** last time we re-tested it */
+  lastReview?: number;
+  /** settled = student explained it back correctly */
+  settled?: boolean;
+  /** next spaced-repetition review timestamp */
+  nextReview?: number;
+  intervalDays?: number;
 }
 
-export interface StudySummary {
-  id: string;
-  title: string;
-  topic: string;
-  mode: StudyMode;
-  level: string;
-  goal: string;
-  pinned: boolean;
-  messageCount: number;
-  sourceCount: number;
-  createdAt: string;
-  updatedAt: string;
+export interface DueMemoryItem extends MemoryItem {
+  sessionId: string;
+  sessionTopic: string;
 }
 
-export interface StudyDetail extends StudySummary {
-  messages: ChatMessage[];
-  sources: SourceDocument[];
-  memory: MemoryItem[];
+export interface ServerInfo {
+  ok: boolean;
+  mode: string;
+  database: string;
+  googleOAuth: boolean;
+  googleClientId: string | null;
+  serverProviders: string[];
 }
 
-export interface FetchedModelOption {
-  id: string;
-  label: string;
-}
-
-export interface WorkspaceSettings {
-  displayName: string;
-  theme: ThemeId;
-  providerId: string;
-  modelId: string;
-  companionEnabled: boolean;
-  customBaseUrl: string;
-  configuredProviders: Record<string, { hasKey: boolean; masked?: string; fromEnv?: boolean }>;
-  fetchedModels: Record<string, FetchedModelOption[]>;
-}
-
-export const MEMORY_KIND_META: Record<
-  MemoryKind,
-  { label: string; badgeBg: string; badgeText: string; dot: string; description: string }
-> = {
+export const MEMORY_META: Record<MemoryKind, { label: string; blurb: string; color: string }> = {
   known: {
     label: "Solid",
-    badgeBg: "rgba(16, 185, 129, 0.12)",
-    badgeText: "#059669",
-    dot: "#10b981",
-    description: "Mastered — Doraemon builds on top of this without re-explaining.",
+    blurb: "Explained it back correctly. Skip re-teaching, build on it.",
+    color: "var(--ok)",
   },
   gap: {
-    label: "To Revisit",
-    badgeBg: "rgba(230, 0, 18, 0.10)",
-    badgeText: "#dc2626",
-    dot: "#e60012",
-    description: "Shaky foundation — Doraemon unpacks this from first principles.",
+    label: "Gap",
+    blurb: "Missing or shaky foundation. Re-teach from first principles.",
+    color: "var(--err)",
   },
   misconception: {
-    label: "Watch Out",
-    badgeBg: "rgba(245, 158, 11, 0.14)",
-    badgeText: "#d97706",
-    dot: "#f59e0b",
-    description: "Easy trap — Doraemon contrasts intuition vs formal truth.",
+    label: "Misconception",
+    blurb: "A wrong model that needs active confrontation, not restatement.",
+    color: "var(--accent)",
   },
-  term: {
-    label: "Notation",
-    badgeBg: "rgba(0, 159, 232, 0.12)",
-    badgeText: "#0284c7",
-    dot: "#009fe8",
-    description: "Course symbol or definition to match consistently.",
+  preference: {
+    label: "Preference",
+    blurb: "How you like to be taught — analogies, pace, notation.",
+    color: "var(--accent-2)",
   },
   goal: {
     label: "Goal",
-    badgeBg: "rgba(244, 114, 182, 0.14)",
-    badgeText: "#db2777",
-    dot: "#ec4899",
-    description: "Target exam, project, or milestone shaping lesson depth.",
+    blurb: "What you're aiming at and by when. Sets depth and rigour.",
+    color: "var(--accent-3)",
   },
-  preference: {
-    label: "Style",
-    badgeBg: "rgba(99, 102, 241, 0.12)",
-    badgeText: "#4f46e5",
-    dot: "#6366f1",
-    description: "Preferred analogies, pacing, or visual style.",
+  term: {
+    label: "Notation",
+    blurb: "Symbols and terminology your course uses. Match it exactly.",
+    color: "var(--ink-3)",
   },
 };
+
+/* ---------------- practice ---------------- */
+export interface Problem {
+  id: string;
+  text: string;
+  /** 1–3, increasing difficulty */
+  tier: number;
+  status: "untried" | "attempted" | "solved";
+  attempt: string;
+  hints: string[];
+  createdAt: number;
+}
+
+/* ---------------- source material ---------------- */
+export interface SourceDoc {
+  id: string;
+  title: string;
+  text: string;
+  chars: number;
+  addedAt: number;
+}
+
+/* ---------------- study session ---------------- */
+export type SessionMode = "chat" | "understanding";
+
+export interface Session {
+  id: string;
+  title: string;
+  topic: string;
+  level: string;
+  goal: string;
+  timeBudget: string;
+  /** Direct answers gives plain answers; Deep concepts keeps the guided tutor flow. */
+  mode: SessionMode;
+  messages: ChatMessage[];
+  memory: MemoryItem[];
+  problems: Problem[];
+  sources: SourceDoc[];
+  createdAt: number;
+  updatedAt: number;
+  /** the concept currently being checked */
+  focus?: string;
+  /** setup finished */
+  started: boolean;
+}
+
+export type BuiltinThemeId =
+  | "doraemon"
+  | "atelier"
+  | "sage"
+  | "nordic"
+  | "sakura"
+  | "solar"
+  | "midnight"
+  | "blueprint"
+  | "blackboard"
+  | "espresso"
+  | "obsidian";
+
+export type ThemeId = BuiltinThemeId | (string & {});
+
+export type FontPreset = "editorial" | "modern" | "academic" | "mono";
+export type SurfaceStyle = "plain" | "grain" | "dots" | "grid" | "ruled";
+export type ContentWidth = "narrow" | "standard" | "wide";
+export type RadiusStyle = "sharp" | "balanced" | "soft";
+
+export interface CustomThemePreset {
+  id: string;
+  name: string;
+  dark: boolean;
+  paper: string;
+  rail: string;
+  ink: string;
+  accent: string;
+  accent2: string;
+}
+
+export interface AppearanceSettings {
+  font: FontPreset;
+  fontSize: number;
+  surface: SurfaceStyle;
+  width: ContentWidth;
+  radius: RadiusStyle;
+  catEnabled: boolean;
+  catSize: "small" | "normal" | "large";
+  accentOverride: string;
+  accent2Override: string;
+  paperOverride: string;
+  railOverride: string;
+  inkOverride: string;
+  savedThemes: CustomThemePreset[];
+}
+
+export interface Settings {
+  /** One-time visual-default migration; does not change credentials or studies. */
+  experienceVersion?: number;
+  providerId: string;
+  models: Record<string, string>;
+  temperature: number;
+  topP: number;
+  maxTokens: number;
+  stream: boolean;
+  theme: ThemeId;
+  appearance: AppearanceSettings;
+  customBaseUrl: string;
+  customModel: string;
+  strictCheckpoint: boolean;
+  showFigures: boolean;
+}
+
+export interface Toast {
+  id: string;
+  kind: "ok" | "err" | "info";
+  text: string;
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
