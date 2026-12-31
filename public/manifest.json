@@ -1,11 +1,11 @@
 {
-  "name": "Doraemon \u2014 The Little Study Room",
+  "name": "Doraemon",
   "short_name": "Doraemon",
-  "description": "A pocket full of questions. A blue robot-cat buddy. One little discovery at a time.",
+  "description": "Your 22nd-century first-principles study companion.",
   "start_url": "./",
   "display": "standalone",
-  "theme_color": "#007cad",
-  "background_color": "#f8f6ee",
+  "theme_color": "#fcfdff",
+  "background_color": "#fcfdff",
   "icons": [
     {
       "src": "Doraemon.png",

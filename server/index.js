@@ -721,7 +721,7 @@ app.use((error, req, res, next) => {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const port = Number(process.env.PORT || 3001);
+  const port = Number(process.env.PORT || 3000);
   app.listen(port, "0.0.0.0", () => console.log(`Doraemon backend listening on http://0.0.0.0:${port}`));
 }
 

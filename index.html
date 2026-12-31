@@ -1,55 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="h-full w-full">
   <head>
     <link rel="manifest" href="%BASE_URL%manifest.json" />
     <link rel="icon" type="image/png" sizes="512x512" href="%BASE_URL%Doraemon.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="%BASE_URL%Doraemon.png" />
 
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#007cad" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#fcfdff" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>Doraemon — The Little Study Room</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Doraemon</title>
     <meta
       name="description"
-      content="Meet Doraemon, your blue robot-cat study companion. Bring your own API key, paste your course notes, and learn with a tutor that remembers what you know and where you struggle."
+      content="Meet Doraemon, your 22nd-century study companion. Direct answers, first-principles intuition, interactive plots, and 4D Pocket memory."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <style>
-      /* KaTeX CSS and fonts are bundled by Vite. Keep a serif fallback for
-         browsers that cannot load the bundled font assets. */
       .katex { font-family: "Times New Roman", Georgia, serif; }
       .katex .base { white-space: pre; }
     </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="fixed inset-0 h-dvh w-screen overflow-hidden antialiased select-none sm:select-auto">
+    <div id="root" class="h-full w-full"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('%BASE_URL%sw.js');
-    });
-  }
-</script>
-
+      if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("%BASE_URL%sw.js").catch(function () {});
+        });
+      }
+    </script>
     <script>
-      // Last-resort guard: if the bundle never mounts, say so instead of leaving
-      // a silent blank screen (the 1.0.5 Android build failed exactly that way).
+      // Last-resort guard: if the bundle never mounts, say so instead of leaving a silent blank screen.
       (function () {
         function report() {
           var root = document.getElementById("root");
           if (!root || root.childElementCount > 0) return;
           root.innerHTML =
-            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#fdfaf3;color:#1b1915;font:14px/1.5 system-ui,-apple-system,sans-serif;text-align:center">' +
-            '<div><p style="margin:0 0 6px;font-weight:600">Doraemon could not start</p>' +
-            '<p style="margin:0 0 14px;color:#6b6356">The app files did not load. Reload to try again.</p>' +
-            '<button onclick="location.reload()" style="font:inherit;padding:8px 16px;border-radius:8px;border:1px solid #c9c0ad;background:#fff;color:inherit;cursor:pointer">Reload</button></div></div>';
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#fcfdff;color:#0f2233;font:14px/1.5 system-ui,-apple-system,sans-serif;text-align:center">' +
+            '<div><p style="margin:0 0 6px;font-weight:700">Doraemon could not start</p>' +
+            '<p style="margin:0 0 14px;color:#3e566d">The app files did not load. Reload to try again.</p>' +
+            '<button onclick="location.reload()" style="font:inherit;padding:8px 18px;border-radius:999px;border:1px solid rgba(0,159,232,0.3);background:#009fe8;color:#fff;font-weight:600;cursor:pointer">Reload</button></div></div>';
         }
         window.addEventListener("load", function () {
           setTimeout(report, 8000);
