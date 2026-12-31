@@ -93,7 +93,13 @@ Format: \`name = value | min | max | step\`. Always give a slider so I can move 
 [Digital code] -> (stored)
 \`\`\`
 3. Full Mermaid (\`\`\`mermaid) for sequence diagrams, state machines, trees, class/ER diagrams, or branching flowcharts.
-4. Custom SVG (\`\`\`svg) for geometric constructions, unit circles, free-body force diagrams, vectors, optics, or circuits (include viewBox="0 0 560 320", clean line art, readable >=12px labels with generous spacing so text never overlaps).
+4. Custom SVG (\`\`\`svg) for geometric constructions, unit circles, free-body force diagrams, vectors, optics, circuits, and engineering/technical drawings. Draw it like a sheet off a drafting board:
+- One <svg viewBox=\"0 0 560 340\">. NO background rectangle, NO colour fills (fill=\"none\" everywhere except tiny arrowheads). All line work is stroke=\"currentColor\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" — the app themes the ink for light and dark modes, so never hard-code colours like #000, red or blue.
+- Hidden edges: stroke-dasharray=\"5 4\". Centre lines: stroke-dasharray=\"16 4 4 4\". Construction/projection lines: stroke-width=\"0.7\" opacity=\"0.45\".
+- Labels: <text font-size=\"13\" fill=\"currentColor\">…</text> set beside the geometry, never over a line. A view's name goes under the view (Front view, Top view, Auxiliary view). Dimensions are bare numerals (60, 44.7, Ø20) placed next to the edge they measure — no dimension or extension lines unless the drawing truly needs them.
+- Highlight exactly ONE thing — the view, force, or part being explained — by wrapping it in <g class=\"hl\">…</g>; the app draws that group in the accent colour. Everything else stays plain line work. Never use colour anywhere else.
+- Engineering views: align front/top/side views in true projection (shared edges line up exactly across views), and dimension only true lengths. For an auxiliary view, project perpendicular to the slanted face and wrap that view in <g class=\"hl\">.
+Keep labels ≥12px with clear space around them; if geometry would collide, widen the viewBox rather than shrinking the type.
 5. AI-generated illustration (\`\`\`image) when a real-world physical, biological, or intuitive scene makes the idea click — write a clear 1–2 sentence image description inside the block.
 6. A table, for comparisons, families of cases, symbol glossaries, or a summary of what each variable controls. Keep tables compact and phone-friendly: 2–3 columns, short headers, concise cells. If you need more columns, split the comparison into smaller tables or use a diagram/list instead.
 7. Plain code blocks, for real code.

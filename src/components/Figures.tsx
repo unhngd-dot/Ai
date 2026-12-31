@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, Image as ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { tryCompile, parsePlot, type Fn, type Param } from "../lib/math";
 import { useStore } from "../lib/store";
 import { renderMermaidDiagram } from "../lib/diagramRender";
 import { sanitizeMermaidSvg, sanitizeSvgFigure } from "../lib/sanitizeSvg";
+import { inlineThemeColors, styleFigureSvg } from "../lib/figureStyle";
 
 function tickFormat(n: number) {
   if (Math.abs(n) >= 1e5 || (Math.abs(n) < 1e-4 && n !== 0)) return n.toExponential(1);
@@ -11,17 +12,55 @@ function tickFormat(n: number) {
   return String(Math.round(n * 1000) / 1000);
 }
 
-function downloadSvgEl(svg: SVGElement | null, filename: string) {
+/** Download with theme paint resolved to real colors, so the file reads anywhere. */
+function downloadFigureSvg(svg: SVGElement | null, filename: string) {
   if (!svg) return;
   const clone = svg.cloneNode(true) as SVGElement;
   if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  const blob = new Blob([clone.outerHTML], { type: "image/svg+xml;charset=utf-8" });
+  const cs = getComputedStyle(document.documentElement);
+  const token = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+  const html = inlineThemeColors(clone.outerHTML, {
+    ink: token("--ink", "#1b1915"),
+    paper: token("--paper", "#ffffff"),
+    accent: token("--accent", "#c2410c"),
+    accent2: token("--accent-2", "#0f766e"),
+    accent3: token("--accent-3", "#b45309"),
+  });
+  const blob = new Blob([html], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * The figure shell: no card, no header bar, no grid plate. A figure is a
+ * drawing pinned straight onto the lesson page — small ghost actions in
+ * the corner, an optional quiet caption underneath. Claude-style.
+ */
+function FigureShell({ actions, caption, children, bare }: { actions?: ReactNode; caption?: ReactNode; children: ReactNode; bare?: boolean }) {
+  return (
+    <figure className="my-6">
+      {actions && <div className="mb-0.5 flex items-center justify-end gap-1">{actions}</div>}
+      <div className={bare ? undefined : "fig-canvas"}>{children}</div>
+      {caption && <figcaption className="mt-2 text-[12.5px] italic leading-relaxed text-ink3">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+function FigureAction({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className="focus-ring rounded-md p-1.5 text-ink3 transition-colors hover:bg-raise hover:text-ink"
+    >
+      {children}
+    </button>
+  );
 }
 
 /* ============================================================
@@ -183,8 +222,7 @@ export function PlotBlock({ body }: { body: string }) {
 
   if (!fn)
     return (
-      <figure className="my-5 overflow-hidden rounded-lg border border-line bg-paper2 px-4 py-4">
-        <figcaption className="smallcaps mb-2 text-ink3">figure</figcaption>
+      <figure className="my-5 rounded-lg bg-raise px-4 py-4">
         <p className="font-mono text-[12px] text-err">
           Couldn't read the expression. Example: <code>f(x) = a*x^2 + b*x + c</code>.
         </p>
@@ -192,29 +230,22 @@ export function PlotBlock({ body }: { body: string }) {
     );
 
   return (
-    <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <span className="smallcaps text-ink3">figure · interactive</span>
-        <div className="flex items-center gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-            {curvePaths.map((c) => (
-              <span key={c.name} className="inline-flex items-center gap-1 text-ink2">
-                <span className="inline-block h-2 w-2 rounded-full" style={{ background: c.color }} />
-                {c.name} = {c.expr}
-              </span>
-            ))}
-          </div>
-          <button
-            title="Download SVG"
-            onClick={() => downloadSvgEl(svgRef.current, "plot.svg")}
-            className="focus-ring rounded p-1 text-ink3 hover:text-ink"
-          >
-            <Download size={12} />
-          </button>
+    <figure className="my-6">
+      <div className="mb-0.5 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+          {curvePaths.map((c) => (
+            <span key={c.name} className="inline-flex items-center gap-1.5 text-ink2">
+              <span className="inline-block h-[3px] w-4 rounded-full" style={{ background: c.color }} />
+              {c.name} = {c.expr}
+            </span>
+          ))}
         </div>
-      </figcaption>
+        <FigureAction title="Download SVG" onClick={() => downloadFigureSvg(svgRef.current, "plot.svg")}>
+          <Download size={13} />
+        </FigureAction>
+      </div>
 
-      <div className="drafting-plate px-2 pt-2">
+      <div className="fig-canvas px-1 pt-1">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
@@ -227,16 +258,16 @@ export function PlotBlock({ body }: { body: string }) {
           }}
         >
           {xTicks.map((t) => (
-            <line key={"gx" + t} x1={sx(t)} y1={PAD.t} x2={sx(t)} y2={H - PAD.b} className="stroke-line" strokeWidth="1" />
+            <line key={"gx" + t} x1={sx(t)} y1={PAD.t} x2={sx(t)} y2={H - PAD.b} className="stroke-linesoft" strokeWidth="1" />
           ))}
           {yTicks.map((t) => (
-            <line key={"gy" + t} x1={PAD.l} y1={sy(t)} x2={W - PAD.r} y2={sy(t)} className="stroke-line" strokeWidth="1" />
+            <line key={"gy" + t} x1={PAD.l} y1={sy(t)} x2={W - PAD.r} y2={sy(t)} className="stroke-linesoft" strokeWidth="1" />
           ))}
           {xMin <= 0 && xMax >= 0 && (
-            <line x1={sx(0)} y1={PAD.t} x2={sx(0)} y2={H - PAD.b} className="stroke-linehard" strokeWidth="1.4" />
+            <line x1={sx(0)} y1={PAD.t} x2={sx(0)} y2={H - PAD.b} className="stroke-linehard" strokeWidth="1.1" />
           )}
           {yLo <= 0 && yHi >= 0 && (
-            <line x1={PAD.l} y1={sy(0)} x2={W - PAD.r} y2={sy(0)} className="stroke-linehard" strokeWidth="1.4" />
+            <line x1={PAD.l} y1={sy(0)} x2={W - PAD.r} y2={sy(0)} className="stroke-linehard" strokeWidth="1.1" />
           )}
           {xTicks.map((t) => (
             <text key={"tx" + t} x={sx(t)} y={H - PAD.b + 13} textAnchor="middle" className="fill-ink3" style={{ fontSize: 9, fontFamily: "var(--font-mono)" }}>
@@ -264,7 +295,7 @@ export function PlotBlock({ body }: { body: string }) {
           {dPath && <path d={dPath} fill="none" stroke="var(--accent-3)" strokeWidth="1.6" strokeDasharray="4 3" />}
 
           {curvePaths.map((c) => (
-            <path key={c.name} d={c.d} fill="none" stroke={c.color} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+            <path key={c.name} d={c.d} fill="none" stroke={c.color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
           ))}
 
           {probe != null && (
@@ -294,7 +325,7 @@ export function PlotBlock({ body }: { body: string }) {
         </svg>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 font-mono text-[11.5px]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1.5 font-mono text-[11.5px]">
         {probe != null ? (
           <>
             <span className="text-ink3">
@@ -324,7 +355,7 @@ export function PlotBlock({ body }: { body: string }) {
         )}
       </div>
 
-      <div className="space-y-2.5 px-4 py-3">
+      <div className="space-y-2.5 px-2 py-2">
         {params.filter((p) => !p.fixed && p.name !== "x").map((p) => (
           <div key={p.name}>
             <div className="mb-1 flex items-baseline justify-between">
@@ -357,7 +388,7 @@ export function PlotBlock({ body }: { body: string }) {
         </div>
       </div>
 
-      <figcaption className="border-t border-line px-4 py-2 text-[12.5px] italic text-ink3">
+      <figcaption className="mt-1 px-2 text-[12.5px] italic text-ink3">
         {label ?? "Move the sliders. Predict what will change before you move one, then check yourself."}
       </figcaption>
     </figure>
@@ -590,23 +621,15 @@ function FlowDiagramBlock({ body }: { body: string }) {
   const markerId = `arrow-${uid}`;
 
   return (
-    <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
-      <figcaption className="flex items-baseline justify-between border-b border-line px-4 py-2.5">
-        <span className="smallcaps text-ink3">figure · diagram</span>
-        <div className="flex items-center gap-2">
-          <span className="text-[11.5px] text-ink3">
-            {items.list.length} parts{layout.vertical ? " · top to bottom" : ""}
-          </span>
-          <button
-            title="Download SVG"
-            onClick={() => downloadSvgEl(svgRef.current, "diagram.svg")}
-            className="focus-ring rounded p-1 text-ink3 hover:text-ink"
-          >
-            <Download size={12} />
-          </button>
-        </div>
-      </figcaption>
-      <div className="drafting-plate overflow-x-auto px-3 py-4">
+    <FigureShell
+      actions={
+        <FigureAction title="Download SVG" onClick={() => downloadFigureSvg(svgRef.current, "diagram.svg")}>
+          <Download size={13} />
+        </FigureAction>
+      }
+      caption={caption || undefined}
+    >
+      <div className="overflow-x-auto px-2 py-3">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W_BOX} ${H_BOX}`}
@@ -614,8 +637,11 @@ function FlowDiagramBlock({ body }: { body: string }) {
           className="mx-auto block"
         >
           <defs>
-            <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-              <path d="M0,1 L9,5 L0,9 z" fill="var(--ink-2)" />
+            <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--ink-3)" />
+            </marker>
+            <marker id={`${markerId}-accent`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="var(--accent)" />
             </marker>
           </defs>
 
@@ -624,15 +650,24 @@ function FlowDiagramBlock({ body }: { body: string }) {
             const { cx, cy } = boxCenter(n.id);
             const x = cx - CW / 2;
             const y = cy - CH / 2;
-            const rx = n.terminal ? CH / 2 : 6;
+            const rx = n.terminal ? CH / 2 : 8;
             return (
               <g key={n.id}>
-                <rect x={x} y={y} width={CW} height={CH} rx={rx} fill="var(--paper)" stroke="var(--line-hard)" strokeWidth="1.2" />
+                <rect
+                  x={x}
+                  y={y}
+                  width={CW}
+                  height={CH}
+                  rx={rx}
+                  fill="var(--paper)"
+                  stroke={n.terminal ? "var(--ink-2)" : "var(--ink-3)"}
+                  strokeWidth={n.terminal ? 1.3 : 1.1}
+                />
                 <foreignObject x={x + 8} y={y + 4} width={CW - 16} height={CH - 8}>
                   <div
                     style={{
-                      fontFamily: "var(--font-text)",
-                      fontSize: 12,
+                      fontFamily: "ui-sans-serif, system-ui, sans-serif",
+                      fontSize: 12.5,
                       lineHeight: 1.25,
                       color: "var(--ink)",
                       textAlign: "center",
@@ -651,8 +686,8 @@ function FlowDiagramBlock({ body }: { body: string }) {
                     x={cx}
                     y={y + CH + 15}
                     textAnchor="middle"
-                    className="fill-accent"
-                    style={{ fontSize: 10, fontFamily: "var(--font-text)", fontStyle: "italic" }}
+                    className="fill-ink3"
+                    style={{ fontSize: 10.5, fontFamily: "ui-sans-serif, system-ui, sans-serif", fontStyle: "italic" }}
                   >
                     {n.note.length > 44 ? n.note.slice(0, 42) + "…" : n.note}
                   </text>
@@ -681,9 +716,9 @@ function FlowDiagramBlock({ body }: { body: string }) {
                   d={`M${start.x.toFixed(1)},${start.y.toFixed(1)} Q${ctrlX.toFixed(1)},${ctrlY.toFixed(1)} ${end.x.toFixed(1)},${end.y.toFixed(1)}`}
                   fill="none"
                   stroke="var(--accent)"
-                  strokeWidth="1.3"
+                  strokeWidth="1.15"
                   strokeDasharray="4 3"
-                  markerEnd={`url(#${markerId})`}
+                  markerEnd={`url(#${markerId}-accent)`}
                 />
               );
             }
@@ -697,8 +732,8 @@ function FlowDiagramBlock({ body }: { body: string }) {
                 y1={start.y}
                 x2={end.x}
                 y2={end.y}
-                stroke="var(--ink-2)"
-                strokeWidth="1.35"
+                stroke="var(--ink-3)"
+                strokeWidth="1.15"
                 markerEnd={e.dashed ? undefined : `url(#${markerId})`}
                 strokeDasharray={e.dashed ? "4 3" : undefined}
               />
@@ -706,8 +741,7 @@ function FlowDiagramBlock({ body }: { body: string }) {
           })}
         </svg>
       </div>
-      {!!caption && <figcaption className="border-t border-line px-4 py-2 text-[12.5px] italic text-ink3">{caption}</figcaption>}
-    </figure>
+    </FigureShell>
   );
 }
 
@@ -755,14 +789,18 @@ export function MermaidBlock({ code }: { code: string }) {
         const cs = getComputedStyle(document.documentElement);
         const cssVar = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
         const rendered = await renderMermaidDiagram(code, `m-${id}-${attempt}-${Date.now()}`, {
-          background: cssVar("--paper-2", "#f4efe4"),
+          background: cssVar("--paper", "#fdfaf3"),
           primaryColor: cssVar("--paper", "#fdfaf3"),
           primaryTextColor: cssVar("--ink", "#1b1915"),
-          primaryBorderColor: cssVar("--accent-2", "#0f6259"),
+          primaryBorderColor: cssVar("--ink-3", "#6b6356"),
           lineColor: cssVar("--ink-3", "#6b6356"),
-          secondaryColor: cssVar("--rail", "#f2ece0"),
+          secondaryColor: cssVar("--paper-2", "#f4efe4"),
           tertiaryColor: cssVar("--paper-2", "#f4efe4"),
-          fontFamily: cssVar("--font-text", "Newsreader, Georgia, serif"),
+          edgeLabelBackground: cssVar("--paper", "#fdfaf3"),
+          clusterBkg: cssVar("--paper-2", "#f4efe4"),
+          clusterBorder: cssVar("--ink-3", "#6b6356"),
+          fontFamily: "ui-sans-serif, system-ui, sans-serif",
+          fontSize: "14px",
         });
         if (!cancelled) {
           setSvg(rendered);
@@ -778,38 +816,34 @@ export function MermaidBlock({ code }: { code: string }) {
   }, [code, id, themeKey, attempt]);
 
   return (
-    <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
-      <figcaption className="flex items-center justify-between border-b border-line px-4 py-2">
-        <span className="smallcaps text-ink3">figure · mermaid</span>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setShowSrc((v) => !v)} className="focus-ring text-[11px] text-ink3 hover:text-ink">
+    <FigureShell
+      actions={
+        <>
+          <button onClick={() => setShowSrc((v) => !v)} className="focus-ring rounded-md px-1.5 py-1 text-[11px] text-ink3 transition-colors hover:bg-raise hover:text-ink">
             {showSrc ? "diagram" : "source"}
           </button>
           {svg && (
-            <button
-              title="Download SVG"
-              onClick={() => downloadSvgEl(hostRef.current?.querySelector("svg") ?? null, "mermaid-diagram.svg")}
-              className="focus-ring rounded p-1 text-ink3 hover:text-ink"
-            >
-              <Download size={12} />
-            </button>
+            <FigureAction title="Download SVG" onClick={() => downloadFigureSvg(hostRef.current?.querySelector("svg") ?? null, "mermaid-diagram.svg")}>
+              <Download size={13} />
+            </FigureAction>
           )}
-        </div>
-      </figcaption>
+        </>
+      }
+    >
       {showSrc ? (
-        <pre className="thin overflow-x-auto">{code}</pre>
+        <pre className="thin overflow-x-auto rounded-lg bg-raise p-3">{code}</pre>
       ) : err ? (
-        <div className="p-3">
+        <div className="px-1 py-2">
           <p role="alert" className="mb-2 text-[12px] text-err">Couldn't render Mermaid diagram: {err}</p>
           <button type="button" className="focus-ring mb-3 rounded border border-linehard px-3 py-1 text-[12px]" onClick={() => setAttempt(value => value + 1)}>Retry diagram</button>
           <pre className="thin overflow-x-auto">{code}</pre>
         </div>
       ) : svg ? (
-        <div ref={hostRef} className="overflow-x-auto px-3 py-4 [&_svg]:mx-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: sanitizeMermaidSvg(svg) }} />
+        <div ref={hostRef} className="overflow-x-auto px-2 py-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: sanitizeMermaidSvg(svg) }} />
       ) : (
         <div role="status" className="p-5 text-center text-[12px] italic text-ink3">Drawing diagram…</div>
       )}
-    </figure>
+    </FigureShell>
   );
 }
 
@@ -820,27 +854,29 @@ export function MermaidBlock({ code }: { code: string }) {
 // reaches dangerouslySetInnerHTML unsanitized.
 
 export function SvgFigureBlock({ code }: { code: string }) {
-  const safe = useMemo(() => sanitizeSvgFigure(code), [code]);
+  // Sanitize first (untrusted model markup), then restyle into the app's
+  // drafting language: ink line-work via currentColor, theme accents, no
+  // background plate — so the drawing floats on the lesson like Claude's.
+  const safe = useMemo(() => {
+    const clean = sanitizeSvgFigure(code);
+    return clean ? styleFigureSvg(clean) : "";
+  }, [code]);
   const hostRef = useRef<HTMLDivElement>(null);
   if (!safe) return <CodeBlock code={code} lang="svg" />;
   return (
-    <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
-      <figcaption className="flex items-center justify-between border-b border-line px-4 py-2">
-        <span className="smallcaps text-ink3">figure · illustration</span>
-        <button
-          title="Download SVG"
-          onClick={() => downloadSvgEl(hostRef.current?.querySelector("svg") ?? null, "figure.svg")}
-          className="focus-ring rounded p-1 text-ink3 hover:text-ink"
-        >
-          <Download size={12} />
-        </button>
-      </figcaption>
+    <FigureShell
+      actions={
+        <FigureAction title="Download SVG" onClick={() => downloadFigureSvg(hostRef.current?.querySelector("svg") ?? null, "figure.svg")}>
+          <Download size={13} />
+        </FigureAction>
+      }
+    >
       <div
         ref={hostRef}
-        className="overflow-x-auto px-4 py-4 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[460px] [&_svg]:max-w-full"
+        className="overflow-x-auto px-1 py-2 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[480px] [&_svg]:w-full"
         dangerouslySetInnerHTML={{ __html: safe }}
       />
-    </figure>
+    </FigureShell>
   );
 }
 
@@ -872,25 +908,26 @@ export function ImageGenBlock({ prompt }: { prompt: string }) {
   };
 
   return (
-    <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
-      <figcaption className="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
-        <span className="smallcaps text-ink3">figure · illustration</span>
-        <div className="flex items-center gap-2">
-          {visual?.model && <span className="font-mono text-[10px] text-ink3">{visual.model}</span>}
-          {visual && (
+    <FigureShell
+      bare
+      actions={
+        visual ? (
+          <>
+            {visual.model && <span className="font-mono text-[10px] text-ink3">{visual.model}</span>}
             <a
               href={visual.dataUrl}
               download={`illustration.${visual.kind === "svg" ? "svg" : "png"}`}
               title="Download image"
-              className="focus-ring rounded p-1 text-ink3 hover:text-ink"
+              className="focus-ring rounded-md p-1.5 text-ink3 transition-colors hover:bg-raise hover:text-ink"
             >
-              <Download size={12} />
+              <Download size={13} />
             </a>
-          )}
-        </div>
-      </figcaption>
-
-      <div className="p-4">
+          </>
+        ) : undefined
+      }
+      caption={visual ? cleanPrompt : undefined}
+    >
+      <div className="px-1 py-1">
         {visual ? (
           visual.kind === "svg" && visual.svg ? (
             <div
@@ -898,7 +935,7 @@ export function ImageGenBlock({ prompt }: { prompt: string }) {
               dangerouslySetInnerHTML={{ __html: sanitizeSvgFigure(visual.svg) }}
             />
           ) : (
-            <img src={visual.dataUrl} alt={cleanPrompt} className="mx-auto max-h-[440px] rounded border border-line object-contain" />
+            <img src={visual.dataUrl} alt={cleanPrompt} className="mx-auto max-h-[440px] rounded-lg object-contain" />
           )
         ) : (
           <div className="flex flex-col items-start gap-2.5">
@@ -915,9 +952,7 @@ export function ImageGenBlock({ prompt }: { prompt: string }) {
           </div>
         )}
       </div>
-
-      {visual && <figcaption className="border-t border-line px-4 py-2 text-[12px] italic text-ink3">{cleanPrompt}</figcaption>}
-    </figure>
+    </FigureShell>
   );
 }
 
@@ -931,10 +966,9 @@ export function FigurePlaceholder({ kind }: { kind: string }) {
           ? "Preparing illustration prompt…"
           : "Composing figure…";
   return (
-    <figure className="my-5 overflow-hidden rounded-lg border border-line bg-paper2 px-4 py-4">
+    <figure className="my-5 px-1 py-3">
       <div className="flex items-center gap-2.5">
         <Loader2 size={14} className="animate-spin text-accent2" />
-        <span className="smallcaps text-ink3">figure</span>
         <span className="text-[12.5px] italic text-ink2">{label}</span>
       </div>
     </figure>

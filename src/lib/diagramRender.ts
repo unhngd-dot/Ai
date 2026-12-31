@@ -17,7 +17,18 @@ export async function renderMermaidDiagram(code: string, id: string, themeVariab
     const { createMermaid } = await import("mermaid");
     // Independent instances prevent simultaneous figures from changing each other's theme/config.
     const mermaid = createMermaid();
-    mermaid.initialize({ startOnLoad: false, suppressErrorRendering: true, securityLevel: "strict", theme: "base", themeVariables, maxTextSize: 25000, maxEdges: 200 });
+    mermaid.initialize({
+      startOnLoad: false,
+      suppressErrorRendering: true,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables,
+      maxTextSize: 25000,
+      maxEdges: 200,
+      // Straight drafting-board connectors and breathing room, not default swoops.
+      flowchart: { curve: "linear", nodeSpacing: 46, rankSpacing: 54, padding: 12 },
+      sequence: { actorMargin: 64, boxMargin: 8, noteMargin: 8, messageMargin: 38 },
+    });
     try {
       return (await mermaid.render(id, code.trim())).svg;
     } catch (error) {

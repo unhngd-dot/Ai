@@ -422,7 +422,7 @@ export async function generateImageDirect(args: {
       providerId: pid,
       model: pid === args.providerId ? args.model : prov.models[0].id,
       systemPrompt:
-        'Return ONLY a clean, valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380"> textbook diagram. Use warm paper tones (#fbf7ee background, #1e1c18 ink, #14655c and #9a3d1b accents), clean arrows, and well-spaced labels >=13px with zero overlapping text.',
+        'Return ONLY a clean, valid <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380"> line diagram in drafting style: no background rectangle, no colour fills, all line work stroke="currentColor" fill="none" stroke-width="1.4", hidden edges dashed (stroke-dasharray="5 4"), labels <text font-size="13" fill="currentColor"> placed beside the geometry with zero overlapping text. Wrap the single most important element in <g class="hl">. Never hard-code colours.',
       messages: [{ id: "svg", role: "user", content: `Create a labelled educational diagram for: ${cleanPrompt}`, createdAt: Date.now() }],
       temperature: 0.3,
       topP: 1,

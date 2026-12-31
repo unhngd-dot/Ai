@@ -236,6 +236,50 @@ html[data-surface="ruled"] .desk-stage {
   background-size: 20px 20px;
 }
 
+/* ============================================================
+   Figure language — line drawings that float on the lesson.
+   No card chrome, no grid plate: thin ink line-work directly on
+   the surface, sans labels, dimensions as bare numerals, and a
+   single accent highlight (<g class="hl">) per drawing — the
+   way a good drafting sheet (or Claude) presents a figure.
+   Model SVG colors are folded onto `currentColor` + theme
+   accents by styleFigureSvg before they reach this CSS.
+   ============================================================ */
+.fig-canvas {
+  position: relative;
+  color: var(--ink);
+  background: transparent;
+}
+.fig-canvas svg text,
+.fig-canvas svg tspan {
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.01em;
+}
+/* labels default to quiet ink when the model leaves them unpainted
+   (SVG's default black would vanish on dark themes) */
+.fig-canvas svg text {
+  fill: var(--ink-2);
+}
+/* the one highlighted view/part in a drawing */
+.fig-canvas svg .hl :is(path, line, rect, circle, ellipse, polyline, polygon) {
+  stroke: var(--accent);
+  stroke-width: 1.7;
+}
+.fig-canvas svg .hl :is(path, polygon)[fill]:not([fill="none"]) {
+  fill: var(--accent);
+}
+.fig-canvas svg .hl text {
+  fill: var(--accent);
+  stroke: none;
+  font-weight: 600;
+}
+/* mermaid wears the same language: softened corners on nodes */
+.fig-canvas .node rect,
+.fig-canvas .node polygon {
+  rx: 7px;
+  ry: 7px;
+}
+
 /* faint paper grain (active when surface is grain) */
 .grain::before {
   content: "";
