@@ -3,16 +3,17 @@
 A storybook-inspired React + TypeScript study companion with an Android
 Capacitor shell. Doraemon is the default companion in the real app—not just a
 preview. This is an **unofficial fan project**, not an official anime product;
-the 3D model is a custom rendition. See `NOTICE`.
+the character artwork is a custom rendition. See `NOTICE`.
 
 ## The experience
 
 - A sunny study-room scene, pink Anywhere Door, chapter-like studies, and pocket
   details. The new **Doraemon** theme is the default; all existing themes and
   appearance controls are still available, including dark mode.
-- A shared, articulated 3D character on the welcome/loading screens and a live
-  study companion card. Chat avatars use headshots from that same model rather
-  than allocating a WebGL context per message.
+- A shared, faithful 2D Doraemon character on the welcome/loading screens and a
+  live study companion card, drawn in his classic blue-cat form. Chat avatars
+  use headshots from that same artwork rather than allocating a WebGL context
+  per message.
 - Thinking, writing, waiting, celebration, idle, and sleepy states; live reactions
   follow actual streaming/checkpoint state. Embedded rendering is capped at
   30 fps, pauses offscreen/in background tabs, honours reduced motion, and falls
@@ -204,10 +205,11 @@ public backend URL is required before email/password login can work on a phone.
 
 ### Companion and mobile presentation
 
-- The launcher/favicon and sidebar use the original flat **Little Study Pocket**
-  emblem (`public/doraemon-icon.svg`, with its 512px PNG for Android). The animated
-  character is still 3D. Embedded poses face forward and keep both feet planted;
-  the separate motion studio retains its turntable and flight study.
+- The launcher/favicon and sidebar use the classic **Doraemon** emblem
+  (`public/doraemon-icon.svg`, with its 512px PNG for Android). The animated
+  character is a faithful 2D sprite with a lightweight motion rig. Embedded
+  poses face forward and stay grounded; the separate motion studio retains its
+  turntable and expression study.
 - Reaction timing is presentation-only: thinking is visible for at least 1800ms,
   writing for 2600ms, and the settling reaction for 5000ms. Answers are never buffered to
   wait for animation. A new request, stop/error, or reduced-motion preference

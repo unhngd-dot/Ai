@@ -41,9 +41,16 @@
 .dora-stage-top { top: 17px; }
 .dora-live { display: flex; align-items: center; gap: 7px; color: #698e9d; font-size: 8px; font-weight: 650; letter-spacing: 1.6px; }
 .dora-live > span { width: 5px; height: 5px; background: #139ac4; border-radius: 50%; box-shadow: 0 0 0 3px #109bd40c; }
-.dora-canvas { position: absolute; inset: 17px 0 41px; z-index: 1; }
-.dora-canvas canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
-.dora-canvas canvas:active { cursor: grabbing; }
+.dora-canvas { position: absolute; inset: 17px 0 41px; z-index: 1; display: grid; place-items: center; overflow: hidden; }
+.dora-canvas .dora-sprite { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; touch-action: pan-y; cursor: grab; }
+.dora-canvas .dora-sprite:active { cursor: grabbing; }
+.dora-sparkles { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 2; }
+.dora-sparkles span { position: absolute; color: #eab841; font-size: 22px; font-weight: 400; animation: dora-sparkle 1.6s ease-in-out infinite; animation-delay: var(--d); }
+.dora-sparkles span:nth-child(1) { left: 22%; top: 24%; }
+.dora-sparkles span:nth-child(2) { right: 24%; top: 34%; font-size: 16px; }
+.dora-sparkles span:nth-child(3) { left: 30%; bottom: 26%; font-size: 18px; }
+.dora-sparkles span:nth-child(4) { right: 28%; bottom: 30%; font-size: 15px; }
+@keyframes dora-sparkle { 0%, 100% { transform: scale(.7); opacity: .4; } 50% { transform: scale(1.15); opacity: 1; } }
 .dora-orbit { width: 380px; height: 380px; border: 1px solid #b7dce34d; border-radius: 50%; position: absolute; top: 60px; left: 50%; transform: translateX(-50%); pointer-events: none; }
 .dora-orbit-two { width: 500px; height: 500px; top: 0; opacity: .5; }
 .dora-stage-spark { position: absolute; color: #7ab8c9; font-size: 18px; font-weight: 300; }
