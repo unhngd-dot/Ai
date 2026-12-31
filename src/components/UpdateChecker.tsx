@@ -15,6 +15,10 @@ import { Download, LoaderCircle, Sparkles } from "lucide-react";
 import { Btn, Modal } from "./ui";
 import { getCurrentAppVersionInfo, packageVersion } from "../lib/appVersion";
 import { formatAppVersion, isNewerVersion } from "../lib/version";
+import {
+  classifyReleaseResponse,
+  RELEASE_RATE_LIMITED_MESSAGE,
+} from "../lib/releaseCheck";
 
 const RELEASES_URL = "https://api.github.com/repos/unhngd-dot/Ai/releases/latest";
 
@@ -38,6 +42,8 @@ interface UpdateContextValue {
   downloading: boolean;
   progress: ProgressStatus | null;
   error: string;
+  /** True when GitHub exposes no release to this unauthenticated build (e.g. private repo). */
+  unavailable: boolean;
   checkForUpdates: () => Promise<void>;
   downloadAndInstall: () => Promise<void>;
   dismiss: () => void;
@@ -60,6 +66,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<ProgressStatus | null>(null);
   const [error, setError] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
   const mounted = useRef(true);
   const checkingRef = useRef(false);
 
@@ -68,6 +75,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     checkingRef.current = true;
     setChecking(true);
     setError("");
+    setUnavailable(false);
 
     try {
       const info = await getCurrentAppVersionInfo();
@@ -92,7 +100,19 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       } finally {
         window.clearTimeout(timer);
       }
-      if (!response.ok) throw new Error(`GitHub Releases returned HTTP ${response.status}.`);
+      const outcome = classifyReleaseResponse(response.status);
+      if (outcome.kind === "unavailable") {
+        // 404 from GitHub: this unauthenticated build cannot see any
+        // release (private repo, or none published yet). Report it as an
+        // unavailable update channel, not a scary HTTP error.
+        if (!mounted.current) return;
+        setUnavailable(true);
+        setRelease(null);
+        setChecked(true);
+        return;
+      }
+      if (outcome.kind === "rate-limited") throw new Error(RELEASE_RATE_LIMITED_MESSAGE);
+      if (outcome.kind === "failed") throw new Error(`GitHub Releases returned HTTP ${outcome.status}.`);
 
       const latest = (await response.json()) as GitHubRelease;
       if (!mounted.current) return;
@@ -197,6 +217,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       downloading,
       progress,
       error,
+      unavailable,
       checkForUpdates,
       downloadAndInstall,
       dismiss,
@@ -210,6 +231,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       downloading,
       progress,
       error,
+      unavailable,
       checkForUpdates,
       downloadAndInstall,
       dismiss,

@@ -105,6 +105,12 @@ to the foreground. **About → Updates → Check for updates** starts the same c
 manually. The update dialog shows release notes and opens the downloaded APK for
 installation.
 
+The check is unauthenticated, so it only works when the repository (and its
+release assets) are publicly visible. Against a private repository GitHub
+answers 404 and the app reports update checks as unavailable instead of
+erroring; APK downloads from a private repo would need credentials the app
+deliberately does not carry.
+
 ## Play Store
 
 Play Console configuration is external to this repository. To publish there,

@@ -14,6 +14,7 @@ export default function AboutPanel() {
     checked,
     downloading,
     error,
+    unavailable,
     checkForUpdates,
   } = useUpdates();
 
@@ -23,6 +24,8 @@ export default function AboutPanel() {
       ? "A new version is ready."
       : checking
         ? "Checking for updates…"
+        : unavailable
+        ? "Update checks are unavailable for this build."
         : checked
           ? "You’re up to date."
           : "Updates are checked when Doraemon opens.";
@@ -126,6 +129,11 @@ export default function AboutPanel() {
           </p>
           <p aria-live="polite">{updateStatus}</p>
           {error && <p role="alert" className="text-[12px] text-err">{error}</p>}
+          {unavailable && !error && (
+            <p className="text-[11px] leading-relaxed text-ink3">
+              This build can’t see GitHub releases (the repository is private), so it can’t auto-update yet.
+            </p>
+          )}
           <Btn
             size="sm"
             variant="outline"
