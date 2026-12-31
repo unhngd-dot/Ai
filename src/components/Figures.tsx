@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Download, Image as ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { tryCompile, parsePlot, type Fn, type Param } from "../lib/math";
 import { useStore } from "../lib/store";
+import { renderMermaidDiagram } from "../lib/diagramRender";
 
 function tickFormat(n: number) {
   if (Math.abs(n) >= 1e5 || (Math.abs(n) < 1e-4 && n !== 0)) return n.toExponential(1);
@@ -733,67 +734,37 @@ function cleanNodeToken(s?: string): DNode {
 /* ============================================================
    Mermaid — bundled locally so diagrams do not require a CDN
    ============================================================ */
-let mermaidLoader: Promise<any> | null = null;
-function loadMermaid(): Promise<any> {
-  if (!mermaidLoader) {
-    mermaidLoader = import("mermaid")
-      .then((mod) => mod.default)
-      .catch((error) => {
-        mermaidLoader = null;
-        throw error;
-      });
-  }
-  return mermaidLoader;
-}
-
-function sanitizeMermaidCode(raw: string): string {
-  // Quote node labels inside [ ... ] if they contain parentheses or special characters that trip Mermaid's parser
-  return raw
-    .trim()
-    .replace(/\[([^\]"]*[()][^\]"]*)\]/g, (_m, inner) => `["${inner.replace(/"/g, "'")}"]`);
-}
-
 export function MermaidBlock({ code }: { code: string }) {
   const s = useStore();
   const id = useId().replace(/:/g, "");
   const [svg, setSvg] = useState<string>("");
   const [err, setErr] = useState<string>("");
   const [showSrc, setShowSrc] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const hostRef = useRef<HTMLDivElement>(null);
 
   const themeKey = `${s.settings.theme}:${s.settings.appearance?.font}:${s.settings.appearance?.accentOverride}:${s.settings.appearance?.accent2Override}:${s.settings.appearance?.paperOverride}:${s.settings.appearance?.inkOverride}`;
 
   useEffect(() => {
     let cancelled = false;
+    setSvg("");
+    setErr("");
     (async () => {
       try {
-        const mermaid = await loadMermaid();
         const cs = getComputedStyle(document.documentElement);
         const cssVar = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
-        mermaid.initialize({
-          startOnLoad: false,
-          suppressErrorRendering: true,
-          securityLevel: "loose",
-          theme: "base",
-          themeVariables: {
-            background: cssVar("--paper-2", "#f4efe4"),
-            primaryColor: cssVar("--paper", "#fdfaf3"),
-            primaryTextColor: cssVar("--ink", "#1b1915"),
-            primaryBorderColor: cssVar("--accent-2", "#0f6259"),
-            lineColor: cssVar("--ink-3", "#6b6356"),
-            secondaryColor: cssVar("--rail", "#f2ece0"),
-            tertiaryColor: cssVar("--paper-2", "#f4efe4"),
-            fontFamily: cssVar("--font-text", "Newsreader, Georgia, serif"),
-          },
+        const rendered = await renderMermaidDiagram(code, `m-${id}-${attempt}-${Date.now()}`, {
+          background: cssVar("--paper-2", "#f4efe4"),
+          primaryColor: cssVar("--paper", "#fdfaf3"),
+          primaryTextColor: cssVar("--ink", "#1b1915"),
+          primaryBorderColor: cssVar("--accent-2", "#0f6259"),
+          lineColor: cssVar("--ink-3", "#6b6356"),
+          secondaryColor: cssVar("--rail", "#f2ece0"),
+          tertiaryColor: cssVar("--paper-2", "#f4efe4"),
+          fontFamily: cssVar("--font-text", "Newsreader, Georgia, serif"),
         });
-        let rendered: { svg: string };
-        try {
-          rendered = await mermaid.render(`m-${id}-${Date.now()}`, code.trim());
-        } catch {
-          rendered = await mermaid.render(`m-${id}-s-${Date.now()}`, sanitizeMermaidCode(code));
-        }
         if (!cancelled) {
-          setSvg(rendered.svg);
+          setSvg(rendered);
           setErr("");
         }
       } catch (e: any) {
@@ -803,7 +774,7 @@ export function MermaidBlock({ code }: { code: string }) {
     return () => {
       cancelled = true;
     };
-  }, [code, id, themeKey]);
+  }, [code, id, themeKey, attempt]);
 
   return (
     <figure className="my-6 overflow-hidden rounded-lg border border-line bg-paper2">
@@ -828,13 +799,14 @@ export function MermaidBlock({ code }: { code: string }) {
         <pre className="thin overflow-x-auto">{code}</pre>
       ) : err ? (
         <div className="p-3">
-          <p className="mb-2 text-[12px] text-err">Couldn't render Mermaid diagram: {err}</p>
+          <p role="alert" className="mb-2 text-[12px] text-err">Couldn't render Mermaid diagram: {err}</p>
+          <button type="button" className="focus-ring mb-3 rounded border border-linehard px-3 py-1 text-[12px]" onClick={() => setAttempt(value => value + 1)}>Retry diagram</button>
           <pre className="thin overflow-x-auto">{code}</pre>
         </div>
       ) : svg ? (
         <div ref={hostRef} className="overflow-x-auto px-3 py-4 [&_svg]:mx-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
-        <div className="p-5 text-center text-[12px] italic text-ink3">Drawing diagram…</div>
+        <div role="status" className="p-5 text-center text-[12px] italic text-ink3">Drawing diagram…</div>
       )}
     </figure>
   );

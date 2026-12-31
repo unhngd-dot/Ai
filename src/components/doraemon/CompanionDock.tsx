@@ -11,7 +11,7 @@ const reactions: Record<CatMood, { title: string; copy: string }> = {
   writing: { title: "Let’s make it click.", copy: "Putting the idea into words, one step at a time." },
   waiting: { title: "Your turn, friend.", copy: "Take your time. I’m not going anywhere." },
   happy: { title: "That’s a little more understood!", copy: "One small idea. A whole new possibility." },
-  celebrate: { title: "A little lightbulb moment!", copy: "Look at you, making sense of the universe." },
+  celebrate: { title: "There we go.", copy: "A little pause to let the idea land." },
   sleepy: { title: "A tiny rest between adventures.", copy: "Even a robot cat needs a quiet moment." },
 };
 

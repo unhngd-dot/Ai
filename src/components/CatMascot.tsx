@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useCompanionPresentation, type Reaction } from "../lib/companionPresentation";
 import { CAT_NAME } from "../lib/brand";
 import { useStore } from "../lib/store";
@@ -39,24 +39,35 @@ export function CatMascot({ mood = "idle", size = 120, className, showLabel = fa
 export function useLiveCatMood(): CatMood {
   const s = useStore();
   const reducedMotion = useReducedMotion();
+  const previousRequest = useRef({ session: s.session.id, busy: s.busy });
   const [celebration, setCelebration] = useState<{ id: string; active: boolean } | null>(null);
   const lastMsg = s.session?.messages[s.session?.messages.length - 1];
   const canCelebrate = !reducedMotion && !s.busy && lastMsg?.role === "assistant" &&
     Boolean(lastMsg.content) && !lastMsg.error && !lastMsg.stopped;
 
+  const sameStudy = previousRequest.current.session === s.session.id;
+  const justCompleted = sameStudy && previousRequest.current.busy && canCelebrate;
   useEffect(() => {
-    if (!canCelebrate || !lastMsg) return;
+    const studyChanged = previousRequest.current.session !== s.session.id;
+    const completed = !studyChanged && previousRequest.current.busy && canCelebrate;
+    previousRequest.current = { session: s.session.id, busy: s.busy };
+    if (!completed || !lastMsg) {
+      if (s.busy || reducedMotion || studyChanged) setCelebration(null);
+      return;
+    }
     const id = lastMsg.id;
     setCelebration({ id, active: true });
-    const timer = setTimeout(() => setCelebration({ id, active: false }), 1700);
+    const timer = setTimeout(() => setCelebration({ id, active: false }), 5000);
     return () => clearTimeout(timer);
-  }, [canCelebrate, lastMsg?.id]);
+  }, [canCelebrate, lastMsg?.id, s.busy, s.session.id, reducedMotion]);
 
-  // Don't flash the waiting pose between writing and celebration.
-  const happy = canCelebrate && (celebration?.id !== lastMsg?.id || celebration?.active);
+  // Opening an old study is not a new achievement. Only respond to a live completion.
+  const happy = sameStudy && canCelebrate && (justCompleted || (celebration?.id === lastMsg?.id && celebration.active));
   const target: Reaction = s.busy ? (lastMsg?.role === "assistant" && lastMsg.content ? "writing" : "thinking")
     : happy ? "celebrate" : s.awaiting ? "waiting" : "idle";
-  const turn = `${s.session.id}:${[...s.session.messages].reverse().find(m => m.role === "user")?.id ?? "opening"}`;
+  // Server sync replaces optimistic message IDs. Only a new request or study
+  // should reset reaction timing, not that ID reconciliation.
+  const turn = s.session.id;
   return useCompanionPresentation(target, turn, s.busy, reducedMotion || Boolean(lastMsg?.error || lastMsg?.stopped));
 }
 

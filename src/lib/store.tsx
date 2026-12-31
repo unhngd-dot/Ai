@@ -748,7 +748,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...opts,
             providerId: st.providerId,
             model,
-            systemPrompt: currentSession ? buildSystemPrompt(currentSession, st.strictCheckpoint) : undefined,
+            systemPrompt: currentSession ? buildSystemPrompt(currentSession, st.strictCheckpoint, authRef.current.profile?.name) : undefined,
             key: keysRef.current[st.providerId] || undefined,
             customBaseUrl: st.customBaseUrl,
             temperature: st.temperature,
@@ -834,7 +834,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const r = await stream({
           providerId: st.providerId,
           model,
-          systemPrompt: buildSystemPrompt(s, st.strictCheckpoint),
+          systemPrompt: buildSystemPrompt(s, st.strictCheckpoint, authRef.current.profile?.name),
           messages: history,
           temperature: st.temperature,
           topP: st.topP,
@@ -857,7 +857,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           streamTimer = null;
         }
         streamBuf = "";
-        const promptChars = history.reduce((n, m) => n + m.content.length, 0) + buildSystemPrompt(s, st.strictCheckpoint).length;
+        const promptChars = history.reduce((n, m) => n + m.content.length, 0) + buildSystemPrompt(s, st.strictCheckpoint, authRef.current.profile?.name).length;
         const price = IS_DORAEMON_APP_PREVIEW ? undefined : p.models.find((x) => x.id === model)?.price;
         write((m) => ({
           ...m,

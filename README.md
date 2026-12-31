@@ -169,10 +169,12 @@ public backend URL is required before email/password login can work on a phone.
   emblem (`public/doraemon-icon.svg`, with its 512px PNG for Android). The animated
   character is still 3D. Embedded poses face forward and keep both feet planted;
   the separate motion studio retains its turntable and flight study.
-- Reaction timing is presentation-only: thinking is visible for at least 900ms,
-  writing for 1200ms, and celebration for 2400ms. Answers are never buffered to
+- Reaction timing is presentation-only: thinking is visible for at least 1800ms,
+  writing for 2600ms, and the settling reaction for 5000ms. Answers are never buffered to
   wait for animation. A new request, stop/error, or reduced-motion preference
-  cancels stale presentation states.
+  cancels stale presentation states. Poses blend over 950ms, waiting gestures
+  settle instead of waving indefinitely, and server-assigned message IDs do not
+  reset a reaction. Reopening a saved study does not replay a celebration.
 - Android uses Capacitor 9 SystemBars CSS inset reporting, not a guessed 24px
   status-bar spacer. Insets include display cutouts. Fixed drawers and dialogs
   are contained inside the safe content rectangle. Verify the packaged APK on
@@ -185,3 +187,25 @@ public backend URL is required before email/password login can work on a phone.
 
 Regression gates: `npm run typecheck`, `npm test`, `npm run test:server`, and
 `npm run build`. Keep local browser captures and temporary databases out of Git.
+
+### Account-aware warmth and figures
+
+The current account display name is supplied as identity data in each chat's
+system prompt, for both browser-provider requests and server-proxied requests.
+Email addresses and other account fields are not added. No second profile cache
+or name-memory key is created: reloads use the existing account, and sign-out
+or changing accounts updates the prompt source. A preferred name explicitly
+given in the conversation takes precedence. First replies request a brief warm
+acknowledgement **and the answer in the same reply**, not a greeting-only turn.
+
+The main companion is the only animated thinking character. Message avatars
+remain static, and Stop stays available in the composer. Eyes and mouth use
+refined local geometry; the matching static/fallback portraits are regenerated
+from the same rig. Mouth interiors are tessellated before being projected onto
+the muzzle, preventing the white face from clipping through the cavity.
+
+Visual fences preserve code on the opening line (including SVG and Mermaid),
+support backticks or tildes, and route ambiguous `figure`/`graph` aliases by
+content. Streaming placeholders end when the fence or response ends. Mermaid
+uses per-render strict instances with size/edge limits and a 15-second timeout;
+failed renders expose source and a retry button rather than spinning forever.

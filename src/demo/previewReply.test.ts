@@ -23,6 +23,13 @@ describe("local scripted preview transport", () => {
     expect(checkpointOf(text)).toContain("is gravity still pulling");
     expect(text).toContain("Gravity");
   });
+  it("previews warm answers and the SVG-header regression without a real account", () => {
+    const text = previewReplyText(args());
+    expect(text).toContain("Of course—");
+    expect(text).toContain("```svg <svg");
+    expect(text).toContain("A mutual pull");
+    expect(text).not.toContain("Hana");
+  });
   it("does not add forced checkpoints to a Direct answers sample", () => {
     const text = previewReplyText(args({ session: { ...session, mode: "chat" } }));
     expect(checkpointOf(text)).toBeNull();
