@@ -12,7 +12,10 @@ import { generateImageDirect, streamChat, type GeneratedVisual } from "./api";
 import { useAuth } from "./auth";
 import { backendApi, extractPdfInBrowser } from "./backend";
 import { checkpointOf } from "./extract";
-import { PROVIDERS, providerById } from "./providers";
+import { detectMemoryCue } from "./memoryCue";
+import { scheduleReview } from "./memoryReview";
+import { clearBrowserKeys, loadBrowserKeys, saveBrowserKeys } from "./keyVault";
+import { providerById } from "./providers";
 import { buildSystemPrompt, openingInstruction } from "./prompt";
 import { applyThemeToDom, DEFAULT_APPEARANCE } from "./themes";
 import type {
@@ -28,114 +31,20 @@ import type {
   SourceDoc,
   Toast,
 } from "./types";
-import { uid } from "./types";
+import { MEMORY_META, uid } from "./types";
 
-import { migrateStorybookSettings } from "./storybookSettings";
 import { IS_DORAEMON_APP_PREVIEW } from "./previewMode";
-
-const KEY = "first-principles-v1";
-
-const DEFAULT_SETTINGS: Settings = {
-  experienceVersion: 1,
-  providerId: "openai",
-  models: {
-    openai: "gpt-5.2",
-    anthropic: "claude-sonnet-5-5",
-    gemini: "gemini-2.5-flash",
-    groq: "openai/gpt-oss-120b",
-    openrouter: "google/gemini-2.5-flash",
-    deepseek: "deepseek-chat",
-    mistral: "mistral-small-latest",
-    ollama: "llama3.2",
-    custom: "custom-model",
-  },
-  temperature: 0.6,
-  topP: 1,
-  maxTokens: 8192,
-  stream: true,
-  theme: "doraemon",
-  appearance: { ...DEFAULT_APPEARANCE },
-  customBaseUrl: "http://localhost:1234/v1",
-  customModel: "local-model",
-  strictCheckpoint: true,
-  showFigures: true,
-};
-
-function normalizeSettings(input: Partial<Settings> | undefined): Settings {
-  input = migrateStorybookSettings(input);
-  const merged: Settings = {
-    ...DEFAULT_SETTINGS,
-    ...(input ?? {}),
-    models: { ...DEFAULT_SETTINGS.models, ...(input?.models ?? {}) },
-    appearance: { ...DEFAULT_APPEARANCE, ...(input?.appearance ?? {}) },
-  };
-
-  if (merged.providerId === "demo" || !PROVIDERS.some((p) => p.id === merged.providerId)) {
-    merged.providerId = PROVIDERS[0].id;
-  }
-  const provider = PROVIDERS.find((p) => p.id === merged.providerId) ?? PROVIDERS[0];
-  merged.models = { ...merged.models };
-  delete merged.models.demo;
-  if (!merged.models[provider.id]) merged.models[provider.id] = provider.models[0].id;
-  return merged;
-}
-
-export function blankSession(title = "Untitled study"): Session {
-  const now = Date.now();
-  return {
-    id: uid(),
-    title,
-    topic: "",
-    level: "",
-    goal: "",
-    timeBudget: "",
-    mode: "chat",
-    messages: [],
-    memory: [],
-    problems: [],
-    sources: [],
-    createdAt: now,
-    updatedAt: now,
-    started: false,
-  };
-}
-
-function hideSetupInstruction(session: Session): Session {
-  const expected = openingInstruction(session);
-  let firstUserMessage = true;
-  return {
-    ...session,
-    messages: session.messages.map((message) => {
-      if (message.role !== "user") return message;
-      const isOpening = message.content === expected || (firstUserMessage && message.content.startsWith("Help me understand **"));
-      firstUserMessage = false;
-      return isOpening ? { ...message, hidden: true } : message;
-    }),
-  };
-}
-
-function normalizeStoredSession(session: Session): Session {
-  const normalized = {
-    ...session,
-    // Older saved exam sessions become the Direct answers flow.
-    mode: session.mode === "understanding" ? "understanding" : "chat",
-  } as Session & { examStyle?: unknown };
-  delete normalized.examStyle;
-  return normalized;
-}
-
-function load(): { sessions: Session[]; activeId: string; settings: Settings; keys: Record<string, string> } | null {
-  if (IS_DORAEMON_APP_PREVIEW) return null;
-  try {
-    const r = localStorage.getItem(KEY);
-    if (!r) return null;
-    const p = JSON.parse(r);
-    if (!p?.sessions?.length) return null;
-    return { ...p, sessions: p.sessions.map(normalizeStoredSession) };
-  } catch {
-    return null;
-  }
-}
+import {
+  blankSession,
+  DEFAULT_SETTINGS,
+  duplicateSessionData,
+  hideSetupInstruction,
+  loadWorkspace,
+  normalizeSettings,
+  normalizeStoredSession,
+  WORKSPACE_KEY as KEY,
+} from "./storePersistence";
+export { blankSession };
 
 interface Store {
   sessions: Session[];
@@ -208,11 +117,15 @@ export const useStore = () => {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const auth = useAuth();
-  const boot = useMemo(load, []);
+  const boot = useMemo(loadWorkspace, []);
   const [sessions, setSessions] = useState<Session[]>(() => boot?.sessions ?? [blankSession()]);
   const [activeId, setActiveId] = useState<string>(() => boot?.activeId ?? "");
   const [settings, setSettingsState] = useState<Settings>(() => normalizeSettings(boot?.settings));
-  const [keys, setKeys] = useState<Record<string, string>>(() => boot?.keys ?? {});
+  // Browser keys live only in the encrypted vault (keyVault.ts) — never in
+  // the localStorage blob. Any legacy plaintext keys still in the old blob
+  // are migrated by the vault loader below and scrubbed on next persist.
+  const [keys, setKeys] = useState<Record<string, string>>(() => ({}));
+  const keysHydratedRef = useRef(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState(false);
   const [dueCount, setDueCount] = useState(0);
@@ -246,13 +159,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (IS_DORAEMON_APP_PREVIEW) return;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ sessions: sessions.slice(0, 40), activeId, settings, keys }));
+        localStorage.setItem(KEY, JSON.stringify({ sessions: sessions.slice(0, 40), activeId, settings }));
       } catch {
         /* quota */
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [sessions, activeId, settings, keys]);
+  }, [sessions, activeId, settings]);
+
+  // Hydrate browser keys from the encrypted vault (migrating any legacy
+  // plaintext keys still sitting in the old localStorage blob).
+  useEffect(() => {
+    if (IS_DORAEMON_APP_PREVIEW) {
+      keysHydratedRef.current = true;
+      return;
+    }
+    let cancelled = false;
+    let legacyRaw: string | null = null;
+    try {
+      legacyRaw = localStorage.getItem(KEY);
+    } catch {
+      /* storage unavailable */
+    }
+    void loadBrowserKeys(legacyRaw).then((loaded) => {
+      if (cancelled) return;
+      // Merge under anything the student typed before hydration finished.
+      setKeys((prev) => ({ ...loaded, ...prev }));
+      keysHydratedRef.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist keys encrypted at rest; never before hydration, so an empty
+  // initial state can never wipe a stored vault.
+  useEffect(() => {
+    if (IS_DORAEMON_APP_PREVIEW || !keysHydratedRef.current) return;
+    const t = setTimeout(() => {
+      void saveBrowserKeys(keys);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [keys]);
 
   // Hydrate workspace from SQLite server whenever auth logs in or refreshes
   useEffect(() => {
@@ -495,19 +443,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           s.id === activeIdRef.current
             ? {
                 ...s,
-                memory: s.memory.map((m) => {
-                  if (m.id !== id) return m;
-                  const days = ok ? (m.reviews === 0 ? 1 : m.reviews === 1 ? 4 : Math.round((m.intervalDays ?? 1) * 2.5)) : 0.5;
-                  return {
-                    ...m,
-                    reviews: m.reviews + 1,
-                    lastReview: now,
-                    intervalDays: days,
-                    nextReview: now + days * 86400_000,
-                    settled: ok,
-                    kind: ok ? ("known" as MemoryKind) : m.kind,
-                  };
-                }),
+                memory: s.memory.map((m) => (m.id === id ? { ...m, ...scheduleReview(m, ok, now) } : m)),
               }
             : s,
         ),
@@ -942,16 +878,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const low = t.toLowerCase();
-      if (/\bi'?m lost\b|\bi don'?t (get|understand)\b|\bno idea\b/.test(low))
-        addMemory("gap", s.topic ? `${s.topic}: ${t.slice(0, 140)}` : t.slice(0, 140));
-      else if (/\bi already know\b|\bi remember\b|\bwe covered\b/.test(low)) addMemory("known", t.slice(0, 160));
-      else if (/\bmy course\b|\bmy lecturer\b|\bin lecture\b|\bthe notes say\b/.test(low))
-        addMemory("term", t.slice(0, 160));
+      const cue = detectMemoryCue(t, s.topic || undefined);
+      if (cue) {
+        const alreadyLogged = s.memory.some(
+          (m) => m.kind === cue.kind && m.text.toLowerCase() === cue.text.toLowerCase(),
+        );
+        addMemory(cue.kind, cue.text, "auto");
+        if (!alreadyLogged) {
+          const short = cue.text.length > 90 ? `${cue.text.slice(0, 87)}…` : cue.text;
+          toast("info", `Logged to memory (${MEMORY_META[cue.kind].label.toLowerCase()}): ${short} — adjust it anytime in Memory.`);
+        }
+      }
 
       void runBrowser(history, sid, aid);
     },
-    [busy, addMemory, runBrowser, runServerStream],
+    [busy, addMemory, runBrowser, runServerStream, toast],
   );
 
   const sendRef = useRef(send);
@@ -1127,7 +1068,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             sessions: next.slice(0, 40),
             activeId: activeIdRef.current,
             settings: settingsRef.current,
-            keys: keysRef.current,
           }),
         );
       } catch (e) {
@@ -1164,17 +1104,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const src = sessionsRef.current.find((s) => s.id === id);
       if (!src) return;
-      const copy: Session = {
-        ...src,
-        id: uid(),
-        title: src.title + " (copy)",
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        messages: src.messages.map((m) => ({ ...m, id: uid(), streaming: false })),
-        memory: src.memory.map((m) => ({ ...m, id: uid() })),
-        problems: src.problems.map((p) => ({ ...p, id: uid() })),
-        sources: src.sources.map((d) => ({ ...d, id: uid() })),
-      };
+      const copy: Session = duplicateSessionData(src);
       setSessions((prev) => [copy, ...prev]);
       setActiveId(copy.id);
     },
@@ -1238,6 +1168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const wipe = useCallback(() => {
     if (!IS_DORAEMON_APP_PREVIEW) localStorage.removeItem(KEY);
+    void clearBrowserKeys();
     const s = blankSession();
     setSessions([s]);
     setActiveId(s.id);

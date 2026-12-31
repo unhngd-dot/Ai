@@ -1,3 +1,4 @@
+import { isReasoningModel } from "./modelReasoning";
 import { providerById } from "./providers";
 import type { Attachment, ChatMessage, ProviderDef, Session } from "./types";
 
@@ -28,7 +29,7 @@ export interface StreamResult {
 const est = (s: string) => Math.max(1, Math.round(s.length / 3.8));
 const raw = (u: string) => u.slice(u.indexOf(",") + 1);
 const trim = (s: string) => s.replace(/\/+$/, "");
-const isReasoning = (m: string) => /^(o\d|gpt-[56])/i.test(m);
+const isReasoning = isReasoningModel;
 
 export class ApiError extends Error {
   status: number;
@@ -358,15 +359,19 @@ export async function generateImageDirect(args: {
     }
   }
 
-  if (pid === "openai" && key) {
+  const openAiBase =
+    pid === "custom" ? trim(args.customBaseUrl || providerById("custom").baseUrl) : trim(providerById(pid).baseUrl);
+  if ((pid === "openai" || pid === "custom") && openAiBase && (key || pid === "custom")) {
     for (const imgModel of ["gpt-image-2.5-sunburst", "gpt-image-1", "dall-e-3"]) {
       const body =
         imgModel === "dall-e-3"
           ? { model: imgModel, prompt: styled, n: 1, size: "1024x1024", response_format: "b64_json" }
           : { model: imgModel, prompt: styled, n: 1, size: "1536x1024", output_format: "png" };
-      const res = await fetch("https://api.openai.com/v1/images/generations", {
+      const res = await fetch(`${openAiBase}/images/generations`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        headers: key
+          ? { "Content-Type": "application/json", Authorization: `Bearer ${key}` }
+          : { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       if (!res.ok) {
@@ -383,7 +388,7 @@ export async function generateImageDirect(args: {
   if (pid === "gemini" && key) {
     for (const imgModel of ["gemini-3.1-flash-image", "gemini-3-pro-image", "gemini-2.5-flash-image"]) {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent`,
+        `${trim(providerById("gemini").baseUrl)}/models/${encodeURIComponent(imgModel)}:generateContent`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },

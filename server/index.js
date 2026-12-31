@@ -369,7 +369,7 @@ app.delete("/api/messages/:id", (req, res) => {
 });
 
 const memoryKinds = new Set(["known", "gap", "misconception", "preference", "goal", "term"]);
-const memorySources = new Set(["student", "tutor", "setup", "check"]);
+const memorySources = new Set(["student", "tutor", "setup", "check", "auto"]);
 
 app.post("/api/sessions/:sid/memory", (req, res) => {
   const session = ensureSession(req.user.id, req.params.sid);

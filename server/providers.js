@@ -54,8 +54,20 @@ function validateBase(value) {
   return base;
 }
 
-function reasoningModel(model) {
-  return /^(o\d|gpt-[56])/i.test(model || "");
+/**
+ * Detects OpenAI-style reasoning models (reject temperature/top_p, expect
+ * max_completion_tokens). Handles vendor-prefixed ids ("openai/gpt-5.2")
+ * and excludes chat/gpt-oss variants that accept sampling parameters.
+ * Keep in sync with isReasoningModel() in src/lib/modelReasoning.ts.
+ */
+export function reasoningModel(model) {
+  const bare = String(model || "").trim().toLowerCase().split("/").pop() || "";
+  if (!bare) return false;
+  if (/^gpt-oss(?:\b|-)/.test(bare)) return false;
+  if (/^gpt-\d+-chat(?:\b|-)/.test(bare)) return false;
+  if (/^o\d/.test(bare)) return true;
+  if (/^gpt-[5-9](?:\.|-|$)/.test(bare)) return true;
+  return false;
 }
 
 function messageContent(message, provider) {
@@ -299,8 +311,10 @@ export async function generateProviderImage({ providerId, key, customBaseUrl, mo
   if (!cleanPrompt) throw new ProviderError("Describe the illustration first.", 400);
   const styled = `Clear university textbook educational diagram on a warm ivory background with crisp labels: ${cleanPrompt}`;
 
-  if (providerId === "openai" || providerId === "openrouter") {
-    const base = providerId === "openai" ? "https://api.openai.com/v1" : cleanBase(provider.baseUrl);
+  if (providerId === "openai" || providerId === "openrouter" || providerId === "custom") {
+    // Respect the configured endpoint: custom gateways/proxies may front the
+    // images API, and the catalog base URL is the single source of truth.
+    const base = providerId === "custom" ? validateBase(customBaseUrl) : cleanBase(provider.baseUrl);
     for (const imageModel of ["gpt-image-1", "dall-e-3"]) {
       let response;
       try {

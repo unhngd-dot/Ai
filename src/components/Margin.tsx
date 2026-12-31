@@ -143,7 +143,8 @@ function AccountTab() {
           try {
             const payload = b.payload as { sessions?: unknown[] };
             if (!payload?.sessions?.length) throw new Error("That backup has no studies in it.");
-            localStorage.setItem("first-principles-v1", JSON.stringify(payload));
+            const { keys: _backedUpKeys, ...withoutKeys } = payload as { sessions?: unknown[]; keys?: unknown };
+            localStorage.setItem("first-principles-v1", JSON.stringify(withoutKeys));
             s.toast("ok", "Backup restored — reloading");
             setTimeout(() => location.reload(), 600);
           } catch (e: any) {
@@ -359,6 +360,7 @@ function Item({ id }: { id: string }) {
           )}
           <div className="mt-1 flex items-center gap-1.5">
             <Tag tone="ink">{meta.label.toLowerCase()}</Tag>
+            {m.source === "auto" && <Tag tone="ink">auto-logged · tap ✎ to fix</Tag>}
             {m.settled && <Tag tone="ok">confirmed</Tag>}
             {m.reviews > 0 && (
               <span className="text-[10px] text-ink3">
@@ -645,7 +647,7 @@ function ApiTab() {
                 ? "Server already provides a default key for this provider — or save your own below."
                 : "Paste your key and click Save to vault so it encrypts on the server."
             : p.needsKey
-              ? "Saved in this browser's localStorage only."
+              ? "Encrypted at rest in this browser (device key in IndexedDB — never in localStorage). Anyone who can run code in this browser could still read it, so prefer the server vault on shared machines."
               : "Not needed for this endpoint."
         }
         right={
