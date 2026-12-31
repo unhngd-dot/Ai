@@ -7,13 +7,13 @@ describe("companion presentation timing (never delays message delivery)", () => 
     let frame = step(thinking, "celebrate", 20);
     expect(frame.mood).toBe("thinking");
     expect(frame.queue).toEqual(["writing", "celebrate"]);
-    frame = step(frame, "celebrate", 900);
+    frame = step(frame, "celebrate", 1800);
     expect(frame.mood).toBe("writing");
-    frame = step(frame, "celebrate", 2100);
+    frame = step(frame, "celebrate", 4400);
     expect(frame.mood).toBe("celebrate");
-    frame = step(frame, "waiting", 2200);
+    frame = step(frame, "waiting", 4500);
     expect(frame.mood).toBe("celebrate");
-    expect(step(frame, "waiting", 4500).mood).toBe("waiting");
+    expect(step(frame, "waiting", 9400).mood).toBe("waiting");
   });
   it("lets long-running streams move to writing without extra waiting", () => {
     const frame = step(thinking, "writing", 4000);

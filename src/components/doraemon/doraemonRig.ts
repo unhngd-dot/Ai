@@ -78,12 +78,18 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   const eyes = new THREE.Group();
   head.add(eyes);
   eyes.name = "open-eyes";
+  eyes.position.y = 0.49;
+  const eyeWhite = new THREE.MeshPhysicalMaterial({ color: "#fffef9", roughness: 0.25, clearcoat: 0.35 });
+  const pupilInk = new THREE.MeshPhysicalMaterial({ color: "#101f2a", roughness: 0.14, clearcoat: 0.85 });
+  const glint = new THREE.MeshBasicMaterial({ color: "#e5f7ff" });
   const pupils: THREE.Mesh[] = [];
   [-1, 1].forEach(side => {
-    ball(head, ink, [side * 0.232, 0.49, 0.897], [0.249, 0.334, 0.143]);
-    ball(head, white, [side * 0.232, 0.49, 0.912], [0.234, 0.319, 0.14]);
-    const pupil = ball(eyes, ink, [side * 0.117, 0.46, 1.046], [0.066, 0.115, 0.034]);
-    ball(pupil, white, [-0.2, 0.3, 0.83], [0.27, 0.2, 0.2]);
+    ball(eyes, ink, [side * 0.232, 0, 0.897], [0.249, 0.334, 0.143]);
+    ball(eyes, eyeWhite, [side * 0.232, 0, 0.912], [0.234, 0.319, 0.14]);
+    const pupil = ball(eyes, pupilInk, [side * 0.17, -0.03, 1.062], [0.067, 0.116, 0.035]);
+    pupil.name = side < 0 ? "left-pupil" : "right-pupil";
+    ball(pupil, white, [-0.24, 0.32, 0.88], [0.29, 0.21, 0.16]).name = "eye-catchlight";
+    ball(pupil, glint, [0.30, -0.34, 0.91], [0.13, 0.11, 0.10]).name = "eye-bounce-light";
     pupils.push(pupil);
   });
   const closedEyes = new THREE.Group();
@@ -111,15 +117,64 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   mouthShape.quadraticCurveTo(0, -0.59, 0.63, -0.12);
   mouthShape.bezierCurveTo(0.48, -0.65, 0.25, -0.73, 0, -0.74);
   mouthShape.bezierCurveTo(-0.25, -0.73, -0.48, -0.65, -0.63, -0.12);
-  const mouthGeometry = new THREE.ShapeGeometry(mouthShape, 32);
-  const mouthPositions = mouthGeometry.getAttribute("position");
-  for (let i = 0; i < mouthPositions.count; i++) {
-    mouthPositions.setZ(i, faceZ(mouthPositions.getX(i), mouthPositions.getY(i)) + 0.005);
+  function mouthPatch(shape: THREE.Shape, material: THREE.Material, offset: number, name: string) {
+    // Boundary-only triangulation makes large chords sink behind the rounded white
+    // muzzle. Subdivide the INTERIOR before projecting, so no white stripe cuts
+    // through the cavity or tongue when viewed head-on or from the side.
+    const baseGeometry = new THREE.ShapeGeometry(shape, 28);
+    const flat = baseGeometry.toNonIndexed();
+    baseGeometry.dispose();
+    const source = flat.getAttribute("position");
+    const vertices: number[] = [];
+    function triangle(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, depth: number) {
+      if (!depth) {
+        for (const [x, y] of [[ax, ay], [bx, by], [cx, cy]]) vertices.push(x, y, faceZ(x, y) + offset);
+        return;
+      }
+      const abx = (ax + bx) / 2, aby = (ay + by) / 2;
+      const bcx = (bx + cx) / 2, bcy = (by + cy) / 2;
+      const cax = (cx + ax) / 2, cay = (cy + ay) / 2;
+      triangle(ax, ay, abx, aby, cax, cay, depth - 1);
+      triangle(abx, aby, bx, by, bcx, bcy, depth - 1);
+      triangle(cax, cay, bcx, bcy, cx, cy, depth - 1);
+      triangle(abx, aby, bcx, bcy, cax, cay, depth - 1);
+    }
+    for (let i = 0; i < source.count; i += 3) triangle(source.getX(i), source.getY(i), source.getX(i + 1), source.getY(i + 1), source.getX(i + 2), source.getY(i + 2), 3);
+    flat.dispose();
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    const normals: number[] = [];
+    for (let i = 0; i < vertices.length; i += 3) {
+      const x = vertices[i], y = vertices[i + 1];
+      const radius = Math.sqrt(Math.max(0.001, 1 - (x / 0.97) ** 2 - ((y + 0.03) / 0.88) ** 2));
+      const normal = new THREE.Vector3(0.54 * x / (0.97 ** 2 * radius), 0.54 * (y + 0.03) / (0.88 ** 2 * radius), 1).normalize();
+      normals.push(normal.x, normal.y, normal.z);
+    }
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+    const patch = new THREE.Mesh(geometry, material);
+    patch.name = name;
+    openMouth.add(patch);
+    return patch;
   }
-  mouthGeometry.computeVertexNormals();
-  const mouthMaterial = new THREE.MeshStandardMaterial({ color: "#7b253a", roughness: 0.8, side: THREE.DoubleSide });
-  openMouth.add(new THREE.Mesh(mouthGeometry, mouthMaterial));
-  ball(openMouth, pink, [0, -0.61, faceZ(0, -0.61) + 0.026], [0.24, 0.105, 0.035]);
+  const mouthMaterial = new THREE.MeshStandardMaterial({ color: "#67263a", roughness: 0.72, side: THREE.DoubleSide });
+  mouthPatch(mouthShape, mouthMaterial, 0.018, "mouth-cavity");
+  // A clean ink lip, shaded palate, and curved two-lobed tongue sit on the muzzle.
+  // No floating sphere or flat plane cutting through the face.
+  const mouthOutline = mouthShape.getPoints(48).map(point => new THREE.Vector3(point.x, point.y, faceZ(point.x, point.y) + 0.027));
+  line(openMouth, mouthOutline, 0.014).name = "mouth-outline";
+  const palate = new THREE.Shape();
+  palate.moveTo(-0.42, -0.29);
+  palate.quadraticCurveTo(0, -0.48, 0.42, -0.29);
+  palate.quadraticCurveTo(0, -0.58, -0.42, -0.29);
+  mouthPatch(palate, new THREE.MeshStandardMaterial({ color: "#401a2b", roughness: 0.9, side: THREE.DoubleSide }), 0.026, "palate-shadow");
+  const tongue = new THREE.Shape();
+  tongue.moveTo(-0.235, -0.62);
+  tongue.bezierCurveTo(-0.23, -0.53, -0.07, -0.52, 0, -0.57);
+  tongue.bezierCurveTo(0.07, -0.52, 0.23, -0.53, 0.235, -0.62);
+  tongue.quadraticCurveTo(0.18, -0.705, 0, -0.71);
+  tongue.quadraticCurveTo(-0.18, -0.705, -0.235, -0.62);
+  mouthPatch(tongue, pink, 0.035, "tongue");
+  line(openMouth, [-0.58, -0.61, -0.635].map(y => new THREE.Vector3(0, y, faceZ(0, y) + 0.045)), 0.007, mouthMaterial).name = "tongue-crease";
   [-1, 1].forEach(side => {
     for (let row = 0; row < 3; row++) {
       const y = 0.06 - row * 0.18;
@@ -185,7 +240,7 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
   }
 
   function update(time: number, mood: DoraemonMood, yaw: number) {
-    const wave = Math.sin(time * 2);
+    const wave = Math.sin(time * 1.25);
     character.position.y = 0.025 * Math.sin(time * 2.2);
     character.rotation.set(0, yaw, 0);
     character.scale.set(1, 1 + 0.006 * wave, 1);
@@ -193,7 +248,10 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
     left.pivot.rotation.set(0, 0, -0.04 + 0.04 * wave);
     right.pivot.rotation.set(0, 0, 0.04 - 0.04 * wave);
     bell.rotation.z = 0.035 * wave;
-    const blink = time % 4.7 > 4.5;
+    const blinkPhase = time % 5.8;
+    const blinkAmount = blinkPhase > 5.45 ? Math.sin((blinkPhase - 5.45) / 0.35 * Math.PI) : 0;
+    const blink = blinkAmount > 0.88;
+    eyes.scale.y = 1 - 0.92 * blinkAmount;
     const smiling = mood === "celebrate";
     eyes.visible = !blink && !smiling && mood !== "sleepy";
     closedEyes.visible = !eyes.visible;
@@ -201,8 +259,8 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
     closedEyes.scale.y = mood === "sleepy" ? -0.45 : 1;
     closedEyes.position.y = mood === "sleepy" ? 0.69 : 0;
     pupils.forEach((pupil, i) => {
-      pupil.position.x = (i === 0 ? -0.117 : 0.117) + (mood === "thinking" ? 0.045 : Math.sin(time * 0.65) * 0.018);
-      pupil.position.y = mood === "thinking" ? 0.53 : 0.46;
+      pupil.position.x = (i === 0 ? -0.17 : 0.17) + (mood === "thinking" ? 0.028 * Math.sin(Math.min(time / 1.8, 1) * Math.PI / 2) : Math.sin(time * 0.30) * 0.012);
+      pupil.position.y = mood === "thinking" ? 0.035 : -0.03;
     });
     openMouth.visible = smiling;
     smileLine.visible = !smiling;
@@ -216,24 +274,28 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
     } else if (mood === "writing") {
       head.rotation.x = 0.12;
       head.rotation.z = -0.05;
-      right.pivot.rotation.set(-0.7, 0.2, 0.65 + 0.1 * Math.sin(time * 8));
+      right.pivot.rotation.set(-0.7, 0.2, 0.65 + 0.1 * Math.sin(time * 3.2));
       left.pivot.rotation.z = -0.25;
     } else if (mood === "waiting") {
       head.rotation.z = 0.09;
-      right.pivot.rotation.z = 2.1 + 0.2 * Math.sin(time * 5);
-      right.pivot.rotation.x = -0.2;
+      // A single welcoming gesture, then attentive stillness, not an endless wave.
+      const waveOnce = Math.sin(Math.min(time / 3.8, 1) * Math.PI);
+      right.pivot.rotation.z = 0.2 + 1.4 * waveOnce;
+      right.pivot.rotation.x = -0.15 * waveOnce;
     } else if (mood === "celebrate") {
       character.position.y = 0.19 + 0.12 * Math.sin(time * 3);
       character.rotation.z = 0.04 * Math.sin(time * 3);
-      left.pivot.rotation.z = -1.6 - 0.15 * wave;
-      right.pivot.rotation.z = 1.6 + 0.15 * wave;
-      bell.rotation.z = 0.15 * Math.sin(time * 5);
+      const delight = Math.sin(Math.min(time / 5, 1) * Math.PI);
+      left.pivot.rotation.z = -0.25 - 0.8 * delight;
+      right.pivot.rotation.z = 0.25 + 0.8 * delight;
+      head.rotation.x = -0.04 + 0.055 * Math.sin(Math.min(time, 4) * Math.PI / 2);
+      bell.rotation.z = 0.07 * Math.sin(time * 2);
       rotor.rotation.y = time * 35;
       sparkles.children.forEach((star, i) => {
-        const a = time * 0.6 + i * Math.PI * 2 / 7;
+        const a = time * 0.22 + i * Math.PI * 2 / 7;
         star.position.set(Math.cos(a) * 1.65, 2.0 + Math.sin(a * 2) * 1.15, Math.sin(a) * 0.7);
-        star.rotation.set(0.1, time + i, Math.sin(time + i) * 0.3);
-        star.scale.setScalar(0.7 + 0.25 * Math.sin(time * 3 + i));
+        star.rotation.set(0.1, time * 0.35 + i, Math.sin(time * 0.4 + i) * 0.2);
+        star.scale.setScalar((0.65 + 0.15 * Math.sin(time * 1.2 + i)) * Math.min(time / 0.8, 1));
       });
     } else if (mood === "sleepy") {
       head.rotation.z = 0.13;
@@ -251,5 +313,28 @@ export function createDoraemon({ compact = false, grounded = false }: { compact?
       copter.visible = false;
     }
   }
-  return { root, update };
+  // Blend from the actual outgoing pose, not a neutral reset. This also preserves
+  // the current pose if paused halfway through a reaction.
+  update(0, "idle", 0);
+  const articulated = [character, head, left.pivot, right.pivot, bell, eyes, closedEyes, ...pupils];
+  let previousMood: DoraemonMood | null = null;
+  let transitionAge = 1;
+  const snapshot = () => articulated.map(part => ({ position: part.position.clone(), rotation: part.quaternion.clone(), scale: part.scale.clone() }));
+  let from = snapshot();
+  function updateSmooth(time: number, mood: DoraemonMood, yaw: number, delta: number) {
+    if (previousMood !== mood) {
+      from = snapshot();
+      transitionAge = previousMood === null && mood === "idle" ? 1 : 0;
+      previousMood = mood;
+    }
+    transitionAge = Math.min(1, transitionAge + Math.max(0, delta) / 0.95);
+    update(time, mood, yaw);
+    const weight = transitionAge * transitionAge * (3 - 2 * transitionAge);
+    articulated.forEach((part, i) => {
+      part.position.lerp(from[i].position, 1 - weight);
+      part.quaternion.slerp(from[i].rotation, 1 - weight);
+      part.scale.lerp(from[i].scale, 1 - weight);
+    });
+  }
+  return { root, update, updateSmooth };
 }

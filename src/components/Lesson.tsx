@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { normalizeMathMarkdown } from "../lib/lessonMath";
+import { normalizeLessonMarkdown, figureKind } from "../lib/lessonMarkdown";
 import { ErrorBoundary } from "./ErrorBoundary";
 import {
   PlotBlock,
@@ -115,35 +115,36 @@ function Pre({ children, showFigures = true }: { children?: any; showFigures?: b
   }
 
   if (showFigures) {
-    if (lang === "plot" || lang === "graph" || lang === "figure") {
+    const kind = figureKind(lang, raw);
+    if (kind === "plot") {
       return (
         <ErrorBoundary compact fallbackTitle="Could not render plot">
           <PlotBlock body={raw} />
         </ErrorBoundary>
       );
     }
-    if (lang === "diagram" || lang === "flow" || lang === "map") {
+    if (kind === "diagram") {
       return (
         <ErrorBoundary compact fallbackTitle="Could not render diagram">
           <DiagramBlock body={raw} />
         </ErrorBoundary>
       );
     }
-    if (lang === "mermaid") {
+    if (kind === "mermaid") {
       return (
         <ErrorBoundary compact fallbackTitle="Could not render Mermaid diagram">
           <MermaidBlock code={raw} />
         </ErrorBoundary>
       );
     }
-    if (lang === "image" || lang === "illustration") {
+    if (kind === "image") {
       return (
         <ErrorBoundary compact fallbackTitle="Could not render illustration block">
           <ImageGenBlock prompt={raw} />
         </ErrorBoundary>
       );
     }
-    if (lang === "svg" || ((lang === "xml" || lang === "html") && /<svg[\s>]/i.test(raw))) {
+    if (kind === "svg") {
       return (
         <ErrorBoundary compact fallbackTitle="Could not render SVG figure">
           <SvgFigureBlock code={raw} />
@@ -228,69 +229,6 @@ function CalloutBlock({ children }: any) {
       {restSiblings}
     </div>
   );
-}
-
-/**
- * Normalizes LLM output quirks before markdown parsing:
- * 1) Moves fence metadata from ```plot f(x)=... onto the first line inside the fence.
- * 2) Converts LaTeX \[...\] and \(...\) delimiters (outside code blocks) to $$...$$ and $...$ for remark-math.
- */
-const FIGURE_FENCES = new Set([
-  "plot",
-  "graph",
-  "figure",
-  "diagram",
-  "flow",
-  "map",
-  "mermaid",
-  "svg",
-  "image",
-  "illustration",
-]);
-
-function normalizeLessonMarkdown(src: string, streaming = false): string {
-  const lines = normalizeMathMarkdown(src).split("\n");
-  const out: string[] = [];
-  let inCode = false;
-  let fenceLang = "";
-  let fenceOpenIndex = -1;
-
-  for (const line of lines) {
-    const open = /^\s*```(\w*)(?:\s+(.+))?$/.exec(line);
-    if (!inCode && open) {
-      inCode = true;
-      fenceLang = open[1].toLowerCase();
-      fenceOpenIndex = out.length;
-      const meta = (open[2] || "").trim();
-      out.push("```" + fenceLang);
-      if (meta && (fenceLang === "plot" || fenceLang === "graph" || fenceLang === "figure")) {
-        out.push(meta);
-      } else if (meta && (fenceLang === "diagram" || fenceLang === "flow" || fenceLang === "map")) {
-        out.push(/^label\s*:/i.test(meta) ? meta : `label: ${meta}`);
-      }
-      continue;
-    }
-    if (inCode && /^\s*```\s*$/.test(line)) {
-      inCode = false;
-      fenceLang = "";
-      fenceOpenIndex = -1;
-      out.push(line);
-      continue;
-    }
-    if (inCode) {
-      out.push(line);
-      continue;
-    }
-    out.push(line);
-  }
-
-  // While actively streaming an unclosed visual fence, swap it with a steady placeholder
-  // until the closing ``` arrives so partial syntax never flashes errors or crashes.
-  if (streaming && inCode && fenceOpenIndex >= 0 && FIGURE_FENCES.has(fenceLang)) {
-    out.splice(fenceOpenIndex, out.length - fenceOpenIndex, "```figureloading", fenceLang, "```");
-  }
-
-  return out.join("\n");
 }
 
 const Lesson = memo(function Lesson({

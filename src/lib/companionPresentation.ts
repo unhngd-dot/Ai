@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 export type Reaction = "idle" | "thinking" | "writing" | "waiting" | "celebrate";
 export interface ReactionFrame { mood: Reaction; since: number; queue: Reaction[] }
-export const REACTION_DWELL: Partial<Record<Reaction, number>> = { thinking: 900, writing: 1200, celebrate: 2400 };
+export const REACTION_DWELL: Partial<Record<Reaction, number>> = { thinking: 1800, writing: 2600, celebrate: 5000 };
 
 /** Presentation only. Never touches requests, message buffers, or streaming flags. */
 export function scheduleReaction(frame: ReactionFrame, target: Reaction, now: number, reset = false): ReactionFrame {

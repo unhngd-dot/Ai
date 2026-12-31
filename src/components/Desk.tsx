@@ -162,21 +162,14 @@ function Turn({ m }: { m: ChatMessage }) {
     );
   }
 
-  const catMood: "thinking" | "writing" | "happy" | "idle" = m.streaming
-    ? m.content
-      ? "writing"
-      : "thinking"
-    : "happy";
-
   return (
     <div className="rise group story-assistant-turn">
       <div className="mb-2 flex items-center gap-2">
-        <CatAvatar size={24} mood={catMood} />
+        <CatAvatar size={24} mood="idle" />
         <span className="smallcaps text-ink3">{CAT_NAME}</span>
-        {m.streaming && !m.content && s.settings.appearance?.catEnabled !== false && (
-          <span className="flex items-center gap-1.5" aria-label={`${CAT_NAME} is thinking…`}>
-            <CatMascot mood="thinking" size={34} />
-            <span className="text-[11px] italic text-ink3">Thinking…</span>
+        {m.streaming && !m.content && (
+          <span role="status" className={s.settings.appearance?.catEnabled === false ? "text-[11px] italic text-ink3" : "sr-only"}>
+            Thinking…
           </span>
         )}
         {m.stopped && <Tag tone="ochre">stopped</Tag>}

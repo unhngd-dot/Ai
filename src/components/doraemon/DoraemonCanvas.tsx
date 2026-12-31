@@ -109,6 +109,7 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
     let visible = true;
     const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; needsRender = true; });
     visibility.observe(container);
+    let firstPose = true;
     let frame = 0, time = 0, previous = performance.now(), report = 0, lastDraw = 0;
     let previousPlaying = latest.current.playing;
     let previousMood = latest.current.mood, previousReplay = latest.current.replay, previousView = latest.current.view;
@@ -127,7 +128,8 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
       lastDraw = now;
       const delta = Math.min((now - previous) / 1000, 0.05);
       previous = now;
-      if (current.mood !== previousMood || current.replay !== previousReplay) {
+      const poseChanged = current.mood !== previousMood || current.replay !== previousReplay;
+      if (poseChanged) {
         time = 0;
         needsRender = true;
         previousMood = current.mood;
@@ -144,7 +146,9 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
       const targetYaw = embedded ? 0 : (current.view === "front" ? 0 : -0.38) + manualYaw;
       yaw += (targetYaw - yaw) * (1 - Math.exp(-delta * 10));
       if (current.playing || needsRender || Math.abs(targetYaw - yaw) > 0.001 || dragging) {
-        rig.update(time, current.mood, yaw);
+        if (current.playing) rig.updateSmooth(time, current.mood, yaw, delta);
+        else if (firstPose || poseChanged || !embedded) rig.update(time, current.mood, yaw);
+        firstPose = false;
         renderer.render(scene, camera);
         needsRender = false;
       }

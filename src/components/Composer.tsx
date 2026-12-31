@@ -7,7 +7,6 @@ import { providerById } from "../lib/providers";
 import type { Attachment } from "../lib/types";
 import { uid } from "../lib/types";
 import { cn } from "../utils/cn";
-import { CatMascot } from "./CatMascot";
 
 const LANDED = [
   { id: "clicked", label: "Understood", kind: "known" as const, msg: "That made sense — carry on with the next idea." },
@@ -365,12 +364,6 @@ export default function Composer({ onActivityChange }: { onActivityChange: (acti
             <div className="ml-auto flex items-center gap-2">
               {s.busy ? (
                 <div className="flex items-center gap-2">
-                  {s.settings.appearance?.catEnabled !== false && (
-                    <CatMascot
-                      mood={s.session?.messages[s.session?.messages.length - 1]?.content ? "writing" : "thinking"}
-                      size={s.settings.appearance?.catSize === "small" ? 30 : s.settings.appearance?.catSize === "large" ? 46 : 38}
-                    />
-                  )}
                   <button
                     type="button"
                     onClick={s.stop}

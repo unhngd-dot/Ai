@@ -40,6 +40,55 @@ describe("Doraemon animation rig", () => {
     });
   });
 
+  it("gives eyes two catchlights and the mouth curved interior details", () => {
+    withRig(rig => {
+      for (const name of ["left-pupil", "right-pupil", "mouth-cavity", "palate-shadow", "tongue", "tongue-crease", "mouth-outline"]) {
+        expect(rig.root.getObjectByName(name), name).toBeTruthy();
+      }
+      const pupil = rig.root.getObjectByName("left-pupil")!;
+      expect(pupil.getObjectByName("eye-catchlight")).toBeTruthy();
+      expect(pupil.getObjectByName("eye-bounce-light")).toBeTruthy();
+    });
+  });
+
+  it("keeps the whole mouth cavity in front of the curved muzzle, not just its boundary", () => {
+    withRig(rig => {
+      const positions = (rig.root.getObjectByName("mouth-cavity") as THREE.Mesh).geometry.getAttribute("position");
+      for (let i = 0; i < positions.count; i += 3) {
+        const x = (positions.getX(i) + positions.getX(i + 1) + positions.getX(i + 2)) / 3;
+        const y = (positions.getY(i) + positions.getY(i + 1) + positions.getY(i + 2)) / 3;
+        const z = (positions.getZ(i) + positions.getZ(i + 1) + positions.getZ(i + 2)) / 3;
+        const surface = 0.49 + 0.54 * Math.sqrt(Math.max(0, 1 - (x / 0.97) ** 2 - ((y + 0.03) / 0.88) ** 2));
+        expect(z).toBeGreaterThan(surface + 0.003);
+      }
+    });
+  });
+
+  it("eases into a new pose instead of snapping arms on the first frame", () => {
+    withRig(rig => {
+      rig.updateSmooth(2, "idle", 0, 1);
+      const arm = rig.root.getObjectByName("right-arm")!;
+      const before = arm.quaternion.clone();
+      rig.updateSmooth(0, "thinking", 0, 1 / 60);
+      expect(before.angleTo(arm.quaternion)).toBeLessThan(0.02);
+      for (let i = 1; i <= 60; i++) rig.updateSmooth(i / 60, "thinking", 0, 1 / 60);
+      expect(before.angleTo(arm.quaternion)).toBeGreaterThan(0.8);
+      const held = arm.quaternion.clone();
+      rig.updateSmooth(1, "thinking", 0, 0);
+      expect(held.angleTo(arm.quaternion)).toBeLessThan(0.00001);
+    });
+  });
+
+  it("settles the waiting wave instead of waving frantically forever", () => {
+    withRig(rig => {
+      rig.update(1.9, "waiting", 0);
+      const arm = rig.root.getObjectByName("right-arm")!;
+      expect(arm.rotation.z).toBeGreaterThan(1);
+      rig.update(10, "waiting", 0);
+      expect(arm.rotation.z).toBeCloseTo(0.2);
+    });
+  });
+
   it("keeps every pose finite across all six animation states", () => {
     withRig(rig => {
       for (const mood of moods) {
@@ -70,7 +119,7 @@ describe("Doraemon animation rig", () => {
     withRig(rig => {
       rig.update(0, "idle", 0);
       expect(rig.root.getObjectByName("open-eyes")!.visible).toBe(true);
-      rig.update(4.6, "idle", 0);
+      rig.update(5.625, "idle", 0);
       expect(rig.root.getObjectByName("closed-eyes")!.visible).toBe(true);
       for (const mood of ["sleepy", "celebrate"] as const) {
         rig.update(0, mood, 0);
