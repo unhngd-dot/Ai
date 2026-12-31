@@ -39,6 +39,7 @@ function Shell() {
   const [margin, setMargin] = useState(false);
   const [marginTab, setMarginTab] = useState<MarginTab>("memory");
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [booting, setBooting] = useState(true);
   const finishBooting = useCallback(() => setBooting(false), []);
 
@@ -90,9 +91,10 @@ function Shell() {
           onOpenMargin={openMarginTo}
           onOpenAppearance={() => setAppearanceOpen(true)}
           marginOpen={margin}
+          composing={composing}
           onToggleIndex={() => setIndex((v) => !v)}
         />
-        {hasStarted && <Composer />}
+        {hasStarted && <Composer onActivityChange={setComposing} />}
       </main>
 
       {margin && <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" onClick={() => setMargin(false)} />}
