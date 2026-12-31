@@ -11,7 +11,7 @@ export default function DoraemonMascot({ mood, size, label }: { mood: CatMood; s
     <DoraemonCanvas
       embedded
       label={label}
-      controls={{ mood: mood === "happy" ? "celebrate" : mood, playing: !reducedMotion && !preview.paused, speed: 1, view: "three-quarter", replay: 0 }}
+      controls={{ mood: mood === "happy" ? "celebrate" : mood, playing: !reducedMotion && !preview.paused, speed: 1, view: "front", replay: 0 }}
       fallback={<DoraemonPortrait mood={mood} size={size} label={label} />}
     />
   </div>;

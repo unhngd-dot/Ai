@@ -132,11 +132,12 @@ html.night {
   }
   html.native-android #root {
     box-sizing: border-box;
-    padding-top: max(24px, env(safe-area-inset-top));
-    padding-right: env(safe-area-inset-right);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    padding-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+    padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   }
+  html.native-android .storybook-app { contain: layout paint; }
   body {
     margin: 0;
     background: var(--desk);
@@ -815,12 +816,28 @@ input[type="range"]::-moz-range-thumb {
   width: 1px;
   overflow: hidden;
 }
+/* Tall inline fractions must participate in line layout instead of painting
+   over adjacent prose. Long formulae scroll locally, never across the chat. */
+.lesson { min-width: 0; }
 .lesson .katex {
   font-size: 1.04em;
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 0.2em;
+  vertical-align: middle;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  text-indent: 0;
 }
 .lesson .katex-display {
   margin: 1.35em 0;
-  padding: 0.6em 0.9em;
+  padding: 0.9em;
+  max-width: 100%;
+  text-align: center;
+  overscroll-behavior-x: contain;
   background: var(--paper-2);
   border: 1px solid var(--line-soft);
   border-radius: 6px;
@@ -829,7 +846,14 @@ input[type="range"]::-moz-range-thumb {
 }
 .lesson .katex-display > .katex {
   font-size: 1.12em;
+  display: block;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
 }
+
+/* Invalid or still-incomplete TeX stays readable instead of breaking layout. */
+.lesson .katex-error { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9em; }
 
 /* syntax tokens */
 .tk-key {

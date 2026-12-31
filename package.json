@@ -1,9 +1,9 @@
 {
   "name": "miko",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "android": {
-    "versionCode": 1798667895
+    "versionCode": 1798667896
   },
   "type": "module",
   "scripts": {

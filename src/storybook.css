@@ -6,9 +6,6 @@
 .story-index > div:first-child { min-height: 76px; border-bottom: 0; }
 .story-wordmark { position: relative; display: block; padding: 4px 0 3px 37px; color: var(--ink); font: 800 19px/1.2 var(--font-display); letter-spacing: -.7px; }
 .story-wordmark small { display: block; margin-top: 6px; font: 6px/1.2 var(--font-mono); letter-spacing: 1.4px; color: var(--ink-3); }
-.story-bell { position: absolute; width: 27px; height: 27px; left: 0; top: 5px; background: var(--story-yellow); border: 1.5px solid #344b59; border-radius: 50%; transform: rotate(-12deg); box-shadow: 0 -3px 0 -1px #d95865; }
-.story-bell::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-top: 1px solid #344b59; border-bottom: 1px solid #344b59; }
-.story-bell::after { content: ''; position: absolute; width: 4px; height: 8px; border-radius: 3px; background: #344b59; left: 10px; top: 15px; }
 .story-index-label { padding: 14px 18px 10px; color: var(--ink-3); font: 7px var(--font-mono); letter-spacing: 1.7px; }
 .story-index button { border-radius: 12px; }
 .story-index .bg-ink { background: var(--accent); color: var(--paper); box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 65%, #15384c); padding-top: 11px; padding-bottom: 11px; }
@@ -88,3 +85,17 @@
 .dora-dock-motion-toggle:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .dora-dock-motion-toggle:disabled { opacity: .4; }
 @media (max-width: 700px) { .dora-dock-motion-toggle { width: 26px; height: 26px; margin-left: auto; } }
+
+/* Familiar pocket / Anywhere Door motifs; labels stay plain and accessible. */
+.story-action { position: relative; isolation: isolate; }
+.story-action:not(:disabled) { background: var(--accent); color: var(--paper); border: 1px solid color-mix(in srgb, var(--accent) 75%, var(--ink)); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 70%, var(--ink)); }
+.story-action:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+.story-action:not(:disabled):active { box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 70%, var(--ink)); transform: translateY(2px); }
+.story-pocket-action::before { content: ''; width: 17px; height: 10px; border: 1.5px solid currentColor; border-radius: 2px 2px 12px 12px; }
+.story-door-action::before { content: ''; display: inline-block; vertical-align: middle; margin-right: 7px; width: 12px; height: 17px; border: 2px solid #f1a9b8; border-radius: 2px 2px 0 0; background: radial-gradient(circle at 75% 55%, #ffe38d 0 1.5px, transparent 2px), #a44466; box-shadow: inset 0 0 0 1px #f8d3dc; }
+.dora-character-embedded canvas, .dora-character-embedded canvas:active { cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .story-action { transition: none; }
+  .story-action:not(:disabled):active { transform: none; }
+}
+.story-wordmark .story-brand-icon { position: absolute; left: -4px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; }

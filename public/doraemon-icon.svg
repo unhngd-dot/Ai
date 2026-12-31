@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">The Little Study Pocket</title>
+  <rect width="512" height="512" rx="112" fill="#087eae"/>
+  <path d="M90 212h332v58c0 91-74 165-166 165S90 361 90 270Z" fill="#fffcf2" stroke="#173b50" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M111 201h290" stroke="#ee5366" stroke-width="24" stroke-linecap="round"/>
+  <path d="M148 137q54-18 108 14 54-32 108-14v137q-54-18-108 14-54-32-108-14Z" fill="#fffcf2" stroke="#173b50" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M256 151v135M174 177q28-3 55 10m-55 25q28-3 55 10m53-35q28-13 55-10m-55 45q28-13 55-10" fill="none" stroke="#5a9cad" stroke-width="8" stroke-linecap="round"/>
+  <path d="M117 284q139 51 278 0" fill="none" stroke="#173b50" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="256" cy="346" r="35" fill="#ffcf4a" stroke="#173b50" stroke-width="9"/>
+  <path d="M224 338h64m-32 21v18" stroke="#173b50" stroke-width="7"/>
+  <circle cx="256" cy="353" r="7" fill="#173b50"/>
+  <path d="m393 88 7 20 20 7-20 7-7 20-7-20-20-7 20-7Z" fill="#ffdb72"/>
+</svg>

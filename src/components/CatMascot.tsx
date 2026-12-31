@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useCompanionPresentation, type Reaction } from "../lib/companionPresentation";
 import { CAT_NAME } from "../lib/brand";
 import { useStore } from "../lib/store";
 import { useReducedMotion } from "../lib/useReducedMotion";
@@ -53,10 +54,10 @@ export function useLiveCatMood(): CatMood {
 
   // Don't flash the waiting pose between writing and celebration.
   const happy = canCelebrate && (celebration?.id !== lastMsg?.id || celebration?.active);
-  if (s.busy) return lastMsg?.content ? "writing" : "thinking";
-  if (happy) return "celebrate";
-  if (s.awaiting) return "waiting";
-  return "idle";
+  const target: Reaction = s.busy ? (lastMsg?.role === "assistant" && lastMsg.content ? "writing" : "thinking")
+    : happy ? "celebrate" : s.awaiting ? "waiting" : "idle";
+  const turn = `${s.session.id}:${[...s.session.messages].reverse().find(m => m.role === "user")?.id ?? "opening"}`;
+  return useCompanionPresentation(target, turn, s.busy, reducedMotion || Boolean(lastMsg?.error || lastMsg?.stopped));
 }
 
 export function LiveCat({ size = 116, className }: { size?: number; className?: string }) {

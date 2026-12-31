@@ -22,6 +22,24 @@ function withRig(test: (rig: ReturnType<typeof createDoraemon>) => void) {
 }
 
 describe("Doraemon animation rig", () => {
+  it("keeps embedded feet grounded and facing front in every state", () => {
+    const rig = createDoraemon({ compact: true, grounded: true });
+    const character = rig.root.getObjectByName("character")!;
+    for (const mood of moods) for (const time of [0, 0.5, 2, 4.6]) {
+      rig.update(time, mood, 1.2);
+      expect(character.position.y).toBe(0);
+      expect(character.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+      expect(character.scale.toArray()).toEqual([1, 1, 1]);
+      expect(rig.root.getObjectByName("take-copter")!.visible).toBe(false);
+    }
+    rig.root.traverse(object => {
+      if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
+      }
+    });
+  });
+
   it("keeps every pose finite across all six animation states", () => {
     withRig(rig => {
       for (const mood of moods) {

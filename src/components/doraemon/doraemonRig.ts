@@ -5,7 +5,7 @@ export type DoraemonView = "front" | "three-quarter";
 export const LOOP_SECONDS = 6;
 
 /** A locally modelled, articulated Doraemon. No remote models or textures. */
-export function createDoraemon({ compact = false }: { compact?: boolean } = {}) {
+export function createDoraemon({ compact = false, grounded = false }: { compact?: boolean; grounded?: boolean } = {}) {
   const root = new THREE.Group();
   const character = new THREE.Group();
   root.add(character);
@@ -241,6 +241,14 @@ export function createDoraemon({ compact = false }: { compact?: boolean } = {}) 
       character.scale.y = 0.98 + 0.012 * Math.sin(time * 1.5);
       left.pivot.rotation.z = -0.13;
       right.pivot.rotation.z = 0.13;
+    }
+    // Feet stay planted in the study room, including celebrations and sleep.
+    // Breathing comes from the arms/head, not scaling the feet off the floor.
+    if (grounded) {
+      character.position.y = 0;
+      character.rotation.set(0, 0, 0);
+      character.scale.set(1, 1, 1);
+      copter.visible = false;
     }
   }
   return { root, update };

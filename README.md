@@ -127,7 +127,7 @@ npm run server
 ```
 
 In another terminal, run `npm run dev`. In the app open **Account → Advanced
-settings → Server connection** (or the server URL box shown in Account), enter
+settings → Server connection**, enter
 `http://localhost:3001` (without `/api`), and choose **Connect**. Then use **Create
 account** to register with your email and password; once created, sign in with
 the same email and password. For hosted/Android builds you can also set
@@ -161,3 +161,27 @@ npm run test:server
 
 The backend is not deployed automatically by this repository change. A running
 public backend URL is required before email/password login can work on a phone.
+
+
+### Companion and mobile presentation
+
+- The launcher/favicon and sidebar use the original flat **Little Study Pocket**
+  emblem (`public/doraemon-icon.svg`, with its 512px PNG for Android). The animated
+  character is still 3D. Embedded poses face forward and keep both feet planted;
+  the separate motion studio retains its turntable and flight study.
+- Reaction timing is presentation-only: thinking is visible for at least 900ms,
+  writing for 1200ms, and celebration for 2400ms. Answers are never buffered to
+  wait for animation. A new request, stop/error, or reduced-motion preference
+  cancels stale presentation states.
+- Android uses Capacitor 9 SystemBars CSS inset reporting, not a guessed 24px
+  status-bar spacer. Insets include display cutouts. Fixed drawers and dialogs
+  are contained inside the safe content rectangle. Verify the packaged APK on
+  a physical phone (including keyboard, rotation, and gesture navigation);
+  browser inset simulations cannot certify native device behavior.
+- Equation blocks scroll locally; tall inline maths participates in line layout.
+  Bracket/parenthesis delimiters are normalized without changing code fences,
+  inline code, or blockquote context. Deep concepts requests one final checkpoint,
+  never a separate practice task plus another check.
+
+Regression gates: `npm run typecheck`, `npm test`, `npm run test:server`, and
+`npm run build`. Keep local browser captures and temporary databases out of Git.

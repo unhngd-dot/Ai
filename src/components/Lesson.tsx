@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { normalizeMathMarkdown } from "../lib/lessonMath";
 import { ErrorBoundary } from "./ErrorBoundary";
 import {
   PlotBlock,
@@ -21,7 +22,7 @@ const CALLOUTS: Record<string, string> = {
   misconception: "Common misconception",
   warn: "Careful",
   source: "From your material",
-  check: "Check",
+  check: "Your turn",
   aside: "Aside",
   example: "Worked example",
   summary: "Summary",
@@ -248,14 +249,14 @@ const FIGURE_FENCES = new Set([
 ]);
 
 function normalizeLessonMarkdown(src: string, streaming = false): string {
-  const lines = src.split("\n");
+  const lines = normalizeMathMarkdown(src).split("\n");
   const out: string[] = [];
   let inCode = false;
   let fenceLang = "";
   let fenceOpenIndex = -1;
 
   for (const line of lines) {
-    const open = /^\s*```(\w+)(?:\s+(.+))?$/.exec(line);
+    const open = /^\s*```(\w*)(?:\s+(.+))?$/.exec(line);
     if (!inCode && open) {
       inCode = true;
       fenceLang = open[1].toLowerCase();
@@ -280,11 +281,7 @@ function normalizeLessonMarkdown(src: string, streaming = false): string {
       out.push(line);
       continue;
     }
-    const converted = line
-      .replace(/\\\[/g, () => "\n$$\n")
-      .replace(/\\\]/g, () => "\n$$\n")
-      .replace(/\\\((.+?)\\\)/g, (_m, inner) => `$${inner.trim()}$`);
-    out.push(converted);
+    out.push(line);
   }
 
   // While actively streaming an unclosed visual fence, swap it with a steady placeholder

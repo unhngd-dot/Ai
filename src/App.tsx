@@ -41,6 +41,7 @@ function Toasts() {
 
 function Shell() {
   const s = useStore();
+  const [composing, setComposing] = useState(false);
   const [index, setIndex] = useState(() => typeof window !== "undefined" && window.innerWidth >= 1200);
   const [margin, setMargin] = useState(false);
   const [marginTab, setMarginTab] = useState<MarginTab>("memory");
@@ -96,9 +97,10 @@ function Shell() {
           onOpenMargin={openMarginTo}
           onOpenAppearance={() => setAppearanceOpen(true)}
           marginOpen={margin}
+          composing={composing}
           onToggleIndex={() => setIndex((v) => !v)}
         />
-        {hasStarted && <Composer />}
+        {hasStarted && <Composer onActivityChange={setComposing} />}
       </main>
 
       {margin && <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" onClick={() => setMargin(false)} />}
