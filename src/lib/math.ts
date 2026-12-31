@@ -1,11 +1,11 @@
 /**
- * A small, dependency-free expression parser and evaluator.
- * Used by the figure blocks so the tutor can put live maths on the page
- * without ever touching eval().
+ * Dependency-free algebraic expression parser and evaluator for interactive lesson plots.
+ * Supports implicit multiplication (2x, 3sin(x)), exponents (^), |abs|, constants (pi, e, tau),
+ * and standard scientific functions without eval().
  */
 
-export interface Fn {
-  (v: Record<string, number>): number;
+export interface EvalFn {
+  (vars: Record<string, number>): number;
 }
 
 const FUNCS: Record<string, (...a: number[]) => number> = {
@@ -35,27 +35,14 @@ const FUNCS: Record<string, (...a: number[]) => number> = {
   pow: (a: number, b: number) => Math.pow(a, b),
   atan2: (a: number, b: number) => Math.atan2(a, b),
   mod: (a: number, b: number) => a % b,
-  gamma: (x: number) => {
-    if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gammaFn(1 - x));
-    return gammaFn(x);
-  },
 };
 
-function gammaFn(x: number): number {
-  const g = 7;
-  const C = [
-    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
-    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
-    1.5056327351493116e-7,
-  ];
-  x -= 1;
-  let a = C[0];
-  const t = x + g + 0.5;
-  for (let i = 1; i < g + 2; i++) a += C[i] / (x + i);
-  return Math.sqrt(2 * Math.PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a;
-}
-
-const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E, tau: 2 * Math.PI, inf: Infinity };
+const CONSTS: Record<string, number> = {
+  pi: Math.PI,
+  e: Math.E,
+  tau: 2 * Math.PI,
+  inf: Infinity,
+};
 
 type Tok = { t: "num" | "id" | "op" | "lp" | "rp" | "comma" | "bar"; v: string };
 
@@ -71,9 +58,9 @@ function lex(src: string): Tok[] {
     if (/[0-9.]/.test(c)) {
       let j = i;
       while (j < src.length && /[0-9.]/.test(src[j])) j++;
-      if (src[j] === "e" && /[0-9+\-]/.test(src[j + 1] ?? "")) {
+      if (src[j] === "e" && /[0-9+-]/.test(src[j + 1] ?? "")) {
         j++;
-        if (/[+\-]/.test(src[j])) j++;
+        if (/[+-]/.test(src[j])) j++;
         while (j < src.length && /[0-9]/.test(src[j])) j++;
       }
       out.push({ t: "num", v: src.slice(i, j) });
@@ -113,170 +100,147 @@ function lex(src: string): Tok[] {
       i++;
       continue;
     }
-    // unicode math symbols → plain operators
-    if (c === "√") {
-      out.push({ t: "id", v: "sqrt" });
-      out.push({ t: "lp", v: "(" });
-      i++;
-      let depth = 1;
-      let j = i;
-      while (j < src.length && depth > 0) {
-        if (src[j] === "(") depth++;
-        if (src[j] === ")") depth--;
-        if (depth === 0) break;
-        j++;
-      }
-      const inner = src.slice(i, j);
-      const sub = lex(inner);
-      out.push(...sub, { t: "rp", v: ")" });
-      i = j;
-      continue;
-    }
-    throw new Error(`Unexpected character “${c}”`);
+    throw new Error(`Unexpected character "${c}"`);
   }
   return out;
 }
 
-export function compile(src: string): Fn {
-  const toks = lex(src);
-  let p = 0;
-  const peek = () => toks[p];
-  const eat = (t: Tok["t"], v?: string) => {
-    const k = toks[p];
-    if (!k || k.t !== t || (v !== undefined && k.v !== v)) throw new Error(`Expected ${v ?? t}`);
-    p++;
-    return k;
-  };
+export function tryCompileMath(src: string): EvalFn | null {
+  try {
+    const toks = lex(src);
+    let p = 0;
+    const peek = () => toks[p];
+    const eat = (t: Tok["t"], v?: string) => {
+      const k = toks[p];
+      if (!k || k.t !== t || (v !== undefined && k.v !== v)) {
+        throw new Error(`Expected ${v ?? t}`);
+      }
+      p++;
+      return k;
+    };
 
-  function expr(): Fn {
-    let left = term();
-    while (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
-      const o = eat("op").v;
-      const right = term();
-      const l = left;
-      left = o === "+" ? (v) => l(v) + right(v) : (v) => l(v) - right(v);
-    }
-    return left;
-  }
-
-  function term(): Fn {
-    let left = unary();
-    for (;;) {
-      const k = peek();
-      if (k?.t === "op" && (k.v === "*" || k.v === "/" || k.v === "%")) {
+    function expr(): EvalFn {
+      let left = term();
+      while (peek()?.t === "op" && (peek().v === "+" || peek().v === "-")) {
         const o = eat("op").v;
-        const right = unary();
+        const right = term();
         const l = left;
-        left =
-          o === "*"
-            ? (v) => l(v) * right(v)
-            : o === "/"
+        left = o === "+" ? (v) => l(v) + right(v) : (v) => l(v) - right(v);
+      }
+      return left;
+    }
+
+    function term(): EvalFn {
+      let left = unary();
+      for (;;) {
+        const k = peek();
+        if (k?.t === "op" && (k.v === "*" || k.v === "/" || k.v === "%")) {
+          const o = eat("op").v;
+          const right = unary();
+          const l = left;
+          left =
+            o === "*"
+              ? (v) => l(v) * right(v)
+              : o === "/"
               ? (v) => l(v) / right(v)
               : (v) => l(v) % right(v);
-      } else if (k && (k.t === "id" || k.t === "num" || k.t === "lp")) {
-        // implicit multiplication: 2x, 3sin(x), (x+1)(x-1).
-        // deliberately excludes "bar" so the closing bar of |x - 3| is not
-        // misread as the start of another absolute value.
-        const right = unary();
-        const l = left;
-        left = (v) => l(v) * right(v);
-      } else return left;
+        } else if (k && (k.t === "id" || k.t === "num" || k.t === "lp")) {
+          const right = unary();
+          const l = left;
+          left = (v) => l(v) * right(v);
+        } else {
+          return left;
+        }
+      }
     }
-  }
 
-  function unary(): Fn {
-    const k = peek();
-    if (k?.t === "op" && (k.v === "-" || k.v === "+")) {
-      const o = eat("op").v;
-      const f = unary();
-      return o === "-" ? (v) => -f(v) : f;
+    function unary(): EvalFn {
+      const k = peek();
+      if (k?.t === "op" && (k.v === "-" || k.v === "+")) {
+        const o = eat("op").v;
+        const f = unary();
+        return o === "-" ? (v) => -f(v) : f;
+      }
+      return power();
     }
-    return power();
-  }
 
-  function power(): Fn {
-    const base = atom();
-    if (peek()?.t === "op" && peek().v === "^") {
-      eat("op");
-      const ex = unary(); // right associative
-      return (v) => Math.pow(base(v), ex(v));
+    function power(): EvalFn {
+      const base = atom();
+      if (peek()?.t === "op" && peek().v === "^") {
+        eat("op");
+        const ex = unary();
+        return (v) => Math.pow(base(v), ex(v));
+      }
+      return base;
     }
-    return base;
-  }
 
-  function atom(): Fn {
-    const k = peek();
-    if (!k) throw new Error("Unexpected end of expression");
-    if (k.t === "num") {
-      eat("num");
-      const n = parseFloat(k.v);
-      return () => n;
-    }
-    if (k.t === "bar") {
-      eat("bar");
-      const inner = expr();
-      eat("bar");
-      return (v) => Math.abs(inner(v));
-    }
-    if (k.t === "lp") {
-      eat("lp");
-      const inner = expr();
-      eat("rp");
-      return inner;
-    }
-    if (k.t === "id") {
-      eat("id");
-      const name = k.v;
-      if (peek()?.t === "lp") {
+    function atom(): EvalFn {
+      const k = peek();
+      if (!k) throw new Error("Unexpected end");
+      if (k.t === "num") {
+        eat("num");
+        const n = parseFloat(k.v);
+        return () => n;
+      }
+      if (k.t === "bar") {
+        eat("bar");
+        const inner = expr();
+        eat("bar");
+        return (v) => Math.abs(inner(v));
+      }
+      if (k.t === "lp") {
         eat("lp");
-        const args: Fn[] = [];
-        if (peek()?.t !== "rp") {
-          args.push(expr());
-          while (peek()?.t === "comma") {
-            eat("comma");
-            args.push(expr());
-          }
-        }
+        const inner = expr();
         eat("rp");
-        const f = FUNCS[name];
-        if (!f) throw new Error(`Unknown function “${name}”`);
-        if (args.length === 1) {
-          const a = args[0];
-          return (v) => f(a(v));
+        return inner;
+      }
+      if (k.t === "id") {
+        eat("id");
+        const name = k.v;
+        if (peek()?.t === "lp") {
+          eat("lp");
+          const args: EvalFn[] = [];
+          if (peek()?.t !== "rp") {
+            args.push(expr());
+            while (peek()?.t === "comma") {
+              eat("comma");
+              args.push(expr());
+            }
+          }
+          eat("rp");
+          const f = FUNCS[name];
+          if (!f) throw new Error(`Unknown function "${name}"`);
+          if (args.length === 1) {
+            const a0 = args[0];
+            return (v) => f(a0(v));
+          }
+          return (v) => f(...args.map((a) => a(v)));
         }
-        return (v) => f(...args.map((a) => a(v)));
+        if (name in CONSTS) {
+          const c = CONSTS[name];
+          return () => c;
+        }
+        return (v) => {
+          if (name in v) return v[name];
+          if (name.length === 1 && name >= "a" && name <= "z") return v[name] ?? 0;
+          throw new Error(`Unknown symbol "${name}"`);
+        };
       }
-      if (name in CONSTS) {
-        const c = CONSTS[name];
-        return () => c;
-      }
-      return (v) => {
-        if (name in v) return v[name];
-        if (name.length === 1 && ("a" <= name && name <= "z")) return v[name] ?? 0;
-        throw new Error(`Unknown symbol “${name}”`);
-      };
+      throw new Error(`Unexpected "${k.v}"`);
     }
-    throw new Error(`Unexpected “${k.v}”`);
-  }
 
-  const root = expr();
-  if (p < toks.length) throw new Error(`Unexpected “${toks[p].v}”`);
-  return (vars) => {
-    const y = root(vars);
-    return typeof y === "number" ? y : NaN;
-  };
-}
-
-/** Compiles a function body, returning null instead of throwing. */
-export function tryCompile(src: string): Fn | null {
-  try {
-    return compile(src);
+    const root = expr();
+    if (p < toks.length) return null;
+    return (vars) => {
+      const y = root(vars);
+      return typeof y === "number" ? y : NaN;
+    };
   } catch {
     return null;
   }
 }
 
-export interface Param {
+export interface PlotParam {
   name: string;
   value: number;
   min: number;
@@ -285,31 +249,59 @@ export interface Param {
   fixed: boolean;
 }
 
-/**
- * Parses a plot block body.
- *
- * A line containing a pipe is a parameter (`a = 1 | min | max | step`). Anything
- * else is the expression, unless it is a caption. This ordering matters: the
- * expression and the parameters both use "=", so the pipe is what tells them apart.
- */
 export interface CurveDef {
   name: string;
   expr: string;
 }
 
-export function parsePlot(body: string): { expr: string; curves: CurveDef[]; params: Param[]; label: string } {
-  const lines = body
+export function parsePlotSpec(body: string): {
+  curves: CurveDef[];
+  params: PlotParam[];
+  label: string;
+  domain: [number, number];
+} {
+  const trimmed = body.trim();
+  if (trimmed.startsWith("{")) {
+    try {
+      const j = JSON.parse(trimmed);
+      const curves: CurveDef[] = [];
+      if (j.fn) curves.push({ name: j.label1 || "f(x)", expr: String(j.fn).replace(/Math\./g, "") });
+      if (j.fn2) curves.push({ name: j.label2 || "g(x)", expr: String(j.fn2).replace(/Math\./g, "") });
+      return {
+        curves,
+        params: [],
+        label: j.title || "",
+        domain: Array.isArray(j.domain) && j.domain.length === 2 ? [Number(j.domain[0]), Number(j.domain[1])] : [-5, 5],
+      };
+    } catch {
+      // fall through to line-based parser
+    }
+  }
+
+  const lines = trimmed
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
+
   let expr = "";
   const curves: CurveDef[] = [];
   let label = "";
-  const params: Param[] = [];
+  const params: PlotParam[] = [];
+  let domain: [number, number] = [-5, 5];
 
   for (const l of lines) {
     if (/^(label|caption|note|title)\s*:/i.test(l)) {
       label = l.replace(/^(label|caption|note|title)\s*:/i, "").trim();
+      continue;
+    }
+
+    const domMatch = /^x\s*=\s*([+-]?\d+(?:\.\d+)?)\s*\.\.\s*([+-]?\d+(?:\.\d+)?)$/i.exec(l);
+    if (domMatch) {
+      const d0 = parseFloat(domMatch[1]);
+      const d1 = parseFloat(domMatch[2]);
+      if (Number.isFinite(d0) && Number.isFinite(d1) && d1 > d0) {
+        domain = [d0, d1];
+      }
       continue;
     }
 
@@ -321,15 +313,17 @@ export function parsePlot(body: string): { expr: string; curves: CurveDef[]; par
       }
       const name = m[1];
       const parts = m[2].split("|").map((s) => s.trim());
+      if (name.toLowerCase() === "x" && parts.length >= 2) {
+        const d0 = parseFloat(parts[0]);
+        const d1 = parseFloat(parts[1]);
+        if (Number.isFinite(d0) && Number.isFinite(d1) && d1 > d0) {
+          domain = [d0, d1];
+          continue;
+        }
+      }
       if (name.toLowerCase() === "f" || name.toLowerCase() === "y") {
         expr = expr || parts[0];
         if (!curves.length && parts[0]) curves.push({ name: "f(x)", expr: parts[0] });
-        continue;
-      }
-      if (name.toLowerCase() === "fx") {
-        const rhs = m[2].split(/\s*\|\s*/)[0].replace(/^.*?=\s*/, "");
-        expr = expr || rhs;
-        if (!curves.length && rhs) curves.push({ name: "f(x)", expr: rhs });
         continue;
       }
       const v = parseFloat(parts[0]);
@@ -342,7 +336,7 @@ export function parsePlot(body: string): { expr: string; curves: CurveDef[]; par
       const max = Number.isFinite(rawMax) && rawMax > min ? rawMax : Math.max(v + 2, min + 1);
       const step = Number.isFinite(rawStep) && rawStep > 0 ? rawStep : Math.abs(v) > 1 ? 0.1 : 0.05;
       params.push({
-        name,
+        name: name.toLowerCase(),
         value: Math.min(max, Math.max(min, v)),
         min,
         max,
@@ -364,7 +358,14 @@ export function parsePlot(body: string): { expr: string; curves: CurveDef[]; par
     const eqParam = /^([a-zA-Z]\w*)\s*=\s*([+-]?\d+(?:\.\d+)?)$/.exec(l);
     if (eqParam && expr) {
       const v = parseFloat(eqParam[2]);
-      params.push({ name: eqParam[1], value: v, min: v - 1, max: v + 1, step: 0.1, fixed: true });
+      params.push({
+        name: eqParam[1].toLowerCase(),
+        value: v,
+        min: v - 2,
+        max: v + 2,
+        step: 0.1,
+        fixed: true,
+      });
       continue;
     }
 
@@ -377,5 +378,5 @@ export function parsePlot(body: string): { expr: string; curves: CurveDef[]; par
     if (!label) label = l;
   }
 
-  return { expr, curves, params, label };
+  return { curves, params, label, domain };
 }

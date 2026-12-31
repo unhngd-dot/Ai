@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  /* Unified OS System-Bar & Display-Cutout Safe-Area Insets
+     Supports Android Capacitor 9 SystemBars (--safe-area-inset-*) AND iOS/Web env(safe-area-inset-*) */
+  --safe-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --safe-right: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+  --safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  --safe-left: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+
+  --bg-canvas: #fcfdff;
+  --bg-sidebar: #f0f7fc;
+  --bg-elevated: #ffffff;
+  --bg-composer: #ffffff;
+  --bg-user-bubble: #eaf5fc;
+  --bg-hover: rgba(0, 159, 232, 0.07);
+  --bg-subtle: #f3f8fc;
+  --border-subtle: rgba(15, 45, 74, 0.08);
+  --border-strong: rgba(0, 159, 232, 0.28);
+  --text-primary: #0f2233;
+  --text-secondary: #3e566d;
+  --text-muted: #72899e;
+  --dora-blue: #009fe8;
+  --dora-blue-soft: rgba(0, 159, 232, 0.12);
+  --dora-red: #e60012;
+  --dora-bell: #f5b800;
+  --dora-door: #f06292;
+  --shadow-composer: 0 10px 34px -8px rgba(12, 52, 88, 0.10), 0 2px 6px rgba(12, 52, 88, 0.04);
+  --shadow-card: 0 4px 16px -4px rgba(12, 52, 88, 0.06);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 145, 168, 0.28) transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-canvas);
+  font-family: var(--font-sans, "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif);
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(120, 145, 168, 0.28);
+  border-radius: 9999px;
+}
+
+/* Safe-area utility classes: paint backgrounds edge-to-edge while keeping buttons clear of system bars */
+.safe-top-bar {
+  padding-top: var(--safe-top);
+}
+
+.safe-bottom-dock {
+  padding-bottom: max(0.75rem, calc(var(--safe-bottom) + 0.55rem));
+}
+
+.safe-x-edges {
+  padding-left: max(0.75rem, var(--safe-left));
+  padding-right: max(0.75rem, var(--safe-right));
+}
+
+@media (min-width: 640px) {
+  .safe-x-edges {
+    padding-left: max(1.25rem, var(--safe-left));
+    padding-right: max(1.25rem, var(--safe-right));
+  }
+}
+
+/* Editorial ChatGPT / Claude-grade Markdown Lesson Typography */
+.dora-markdown {
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--text-primary);
+  word-break: break-word;
+  user-select: text;
+}
+
+.dora-markdown > *:first-child {
+  margin-top: 0;
+}
+
+.dora-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.dora-markdown p {
+  margin: 0.72em 0;
+}
+
+.dora-markdown h1,
+.dora-markdown h2,
+.dora-markdown h3,
+.dora-markdown h4 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  margin-top: 1.35em;
+  margin-bottom: 0.45em;
+  line-height: 1.32;
+}
+
+.dora-markdown h2 {
+  font-size: 1.18rem;
+}
+
+.dora-markdown h3 {
+  font-size: 1.05rem;
+}
+
+.dora-markdown ul,
+.dora-markdown ol {
+  margin: 0.65em 0;
+  padding-left: 1.45em;
+}
+
+.dora-markdown ul {
+  list-style-type: disc;
+}
+
+.dora-markdown ol {
+  list-style-type: decimal;
+}
+
+.dora-markdown li {
+  margin: 0.3em 0;
+}
+
+.dora-markdown strong {
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.dora-markdown :not(pre) > code {
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+  font-size: 0.86em;
+  padding: 0.16em 0.42em;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.dora-markdown .katex-display {
+  margin: 1.1em 0;
+  padding: 0.65em 0.85em;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+}
+
+/* Highlight group <g class="hl"> inside drafting-board SVG figures */
+.dora-svg-figure .hl,
+.dora-svg-figure .hl * {
+  color: var(--dora-blue);
+  stroke: var(--dora-blue);
+}
+
+.dora-streaming > p:last-of-type::after {
+  content: "●";
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 0.75em;
+  color: var(--dora-blue);
+  animation: doraPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes doraPulse {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes doraBellChime {
+  0% {
+    transform: rotate(0deg) scale(0.88);
+  }
+  28% {
+    transform: rotate(-14deg) scale(1.03);
+  }
+  58% {
+    transform: rotate(12deg) scale(1);
+  }
+  82% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes doraRipple {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@keyframes doraDotPulse {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes stageRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
