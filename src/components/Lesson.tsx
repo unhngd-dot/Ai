@@ -185,7 +185,7 @@ function hasVisibleContent(nodes: any[]): boolean {
   return nodes.some((n) => (typeof n === "string" ? n.trim().length > 0 : n != null && n !== false));
 }
 
-function CalloutBlock({ children }: any) {
+function CalloutBlock({ children, hasSources = true }: any) {
   const blocks = asArray(children).filter((n) => !(typeof n === "string" && !n.trim()));
   const first: any = blocks[0];
   if (!first || typeof first === "string" || !first.props) {
@@ -203,7 +203,10 @@ function CalloutBlock({ children }: any) {
     return <blockquote>{children}</blockquote>;
   }
 
-  const kind = m[1].toLowerCase();
+  const rawKind = m[1].toLowerCase();
+  // Defense in depth: a [!source] callout in a session with no attached
+  // sources is a hallucinated attribution — render it as a plain note.
+  const kind = rawKind === "source" && !hasSources ? "note" : rawKind;
   const restLead = m[2];
   const cleanedFirstChildren = restLead ? [restLead, ...pChildren.slice(1)] : pChildren.slice(1);
   const restSiblings = blocks.slice(1);
@@ -235,10 +238,13 @@ const Lesson = memo(function Lesson({
   text,
   showFigures = true,
   streaming = false,
+  hasSources = true,
 }: {
   text: string;
   showFigures?: boolean;
   streaming?: boolean;
+  /** Whether source material is attached; stray [!source] callouts are downgraded when false. */
+  hasSources?: boolean;
 }) {
   const normalized = normalizeLessonMarkdown(text, streaming);
   return (
@@ -247,7 +253,7 @@ const Lesson = memo(function Lesson({
         {...shared}
         components={{
           pre: (props: any) => <Pre {...props} showFigures={showFigures} />,
-          blockquote: CalloutBlock,
+          blockquote: (props: any) => <CalloutBlock {...props} hasSources={hasSources} />,
           a: linkComponent,
           table: tableComponent,
           img: imgComponent,

@@ -1,13 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title id="title">The Little Study Pocket</title>
-  <rect width="512" height="512" rx="112" fill="#087eae"/>
-  <path d="M90 212h332v58c0 91-74 165-166 165S90 361 90 270Z" fill="#fffcf2" stroke="#173b50" stroke-width="12" stroke-linejoin="round"/>
-  <path d="M111 201h290" stroke="#ee5366" stroke-width="24" stroke-linecap="round"/>
-  <path d="M148 137q54-18 108 14 54-32 108-14v137q-54-18-108 14-54-32-108-14Z" fill="#fffcf2" stroke="#173b50" stroke-width="11" stroke-linejoin="round"/>
-  <path d="M256 151v135M174 177q28-3 55 10m-55 25q28-3 55 10m53-35q28-13 55-10m-55 45q28-13 55-10" fill="none" stroke="#5a9cad" stroke-width="8" stroke-linecap="round"/>
-  <path d="M117 284q139 51 278 0" fill="none" stroke="#173b50" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="256" cy="346" r="35" fill="#ffcf4a" stroke="#173b50" stroke-width="9"/>
-  <path d="M224 338h64m-32 21v18" stroke="#173b50" stroke-width="7"/>
-  <circle cx="256" cy="353" r="7" fill="#173b50"/>
-  <path d="m393 88 7 20 20 7-20 7-7 20-7-20-20-7 20-7Z" fill="#ffdb72"/>
+  <title id="title">Doraemon</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="85%">
+      <stop offset="0%" stop-color="#1593cc"/>
+      <stop offset="100%" stop-color="#04507e"/>
+    </radialGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#27b6f2"/>
+      <stop offset="100%" stop-color="#0093dd"/>
+    </linearGradient>
+    <radialGradient id="nose" cx="38%" cy="32%" r="80%">
+      <stop offset="0%" stop-color="#ff8a75"/>
+      <stop offset="55%" stop-color="#f43f48"/>
+      <stop offset="100%" stop-color="#d81330"/>
+    </radialGradient>
+    <clipPath id="headclip"><circle cx="256" cy="252" r="186"/></clipPath>
+    <linearGradient id="bell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe27a"/>
+      <stop offset="100%" stop-color="#ffb703"/>
+    </linearGradient>
+  </defs>
+
+  <!-- full-bleed background (safe under rounded masks) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- half-dome ears high at the sides, drawn before the head so the head overlaps their inner halves -->
+  <circle cx="92" cy="168" r="56" fill="url(#head)"/>
+  <circle cx="420" cy="168" r="56" fill="url(#head)"/>
+  <circle cx="80" cy="168" r="38" fill="#0072b5" opacity="0.55"/>
+  <circle cx="432" cy="168" r="38" fill="#0072b5" opacity="0.55"/>
+
+  <!-- head -->
+  <circle cx="256" cy="252" r="186" fill="url(#head)"/>
+
+  <!-- white face + muzzle -->
+  <ellipse cx="256" cy="290" rx="154" ry="140" fill="#fffdf7"/>
+  <ellipse cx="256" cy="332" rx="118" ry="94" fill="#fffdf7"/>
+
+  <!-- eyes: tall ovals meeting at the centre, large pupils -->
+  <g stroke="#17384a" stroke-width="8" fill="#ffffff">
+    <ellipse cx="202" cy="206" rx="41" ry="65"/>
+    <ellipse cx="310" cy="206" rx="41" ry="65"/>
+  </g>
+  <g fill="#12242f">
+    <ellipse cx="215" cy="233" rx="21" ry="37"/>
+    <ellipse cx="297" cy="233" rx="21" ry="37"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="207" cy="217" r="8.5"/>
+    <circle cx="289" cy="217" r="8.5"/>
+    <circle cx="223" cy="249" r="4.5" opacity="0.9"/>
+    <circle cx="305" cy="249" r="4.5" opacity="0.9"/>
+  </g>
+
+  <!-- nose -->
+  <ellipse cx="256" cy="272" rx="36" ry="32" fill="url(#nose)"/>
+  <ellipse cx="241" cy="258" rx="12" ry="8.5" fill="#ffffff" opacity="0.85" transform="rotate(-18 241 258)"/>
+
+  <!-- mouth: centre line + gentle smile -->
+  <g stroke="#17384a" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M256 304 V330"/>
+    <path d="M192 328 Q256 390 320 328"/>
+  </g>
+
+  <!-- whiskers: three per side, fanning out to the face edge -->
+  <g stroke="#17384a" stroke-width="8" stroke-linecap="round" fill="none">
+    <path d="M140 262 L56 248"/>
+    <path d="M144 294 L50 294"/>
+    <path d="M144 326 L62 342"/>
+    <path d="M372 262 L456 248"/>
+    <path d="M368 294 L462 294"/>
+    <path d="M368 326 L450 342"/>
+  </g>
+
+  <!-- red collar following the head's lower curve + gold bell -->
+  <g clip-path="url(#headclip)">
+    <path d="M112 370 A186 186 0 0 0 400 370" fill="none" stroke="#e01e37" stroke-width="30"/>
+  </g>
+  <circle cx="256" cy="434" r="37" fill="url(#bell)" stroke="#d9930d" stroke-width="4"/>
+  <path d="M229 424 H283" stroke="#8a5a00" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="256" cy="450" r="6.5" fill="#8a5a00"/>
 </svg>
