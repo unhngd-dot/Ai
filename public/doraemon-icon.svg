@@ -24,12 +24,6 @@
   <!-- full-bleed background (safe under rounded masks) -->
   <rect width="512" height="512" fill="url(#bg)"/>
 
-  <!-- half-dome ears high at the sides, drawn before the head so the head overlaps their inner halves -->
-  <circle cx="92" cy="168" r="56" fill="url(#head)"/>
-  <circle cx="420" cy="168" r="56" fill="url(#head)"/>
-  <circle cx="80" cy="168" r="38" fill="#0072b5" opacity="0.55"/>
-  <circle cx="432" cy="168" r="38" fill="#0072b5" opacity="0.55"/>
-
   <!-- head -->
   <circle cx="256" cy="252" r="186" fill="url(#head)"/>
 
