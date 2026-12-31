@@ -3,6 +3,7 @@ import { Download, Image as ImageIcon, Loader2, RefreshCw } from "lucide-react";
 import { tryCompile, parsePlot, type Fn, type Param } from "../lib/math";
 import { useStore } from "../lib/store";
 import { renderMermaidDiagram } from "../lib/diagramRender";
+import { sanitizeMermaidSvg, sanitizeSvgFigure } from "../lib/sanitizeSvg";
 
 function tickFormat(n: number) {
   if (Math.abs(n) >= 1e5 || (Math.abs(n) < 1e-4 && n !== 0)) return n.toExponential(1);
@@ -804,7 +805,7 @@ export function MermaidBlock({ code }: { code: string }) {
           <pre className="thin overflow-x-auto">{code}</pre>
         </div>
       ) : svg ? (
-        <div ref={hostRef} className="overflow-x-auto px-3 py-4 [&_svg]:mx-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div ref={hostRef} className="overflow-x-auto px-3 py-4 [&_svg]:mx-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: sanitizeMermaidSvg(svg) }} />
       ) : (
         <div role="status" className="p-5 text-center text-[12px] italic text-ink3">Drawing diagram…</div>
       )}
@@ -815,26 +816,11 @@ export function MermaidBlock({ code }: { code: string }) {
 /* ============================================================
    Raw SVG figure — ensures responsive viewBox and sanitizes scripts
    ============================================================ */
-function sanitizeSvg(raw: string): string {
-  const m = /<svg[\s\S]*?<\/svg>/i.exec(raw);
-  if (!m) return "";
-  let svg = m[0]
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/<(iframe|object|embed|link|meta)[\s\S]*?(?:<\/\1>)?/gi, "")
-    .replace(/\s(?:xlink:)?href\s*=\s*(["'])\s*(?:javascript|data:text\/html)[^"']*\1/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
-  if (!/viewBox\s*=/i.test(svg)) {
-    const w = /width\s*=\s*["'](\d+)/i.exec(svg)?.[1] ?? "560";
-    const h = /height\s*=\s*["'](\d+)/i.exec(svg)?.[1] ?? "320";
-    svg = svg.replace(/<svg/i, `<svg viewBox="0 0 ${w} ${h}"`);
-  }
-  return svg;
-}
+// Sanitization lives in ../lib/sanitizeSvg (DOMPurify) — model SVG never
+// reaches dangerouslySetInnerHTML unsanitized.
 
 export function SvgFigureBlock({ code }: { code: string }) {
-  const safe = useMemo(() => sanitizeSvg(code), [code]);
+  const safe = useMemo(() => sanitizeSvgFigure(code), [code]);
   const hostRef = useRef<HTMLDivElement>(null);
   if (!safe) return <CodeBlock code={code} lang="svg" />;
   return (
@@ -909,7 +895,7 @@ export function ImageGenBlock({ prompt }: { prompt: string }) {
           visual.kind === "svg" && visual.svg ? (
             <div
               className="overflow-x-auto [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-h-[420px] [&_svg]:max-w-full"
-              dangerouslySetInnerHTML={{ __html: sanitizeSvg(visual.svg) }}
+              dangerouslySetInnerHTML={{ __html: sanitizeSvgFigure(visual.svg) }}
             />
           ) : (
             <img src={visual.dataUrl} alt={cleanPrompt} className="mx-auto max-h-[440px] rounded border border-line object-contain" />

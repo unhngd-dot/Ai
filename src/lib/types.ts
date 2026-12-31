@@ -67,8 +67,8 @@ export interface MemoryItem {
   id: string;
   kind: MemoryKind;
   text: string;
-  /** where it came from */
-  source: "student" | "tutor" | "setup" | "check";
+  /** where it came from; "auto" = detected from chat, awaiting the student's review */
+  source: "student" | "tutor" | "setup" | "check" | "auto";
   createdAt: number;
   /** how many times we've re-tested this */
   reviews: number;
