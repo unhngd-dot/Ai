@@ -53,10 +53,13 @@ const VISUALS = [
 
 type Drawer = null | "symbols" | "prompts" | "visuals";
 
-export default function Composer() {
+export default function Composer({ onActivityChange }: { onActivityChange: (active: boolean) => void }) {
+  const [focused, setFocused] = useState(false);
   const s = useStore();
   const auth = useAuth();
   const [text, setText] = useState("");
+  useEffect(() => onActivityChange(focused || Boolean(text.trim())), [focused, text, onActivityChange]);
+  useEffect(() => () => onActivityChange(false), [onActivityChange]);
   const [atts, setAtts] = useState<Attachment[]>([]);
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [imgPrompt, setImgPrompt] = useState("");
@@ -289,6 +292,8 @@ export default function Composer() {
 
           <textarea
             ref={ta}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -383,7 +388,7 @@ export default function Composer() {
                   disabled={!canSend}
                   aria-label="Send message"
                   className={cn(
-                    "focus-ring inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-all active:scale-[0.97]",
+                    "story-action story-pocket-action focus-ring inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-all active:scale-[0.97]",
                     canSend
                       ? "bg-ink text-paper shadow-[var(--shadow-1)] hover:bg-ink2"
                       : "border border-line bg-paper2 text-ink3",

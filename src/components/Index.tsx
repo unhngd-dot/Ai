@@ -87,7 +87,7 @@ export default function Index({
         )}
       >
         <div className="flex h-13 items-center justify-between gap-2 border-b border-linesoft px-4">
-          <span className="story-wordmark"><span className="story-bell" aria-hidden="true" />{APP_NAME}<small>THE LITTLE STUDY ROOM</small></span>
+          <span className="story-wordmark"><img className="story-brand-icon" src={`${import.meta.env.BASE_URL}doraemon-icon.svg`} alt="" />{APP_NAME}<small>THE LITTLE STUDY ROOM</small></span>
           <button type="button" onClick={onClose} aria-label="Close studies sidebar" className="focus-ring shrink-0 rounded p-1 text-ink3 hover:text-ink lg:hidden">
             <X size={15} />
           </button>

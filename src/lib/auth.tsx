@@ -558,7 +558,6 @@ export function AccountPanel({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [localName, setLocalName] = useState("");
   const [urlDraft, setUrlDraft] = useState(a.serverUrl);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [authMode, setAuthMode] = useState<"register" | "login">("register");
@@ -581,61 +580,6 @@ export function AccountPanel({
 
   return (
     <div className="space-y-3">
-      {/* Server connection status */}
-      <div className="sheet-2 rounded-md p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ background: a.serverInfo ? "var(--ok)" : "var(--warn)" }}
-            />
-            <span className="smallcaps text-ink2">
-              {a.checkingServer ? "Checking server…" : a.serverInfo ? "Backend connected" : "Standalone browser"}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowAdvanced((v) => !v)}
-            className="focus-ring min-h-9 rounded px-2 text-[11px] text-ink3 hover:bg-raise hover:text-ink"
-          >
-            Advanced settings
-          </button>
-        </div>
-
-        <p className="mt-1 text-[11px] leading-snug text-ink3">
-          {a.serverInfo
-            ? `Connected to SQLite backend (${a.serverUrl || "same origin"}). Auth, encrypted keys, PDF parsing and memory run on the server.`
-            : "No backend connected. You can continue locally; your studies stay on this device and will not sync to the cloud."}
-        </p>
-
-        {showAdvanced && (
-          <div className="mt-2.5 space-y-3 border-t border-line pt-2.5">
-            <div className="smallcaps text-ink3">Server connection</div>
-            <div className="flex gap-1.5">
-              <input
-                value={urlDraft}
-                onChange={(e) => setUrlDraft(e.target.value)}
-                placeholder="http://localhost:3001 (leave blank for same origin)"
-                spellCheck={false}
-                className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none"
-              />
-              <button
-                onClick={() =>
-                  run("probe", async () => {
-                    const info = await a.connectServerUrl(urlDraft);
-                    if (!info) throw new Error("No Doraemon backend responded at that URL.");
-                  })
-                }
-                disabled={busy === "probe"}
-                className="focus-ring shrink-0 rounded border border-line px-2.5 py-1.5 text-[11.5px] text-ink2 hover:border-linehard hover:text-ink"
-              >
-                {busy === "probe" ? "…" : "Connect"}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Signed-in state */}
       {a.profile ? (
         <div className="space-y-3">
@@ -651,7 +595,7 @@ export function AccountPanel({
               <p className="truncate text-[13px] text-ink">{a.profile.name}</p>
               <p className="truncate text-[11px] text-ink3">
                 {a.profile.kind === "server"
-                  ? `${a.profile.email} · synced to SQLite`
+                  ? `${a.profile.email} · studies synced`
                   : a.profile.email ?? "local profile on this device"}
               </p>
             </div>
@@ -741,11 +685,12 @@ export function AccountPanel({
             </div>
           )}
         </div>
-      ) : a.serverInfo ? (
-        /* Email accounts and workspace sync require the connected backend. */
+      ) : null}
+      {(!a.profile || a.profile.kind === "local") && (
+        /* Local profiles are preserved, but are not email sign-ins. */
         <div className="sheet rounded-md p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="display text-[15px] text-ink">Miko account</span>
+            <span className="display text-[15px] text-ink">Your study-room account</span>
             <span className="text-[10.5px] text-ink3">Email &amp; password</span>
           </div>
 
@@ -765,7 +710,7 @@ export function AccountPanel({
                   authMode === mode ? "bg-paper font-medium text-ink shadow-[var(--shadow-1)]" : "text-ink3 hover:text-ink2"
                 }`}
               >
-                {mode === "register" ? "Create account" : "Sign in"}
+                {mode === "register" ? "Create account" : "Log in with email"}
               </button>
             ))}
           </div>
@@ -781,6 +726,10 @@ export function AccountPanel({
             onSubmit={(e) => {
               e.preventDefault();
               void run("auth", async () => {
+                if (!a.serverInfo) {
+                  const info = await a.connectServerUrl(a.serverUrl);
+                  if (!info) throw new Error("Cannot reach the account service. Please try again or check Advanced settings below.");
+                }
                 const normalizedEmail = email.trim().toLowerCase();
                 if (authMode === "register") {
                   await a.registerServer({
@@ -805,6 +754,7 @@ export function AccountPanel({
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                aria-label="Your name"
                 placeholder="Your name"
                 autoComplete="name"
                 required
@@ -817,6 +767,7 @@ export function AccountPanel({
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              aria-label="Email address"
               placeholder="Email address"
               className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
             />
@@ -827,42 +778,72 @@ export function AccountPanel({
               autoComplete={authMode === "register" ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              aria-label="Password"
               placeholder={authMode === "register" ? "Create a password (8+ characters)" : "Password"}
               className="w-full rounded-md border border-line bg-paper2 px-2.5 py-2 text-[12.5px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
             />
             <button
               type="submit"
               disabled={busy === "auth"}
-              className="focus-ring w-full rounded-md bg-ink py-2 text-[12.5px] font-medium text-paper hover:bg-ink2 disabled:opacity-50"
+              className="story-action story-door-action focus-ring w-full rounded-md bg-ink py-2 text-[12.5px] font-medium text-paper hover:bg-ink2 disabled:opacity-50"
             >
-              {busy === "auth" ? "Working…" : authMode === "register" ? "Create account" : "Sign in"}
+              {busy === "auth" ? "Working…" : authMode === "register" ? "Create account" : "Log in with email"}
             </button>
           </form>
 
+          {!a.serverInfo && (
+            <p role="status" className="mt-3 text-[11px] leading-relaxed text-ink3">
+              {a.checkingServer ? "Connecting to your account service…" : "The account service is not connected. Your studies are safe on this device. You can retry, or connect your study server in Advanced settings below."}
+            </p>
+          )}
           {authMode === "register" && (
             <p className="mt-2 text-[11px] leading-snug text-ink3">
               Creating an account links this device's current study chats to your email.
             </p>
           )}
         </div>
-      ) : (
-        /* Standalone browser fallback */
-        <div className="space-y-3">
-          <div className="sheet rounded-md p-3">
-            <span className="smallcaps mb-1 block text-ink3">Email &amp; password account</span>
-            <p className="text-[11px] leading-relaxed text-ink3">
-              Create an account and sign in with your email. This needs a connected Doraemon backend — paste its URL here to connect.
-            </p>
-            <div className="mt-2 flex gap-1.5">
+      )}
+
+      {/* Server connection status */}
+      <div className="sheet-2 rounded-md p-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ background: a.serverInfo ? "var(--ok)" : "var(--warn)" }}
+            />
+            <span className="smallcaps text-ink2">
+              Account connection
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="focus-ring min-h-9 rounded px-2 text-[11px] text-ink3 hover:bg-raise hover:text-ink"
+          >
+            Advanced settings
+          </button>
+        </div>
+
+        <p hidden={!showAdvanced} className="mt-1 text-[11px] leading-snug text-ink3">
+          {a.serverInfo
+            ? `Connected to SQLite backend (${a.serverUrl || "same origin"}). Auth, encrypted keys, PDF parsing and memory run on the server.`
+            : "No backend connected. You can continue locally; your studies stay on this device and will not sync to the cloud."}
+        </p>
+
+        {showAdvanced && (
+          <div className="mt-2.5 space-y-3 border-t border-line pt-2.5">
+            <div className="smallcaps text-ink3">Server connection</div>
+            <div className="flex gap-1.5">
               <input
                 value={urlDraft}
                 onChange={(e) => setUrlDraft(e.target.value)}
-                placeholder="https://your-study-server.example"
+                placeholder="Server URL (blank uses this site)"
                 spellCheck={false}
-                className="min-w-0 flex-1 rounded border border-line bg-paper2 px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none focus:border-linehard"
+                className="min-w-0 flex-1 rounded border border-line bg-paper px-2 py-1.5 font-mono text-[11px] text-ink placeholder:text-ink3 outline-none"
               />
               <button
-                type="button"
                 onClick={() =>
                   run("probe", async () => {
                     const info = await a.connectServerUrl(urlDraft);
@@ -876,30 +857,8 @@ export function AccountPanel({
               </button>
             </div>
           </div>
-          <div className="sheet rounded-md p-3">
-            <span className="smallcaps mb-1 block text-ink3">Continue locally</span>
-            <p className="mb-2 text-[11px] leading-snug text-ink3">
-              Your studies stay on this device. Local mode does not provide cloud sync.
-            </p>
-            <div className="flex gap-1.5">
-              <input
-                value={localName}
-                onChange={(e) => setLocalName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && localName.trim() && a.signInLocal(localName)}
-                placeholder="Your name"
-                className="min-w-0 flex-1 rounded border border-line bg-paper2 px-2 py-1.5 text-[12.5px] text-ink placeholder:text-ink3 outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => localName.trim() && a.signInLocal(localName)}
-                className="focus-ring min-h-9 shrink-0 rounded bg-ink px-3 text-[12px] font-medium text-paper hover:bg-ink2"
-              >
-                Continue locally
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {success && !err && (
         <div className="flex items-start gap-2 rounded-md border border-ok/40 px-2.5 py-2 text-[11.5px] leading-snug text-ok">

@@ -69,11 +69,11 @@ export default function Margin({
           type="button"
           onClick={() => setTab("account")}
           className={cn(
-            "focus-ring ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-[11.5px] font-medium",
+            "story-action story-door-action focus-ring ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-[11.5px] font-medium",
             activeTab === "account" ? "bg-accent/10 text-accent" : "text-ink2 hover:bg-raise",
           )}
         >
-          <LogIn size={13} />
+          {auth.profile && <LogIn size={13} />}
           {auth.profile ? "Account" : "Sign in"}
         </button>
         <button onClick={onClose} className="focus-ring shrink-0 rounded p-1 text-ink3 hover:text-ink">
@@ -586,7 +586,7 @@ function ApiTab() {
       <p className="text-[12.5px] leading-relaxed text-ink3">
         {auth.fullstackActive
           ? "Connected to the backend: API keys are encrypted with AES-256-GCM on the server and requests stream through it without browser CORS restrictions."
-          : "Standalone browser mode: keys stay in this browser and requests go straight to the provider."}
+          : "On-device connection: keys stay in this browser and requests go straight to the provider."}
       </p>
 
       <div className="grid grid-cols-1 gap-1">

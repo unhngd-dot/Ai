@@ -15,7 +15,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { CatAvatar, CatMascot, LiveCat } from "./CatMascot";
+import { CatAvatar, CatMascot } from "./CatMascot";
 import { APP_NAME, CAT_NAME, DEEP_MODE_LABEL, DIRECT_MODE_LABEL, INTRO_LINE, INTRO_SUB } from "../lib/brand";
 import type { MarginTab } from "./Margin";
 import { useStore } from "../lib/store";
@@ -39,7 +39,7 @@ function AccountChip({ onOpenAccount }: { onOpenAccount: () => void }) {
         type="button"
         onClick={onOpenAccount}
         title="Sign in"
-        className="focus-ring hidden h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-ink2 transition-colors hover:border-linehard hover:text-ink sm:flex"
+        className="story-action story-door-action focus-ring flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-[12px] text-ink2 transition-colors hover:border-linehard hover:text-ink"
       >
         Sign in
       </button>
@@ -49,7 +49,7 @@ function AccountChip({ onOpenAccount }: { onOpenAccount: () => void }) {
       type="button"
       onClick={onOpenAccount}
       title={`${a.profile.name}${a.profile.email ? ` · ${a.profile.email}` : ""}`}
-      className="focus-ring hidden h-8 shrink-0 items-center gap-2 rounded-full border border-line pl-1 pr-2.5 text-[12px] text-ink2 transition-colors hover:border-linehard hover:text-ink sm:flex"
+      className="focus-ring flex h-8 shrink-0 items-center gap-2 rounded-full border border-line pl-1 pr-2.5 text-[12px] text-ink2 transition-colors hover:border-linehard hover:text-ink sm:flex"
     >
       {a.profile.picture ? (
         <img src={a.profile.picture} alt="" className="h-6 w-6 rounded-full object-cover" />
@@ -237,11 +237,13 @@ export default function Desk({
   onOpenMargin,
   onOpenAppearance,
   marginOpen,
+  composing,
   onToggleIndex,
 }: {
   onOpenMargin: (tab?: MarginTab) => void;
   onOpenAppearance: () => void;
   marginOpen: boolean;
+  composing: boolean;
   onToggleIndex: () => void;
 }) {
   const s = useStore();
@@ -285,7 +287,7 @@ export default function Desk({
         </button>
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <LiveCat size={26} />
+          <img src={`${import.meta.env.BASE_URL}doraemon-icon.svg`} width={26} height={26} className="shrink-0 rounded-md" alt="" />
           <h2 className="display truncate text-[14.5px] text-ink">
             {msgs.length > 0 ? s.session?.title || s.session?.topic || "Study" : APP_NAME}
           </h2>
@@ -353,7 +355,7 @@ export default function Desk({
           )}
         </div>
 
-        {!bottom && msgs.length > 0 && (
+        {!bottom && !composing && msgs.length > 0 && (
           <button
             type="button"
             onClick={() => {
@@ -361,7 +363,7 @@ export default function Desk({
               setBottom(true);
               scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
             }}
-            className="focus-ring settle absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-linehard bg-paper px-3.5 py-1.5 text-[12px] text-ink shadow-[var(--shadow-2)]"
+            className="latest-jump focus-ring settle absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-linehard bg-paper px-3.5 py-1.5 text-[12px] text-ink shadow-[var(--shadow-2)]"
           >
             <ArrowDown size={12} /> Latest
           </button>
@@ -495,7 +497,7 @@ function FirstPage({ onOpenMargin }: { onOpenMargin: (tab: MarginTab) => void })
             disabled={!canStart}
             aria-label="Start session"
             className={cn(
-              "focus-ring inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-all active:scale-[0.97]",
+              "story-action story-pocket-action focus-ring inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-all active:scale-[0.97]",
               canStart
                 ? "bg-ink text-paper shadow-[var(--shadow-1)] hover:bg-ink2"
                 : "border border-line bg-paper2 text-ink3",

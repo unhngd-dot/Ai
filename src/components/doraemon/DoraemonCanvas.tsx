@@ -71,11 +71,12 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
     floor.position.y = 0.055;
     floor.receiveShadow = true;
     scene.add(floor);
-    const rig = createDoraemon({ compact: embedded });
+    const rig = createDoraemon({ compact: embedded, grounded: embedded });
     scene.add(rig.root);
 
     let dragging = false, lastX = 0, manualYaw = 0;
     const down = (event: PointerEvent) => {
+      if (embedded) return;
       dragging = true;
       lastX = event.clientX;
       renderer.domElement.setPointerCapture(event.pointerId);
@@ -111,7 +112,7 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
     let frame = 0, time = 0, previous = performance.now(), report = 0, lastDraw = 0;
     let previousPlaying = latest.current.playing;
     let previousMood = latest.current.mood, previousReplay = latest.current.replay, previousView = latest.current.view;
-    let yaw = latest.current.view === "front" ? 0 : -0.38;
+    let yaw = embedded || latest.current.view === "front" ? 0 : -0.38;
     const render = (now: number) => {
       const current = latest.current;
       if (document.hidden || !visible || contextUnavailable) {
@@ -140,7 +141,7 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
       if (current.playing !== previousPlaying) needsRender = true;
       previousPlaying = current.playing;
       if (current.playing) time += delta * current.speed;
-      const targetYaw = (current.view === "front" ? 0 : -0.38) + manualYaw;
+      const targetYaw = embedded ? 0 : (current.view === "front" ? 0 : -0.38) + manualYaw;
       yaw += (targetYaw - yaw) * (1 - Math.exp(-delta * 10));
       if (current.playing || needsRender || Math.abs(targetYaw - yaw) > 0.001 || dragging) {
         rig.update(time, current.mood, yaw);
@@ -183,7 +184,7 @@ export default function DoraemonCanvas({ controls, onProgress, embedded = false,
     host.current?.querySelector("canvas")?.setAttribute("aria-label", label);
   }, [label]);
 
-  return <div className={embedded ? "dora-character-canvas" : "dora-canvas"} ref={host}>
+  return <div className={embedded ? "dora-character-canvas dora-character-embedded" : "dora-canvas"} ref={host}>
     {failed && (embedded ? <div className="dora-character-fallback">{fallback}</div> : <div className="dora-webgl-fallback" role="alert"><strong>A little more graphics power needed.</strong><p>This 3D demo needs WebGL. Try a browser with hardware acceleration enabled, then reload.</p></div>)}
   </div>;
 }

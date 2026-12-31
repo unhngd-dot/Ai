@@ -62,6 +62,14 @@ describe("buildSystemPrompt", () => {
     expect(prompt).toContain("2–3 columns");
   });
 
+  it("uses one unambiguous checkpoint instead of separate practice and check tasks", () => {
+    const prompt = buildSystemPrompt(session({ mode: "understanding" }), false);
+    expect(prompt).toContain("ONE CHECKPOINT ONLY");
+    expect(prompt).toContain("that next step IS the single [!check] question");
+    expect(prompt).not.toContain("<why you are asking");
+    expect(prompt).not.toContain("Then give me 3 practice problems");
+  });
+
   it("only adds the strictness paragraph when strict checkpoints are on", () => {
     const relaxed = buildSystemPrompt(session({ mode: "understanding" }), false);
     const strict = buildSystemPrompt(session({ mode: "understanding" }), true);

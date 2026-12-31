@@ -44,6 +44,7 @@ export function Btn({
         "focus-ring inline-flex select-none items-center rounded-md font-medium transition-colors duration-150 active:scale-[0.985]",
         "disabled:pointer-events-none disabled:opacity-60",
         v[variant],
+        variant === "ink" && "story-action",
         s[size],
         className,
       )}
