@@ -7,16 +7,10 @@ import Desk from "./components/Desk";
 import Composer from "./components/Composer";
 import Margin, { type MarginTab } from "./components/Margin";
 import { StoreProvider, useStore } from "./lib/store";
-import { AuthProvider, PreviewAuthProvider } from "./lib/auth";
+import { AuthProvider } from "./lib/auth";
 import { cn } from "./utils/cn";
 import UpdateChecker, { UpdateProvider } from "./components/UpdateChecker";
-
-import { IS_DORAEMON_APP_PREVIEW } from "./lib/previewMode";
-import { APP_NAME } from "./lib/brand";
-import { CompanionControlsProvider } from "./components/doraemon/CompanionControls";
-import AppPreviewChrome from "./demo/AppPreviewChrome";
-
-const WorkspaceAuthProvider = IS_DORAEMON_APP_PREVIEW ? PreviewAuthProvider : AuthProvider;
+import AnimationPreview from "./components/AnimationPreview";
 
 function Toasts() {
   const s = useStore();
@@ -41,7 +35,6 @@ function Toasts() {
 
 function Shell() {
   const s = useStore();
-  const [composing, setComposing] = useState(false);
   const [index, setIndex] = useState(() => typeof window !== "undefined" && window.innerWidth >= 1200);
   const [margin, setMargin] = useState(false);
   const [marginTab, setMarginTab] = useState<MarginTab>("memory");
@@ -84,7 +77,7 @@ function Shell() {
   const hasStarted = (s.session?.messages?.length ?? 0) > 0;
 
   return (
-    <div className="storybook-app grain relative flex h-full w-full overflow-hidden bg-desk">
+    <div className="grain relative flex h-full w-full overflow-hidden bg-desk">
       <Index
         open={index}
         onClose={() => setIndex(false)}
@@ -92,15 +85,14 @@ function Shell() {
         onOpenAppearance={() => setAppearanceOpen(true)}
       />
 
-      <main className="story-desk desk-stage relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="desk-stage relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <Desk
           onOpenMargin={openMarginTo}
           onOpenAppearance={() => setAppearanceOpen(true)}
           marginOpen={margin}
-          composing={composing}
           onToggleIndex={() => setIndex((v) => !v)}
         />
-        {hasStarted && <Composer onActivityChange={setComposing} />}
+        {hasStarted && <Composer />}
       </main>
 
       {margin && <div className="fixed inset-0 z-30 bg-black/40 xl:hidden" onClick={() => setMargin(false)} />}
@@ -121,19 +113,26 @@ function Shell() {
   );
 }
 
+function AppContent() {
+  const preview = new URLSearchParams(window.location.search).has("animation-preview");
+  if (preview) return <AnimationPreview />;
+
+  return (
+    <UpdateProvider>
+      <Shell />
+      <UpdateChecker />
+    </UpdateProvider>
+  );
+}
+
 export default function App() {
   return (
-    <ErrorBoundary fallbackTitle={`${APP_NAME} hit a display issue`}>
-      <CompanionControlsProvider>
-        <WorkspaceAuthProvider>
-          <StoreProvider>
-            <UpdateProvider>
-              <AppPreviewChrome><Shell /></AppPreviewChrome>
-              {!IS_DORAEMON_APP_PREVIEW && <UpdateChecker />}
-            </UpdateProvider>
-          </StoreProvider>
-        </WorkspaceAuthProvider>
-      </CompanionControlsProvider>
+    <ErrorBoundary fallbackTitle="Miko hit a display issue">
+      <AuthProvider>
+        <StoreProvider>
+          <AppContent />
+        </StoreProvider>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

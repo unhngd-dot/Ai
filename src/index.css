@@ -509,6 +509,84 @@ input[type="range"]::-moz-range-thumb {
   animation: miko-loader-fill 1.05s ease-in-out infinite;
 }
 
+/* ---------- local Doraemon-inspired motion study ---------- */
+.motion-demo-stage {
+  background:
+    radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
+    linear-gradient(145deg, color-mix(in srgb, var(--paper) 96%, var(--accent) 4%), var(--paper));
+}
+.motion-demo-orbit {
+  position: relative;
+  display: grid;
+  width: 210px;
+  height: 190px;
+  place-items: center;
+  transform-origin: 50% 58%;
+}
+.motion-demo-spark,
+.motion-demo-dot {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.motion-demo-spark {
+  color: var(--accent-2);
+  font-size: 21px;
+  opacity: 0;
+}
+.motion-demo-spark-one { top: 20px; right: 28px; }
+.motion-demo-spark-two { top: 48px; left: 23px; font-size: 16px; }
+.motion-demo-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  opacity: 0;
+}
+.motion-demo-dot-one { right: 17px; bottom: 51px; }
+.motion-demo-dot-two { left: 35px; bottom: 34px; width: 5px; height: 5px; }
+.motion-demo-idle { animation: motion-demo-float 3.2s ease-in-out infinite; }
+.motion-demo-think { animation: motion-demo-curious 2.8s ease-in-out infinite; }
+.motion-demo-reveal { animation: motion-demo-reveal 2.6s cubic-bezier(0.2, 0.8, 0.25, 1) infinite; }
+.motion-demo-happy { animation: motion-demo-happy 1.45s cubic-bezier(0.25, 0.8, 0.35, 1) infinite; }
+.motion-demo-think .motion-demo-spark,
+.motion-demo-reveal .motion-demo-spark,
+.motion-demo-happy .motion-demo-spark,
+.motion-demo-happy .motion-demo-dot {
+  animation: motion-demo-twinkle 1.8s ease-in-out infinite;
+}
+.motion-demo-think .motion-demo-spark-two,
+.motion-demo-happy .motion-demo-dot-two { animation-delay: 0.45s; }
+.motion-demo-reveal .motion-demo-dot { animation: motion-demo-gadget 2.6s ease-out infinite; }
+@keyframes motion-demo-float {
+  0%, 100% { transform: translateY(3px) rotate(0); }
+  50% { transform: translateY(-7px) rotate(-1deg); }
+}
+@keyframes motion-demo-curious {
+  0%, 100% { transform: translateY(1px) rotate(0); }
+  32% { transform: translateY(-3px) rotate(-3deg); }
+  65% { transform: translateY(0) rotate(2deg); }
+}
+@keyframes motion-demo-reveal {
+  0%, 12%, 100% { transform: translateY(16px) scale(0.9); filter: drop-shadow(0 5px 0 color-mix(in srgb, var(--accent-2) 12%, transparent)); }
+  32% { transform: translateY(-9px) scale(1.055); filter: drop-shadow(0 14px 0 color-mix(in srgb, var(--accent-2) 18%, transparent)); }
+  46%, 72% { transform: translateY(1px) scale(1); filter: drop-shadow(0 7px 0 color-mix(in srgb, var(--accent-2) 14%, transparent)); }
+}
+@keyframes motion-demo-happy {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  22% { transform: translateY(-14px) rotate(-4deg) scale(1.035); }
+  44% { transform: translateY(2px) rotate(3deg) scale(0.98); }
+  66% { transform: translateY(-7px) rotate(-2deg) scale(1.015); }
+}
+@keyframes motion-demo-twinkle {
+  0%, 100% { opacity: 0; transform: translateY(4px) scale(0.7); }
+  45%, 60% { opacity: 0.9; transform: translateY(-3px) scale(1.1); }
+}
+@keyframes motion-demo-gadget {
+  0%, 18%, 100% { opacity: 0; transform: scale(0.4); }
+  35%, 60% { opacity: 0.75; transform: scale(1); }
+}
+
 .cat-mascot.reduced-motion *,
 .cat-avatar.reduced-motion * {
   animation: none !important;
@@ -525,7 +603,10 @@ input[type="range"]::-moz-range-thumb {
   .settle,
   .thinking span,
   .draw-line,
-  .caret::after {
+  .caret::after,
+  .motion-demo-orbit,
+  .motion-demo-spark,
+  .motion-demo-dot {
     animation: none !important;
   }
   .miko-blink {
