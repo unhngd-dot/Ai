@@ -131,7 +131,7 @@ export default function AboutPanel() {
           {error && <p role="alert" className="text-[12px] text-err">{error}</p>}
           {unavailable && !error && (
             <p className="text-[11px] leading-relaxed text-ink3">
-              This build can’t see GitHub releases (the repository is private), so it can’t auto-update yet.
+              This build can’t reach the update channel right now, so it can’t auto-update yet.
             </p>
           )}
           <Btn

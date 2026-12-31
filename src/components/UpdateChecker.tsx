@@ -19,24 +19,23 @@ import {
   classifyReleaseResponse,
   RELEASE_RATE_LIMITED_MESSAGE,
 } from "../lib/releaseCheck";
+import {
+  isTrustedUpdateApkUrl,
+  parseUpdateManifest,
+  toAvailableUpdate,
+  updateManifestUrl,
+  type AvailableUpdate,
+} from "../lib/updateManifest";
+import { decodeBase64 } from "../lib/keyVault";
 
-const RELEASES_URL = "https://api.github.com/repos/unhngd-dot/Ai/releases/latest";
-
-type ReleaseAsset = {
-  name: string;
-  browser_download_url: string;
-};
-
-type GitHubRelease = {
-  tag_name: string;
-  body: string | null;
-  assets: ReleaseAsset[];
-};
+// Updates come from the public manifest channel (see updateManifest.ts):
+// the source repo is private, so its GitHub releases are invisible to
+// unauthenticated app builds.
 
 interface UpdateContextValue {
   currentVersion: string;
   currentBuild: string;
-  release: GitHubRelease | null;
+  release: AvailableUpdate | null;
   checking: boolean;
   checked: boolean;
   downloading: boolean;
@@ -60,7 +59,7 @@ export function useUpdates() {
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const [currentVersion, setCurrentVersion] = useState(packageVersion);
   const [currentBuild, setCurrentBuild] = useState("");
-  const [release, setRelease] = useState<GitHubRelease | null>(null);
+  const [release, setRelease] = useState<AvailableUpdate | null>(null);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -93,8 +92,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       const timer = window.setTimeout(() => controller.abort(), 10_000);
       let response: Response;
       try {
-        response = await fetch(RELEASES_URL, {
-          headers: { Accept: "application/vnd.github+json" },
+        response = await fetch(updateManifestUrl(), {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
           signal: controller.signal,
         });
       } finally {
@@ -112,12 +112,18 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (outcome.kind === "rate-limited") throw new Error(RELEASE_RATE_LIMITED_MESSAGE);
-      if (outcome.kind === "failed") throw new Error(`GitHub Releases returned HTTP ${outcome.status}.`);
+      if (outcome.kind === "failed") throw new Error(`Update server returned HTTP ${outcome.status}.`);
 
-      const latest = (await response.json()) as GitHubRelease;
+      const manifest = parseUpdateManifest(await response.json().catch(() => null));
       if (!mounted.current) return;
-      const validTag = typeof latest?.tag_name === "string" && /^v?\d+\.\d+\.\d+/.test(latest.tag_name);
-      setRelease(validTag && isNewerVersion(latest.tag_name, info.version) ? latest : null);
+      if (!manifest) throw new Error("The update channel returned something unreadable.");
+      let newer: boolean;
+      try {
+        newer = isNewerVersion(manifest.version, info.version);
+      } catch {
+        throw new Error("The update channel returned an unsupported version.");
+      }
+      setRelease(newer ? toAvailableUpdate(manifest) : null);
       setChecked(true);
     } catch (cause) {
       if (!mounted.current) return;
@@ -148,29 +154,19 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
   const downloadAndInstall = useCallback(async () => {
     if (!release || downloading) return;
-    const apk = release.assets.find((asset) => asset.name.toLowerCase().endsWith(".apk"));
-    if (!apk) {
-      setError("This release does not include an APK file.");
-      return;
-    }
-
     setDownloading(true);
     setError("");
     setProgress(null);
 
     let progressListener: Awaited<ReturnType<typeof Filesystem.addListener>> | undefined;
-    const safeTag = release.tag_name.replace(/[^0-9A-Za-z.-]/g, "-");
+    const safeTag = release.version.replace(/[^0-9A-Za-z.-]/g, "-");
     const apkPath = `doraemon-${safeTag}-${Date.now()}.apk`;
 
     try {
-      const assetUrl = new URL(apk.browser_download_url);
-      if (
-        assetUrl.protocol !== "https:" ||
-        assetUrl.hostname !== "github.com" ||
-        !assetUrl.pathname.startsWith("/unhngd-dot/Ai/releases/download/")
-      ) {
-        throw new Error("The release APK URL is not a trusted GitHub release asset.");
+      if (!isTrustedUpdateApkUrl(release.apkUrl)) {
+        throw new Error("The update download location is not trusted.");
       }
+      const assetUrl = new URL(release.apkUrl);
 
       progressListener = await Filesystem.addListener("progress", setProgress);
       await Filesystem.downloadFile({
@@ -179,6 +175,18 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
         directory: Directory.Cache,
         progress: true,
       });
+
+      if (release.sha256) {
+        // Fail closed: only open the installer for a byte-exact download.
+        // No encoding option: readFile returns the file as a base64 string.
+        const { data } = await Filesystem.readFile({ path: apkPath, directory: Directory.Cache });
+        const bytes = decodeBase64(data as string);
+        const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+        const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== release.sha256.toLowerCase()) {
+          throw new Error("The downloaded update failed its integrity check and was not installed.");
+        }
+      }
 
       const { uri } = await Filesystem.getUri({ path: apkPath, directory: Directory.Cache });
       await FileOpener.open({
@@ -253,7 +261,6 @@ export default function UpdateChecker() {
     dismiss,
   } = useUpdates();
 
-  const apkAvailable = release?.assets.some((asset) => asset.name.toLowerCase().endsWith(".apk")) ?? false;
   const progressPercent =
     progress && progress.contentLength > 0 ? Math.min(100, Math.round((progress.bytes / progress.contentLength) * 100)) : null;
 
@@ -267,7 +274,7 @@ export default function UpdateChecker() {
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-mono">{formatAppVersion(currentVersion)}</span>
                 <span className="text-ink3">→</span>
-                <span className="font-mono font-semibold text-ink">{formatAppVersion(release.tag_name)}</span>
+                <span className="font-mono font-semibold text-ink">{formatAppVersion(release.version)}</span>
               </div>
               {currentBuild && <p className="mt-1 font-mono text-[10.5px] text-ink3">Installed build {currentBuild}</p>}
             </div>
@@ -275,7 +282,7 @@ export default function UpdateChecker() {
 
           <h4 className="smallcaps mb-2 text-ink3">Release notes</h4>
           <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-line bg-paper2 p-3 text-[12.5px] leading-relaxed text-ink2">
-            {release.body?.trim() || "This update includes improvements and fixes."}
+            {release.notes?.trim() || "This update includes improvements and fixes."}
           </div>
 
           {downloading && (
@@ -294,11 +301,10 @@ export default function UpdateChecker() {
           )}
 
           {error && <p role="alert" className="mt-3 text-[12px] leading-relaxed text-err">{error}</p>}
-          {!apkAvailable && <p className="mt-3 text-[12px] text-warn">No APK is attached to this release yet.</p>}
 
           <div className="mt-5 flex justify-end gap-2">
             <Btn variant="quiet" onClick={dismiss} disabled={downloading}>Not now</Btn>
-            <Btn variant="ink" onClick={() => void downloadAndInstall()} disabled={downloading || !apkAvailable}>
+            <Btn variant="ink" onClick={() => void downloadAndInstall()} disabled={downloading}>
               {downloading ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />}
               {downloading ? "Preparing…" : "Update now"}
             </Btn>

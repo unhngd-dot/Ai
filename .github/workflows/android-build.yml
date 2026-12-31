@@ -84,6 +84,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+          VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
         run: npm run build:android:release
 
       - name: Build signed release App Bundle
@@ -93,6 +94,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+          VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
         run: npm run build:android:bundle
 
       - name: Name release artifacts
@@ -112,6 +114,43 @@ jobs:
           files: |
             doraemon-v${{ steps.release.outputs.version }}.apk
             doraemon-v${{ steps.release.outputs.version }}.aab
+
+      - name: Publish to the public update channel
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          TAG: ${{ steps.release.outputs.tag }}
+          UPDATE_SITE_DEPLOY_KEY: ${{ secrets.UPDATE_SITE_DEPLOY_KEY }}
+          UPDATE_SITE_TOKEN: ${{ secrets.UPDATE_SITE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$UPDATE_SITE_DEPLOY_KEY" ] && [ -z "$UPDATE_SITE_TOKEN" ]; then
+            echo "::warning::No update-channel credential configured (UPDATE_SITE_DEPLOY_KEY or UPDATE_SITE_TOKEN); skipping public update publish. See README -> Updates."
+            exit 0
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-notes.txt"
+          SITE_DIR="$RUNNER_TEMP/update-site"
+          if [ -n "$UPDATE_SITE_DEPLOY_KEY" ]; then
+            eval "$(ssh-agent -s)" >/dev/null
+            KEY_FILE="$RUNNER_TEMP/update-site-key"
+            printf '%s\n' "$UPDATE_SITE_DEPLOY_KEY" > "$KEY_FILE"
+            chmod 600 "$KEY_FILE"
+            ssh-add "$KEY_FILE"
+            rm -f "$KEY_FILE"
+            git clone git@github.com:unhngd-dot/unhngd-dot.github.io.git "$SITE_DIR"
+          else
+            git clone "https://x-access-token:${UPDATE_SITE_TOKEN}@github.com/unhngd-dot/unhngd-dot.github.io.git" "$SITE_DIR"
+          fi
+          node scripts/publish-update.mjs --apk "doraemon-v${VERSION}.apk" --version "$VERSION" --notes "$RUNNER_TEMP/release-notes.txt" --site "$SITE_DIR"
+          cd "$SITE_DIR"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add doraemon
+          if git diff --cached --quiet; then
+            echo "Public update channel already at v$VERSION."
+          else
+            git commit -m "doraemon: publish v$VERSION update channel"
+            git push origin HEAD:main
+          fi
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4

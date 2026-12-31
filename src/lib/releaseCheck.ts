@@ -22,4 +22,4 @@ export function classifyReleaseResponse(status: number): ReleaseCheckOutcome {
 }
 
 export const RELEASE_RATE_LIMITED_MESSAGE =
-  "GitHub is rate-limiting update checks right now — try again in a little while.";
+  "The update server is rate-limiting checks right now — try again in a little while.";

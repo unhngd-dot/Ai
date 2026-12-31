@@ -100,16 +100,49 @@ Release signing uses the `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, an
 
 ## Updates
 
-On Android, Doraemon checks GitHub's latest release when it opens and when it returns
-to the foreground. **About → Updates → Check for updates** starts the same check
-manually. The update dialog shows release notes and opens the downloaded APK for
-installation.
+This source repository is private, and GitHub answers unauthenticated
+release checks on private repos with 404 — so the app does **not** check
+GitHub releases of this repo. Instead it reads a public update manifest
+served from the owner's GitHub Pages site:
 
-The check is unauthenticated, so it only works when the repository (and its
-release assets) are publicly visible. Against a private repository GitHub
-answers 404 and the app reports update checks as unavailable instead of
-erroring; APK downloads from a private repo would need credentials the app
-deliberately does not carry.
+- Manifest: `https://unhngd-dot.github.io/doraemon/latest.json`
+- APKs: `https://unhngd-dot.github.io/doraemon/doraemon-v<version>.apk`
+
+On Android, Doraemon fetches that manifest when it opens, when it returns
+to the foreground, and from **About → Updates → Check for updates**.
+APK URLs are pinned to that Pages path (or a public GitHub release), and
+the manifest's SHA-256 is verified after download before the installer
+opens. `VITE_UPDATE_MANIFEST_URL` can override the manifest location at
+build time (forks).
+
+The Android release workflow mirrors each signed APK + manifest into the
+public site repo (`unhngd-dot/unhngd-dot.github.io`, path `doraemon/`)
+with `scripts/publish-update.mjs`. That needs a scoped write credential
+stored as a repository *secret* in this repo — one-time setup:
+
+1. GitHub → Settings → Developer settings → Fine-grained personal access
+   tokens → Generate new token. Resource owner `unhngd-dot`, repository
+   access: *Only select repositories* → `unhngd-dot.github.io`,
+   permission **Contents: Read and write**. (Alternatively create an SSH
+   deploy key with write access on that repo.)
+2. This repo → Settings → Secrets and variables → Actions → add
+   `UPDATE_SITE_TOKEN` with that value (or `UPDATE_SITE_DEPLOY_KEY` with
+   the private SSH key).
+
+Until a credential is configured the workflow warns and skips the mirror
+step; publish manually any time with:
+
+```bash
+git clone https://github.com/unhngd-dot/unhngd-dot.github.io.git update-site
+gh release download v<version> -p "doraemon-v<version>.apk" -O doraemon-v<version>.apk
+node scripts/publish-update.mjs --apk doraemon-v<version>.apk --version <version> --site update-site
+cd update-site && git add doraemon && git commit -m "doraemon: publish v<version> update channel" && git push
+```
+
+Bootstrap note: app builds that predate the manifest checker still look
+at this repo's (private) GitHub releases and report updates as
+unavailable. Install the first manifest-aware build once by hand; every
+release after that arrives through the channel above.
 
 ## Play Store
 
