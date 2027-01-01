@@ -1,0 +1,773 @@
+diff --git a/.github/workflows/android-build.yml b/.github/workflows/android-build.yml
+index c128bb9..204ffb5 100644
+--- a/.github/workflows/android-build.yml
++++ b/.github/workflows/android-build.yml
+@@ -84,7 +84,6 @@ jobs:
+           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+           VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
+-          VITE_FISH_API_KEY: ${{ secrets.VITE_FISH_API_KEY }}
+         run: npm run build:android:release
+ 
+       - name: Build signed release App Bundle
+@@ -95,7 +94,6 @@ jobs:
+           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+           VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
+-          VITE_FISH_API_KEY: ${{ secrets.VITE_FISH_API_KEY }}
+         run: npm run build:android:bundle
+ 
+       - name: Name release artifacts
+diff --git a/README.md b/README.md
+index 06dde26..3e29efc 100644
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,12 @@ A native-feeling **Vite + React + TypeScript** AI study companion with an **Andr
+ - **Authentic Doraemon Companion & Full-Screen Safe-Area Shell:** Edge-to-edge `100dvh` full-screen app layout honoring Android Capacitor 9 `SystemBars` and `env(safe-area-inset-*)` system bar insets so interactive controls never collide with status or navigation bars.
+ - **Android OTA Update Channel:** Checks `https://unhngd-dot.github.io/doraemon/latest.json`, verifies APK SHA-256 digests, and opens the Android installer via `@capacitor/filesystem` and `@capacitor-community/file-opener`.
+ 
++## API keys
++
++- Provider keys are encrypted with AES-GCM and stored in IndexedDB, never in `localStorage`. If IndexedDB is unavailable, new keys last only for the current session.
++- Read-aloud uses the device voice by default. Users can add their own Fish Audio key in the 4D Pocket.
++- Never put a secret in a `VITE_*` variable: Vite copies those into the public bundle and the APK.
++
+ ## Development
+ 
+ ```bash
+diff --git a/package-lock.json b/package-lock.json
+index 6bee87c..f6ce27a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -45,6 +45,7 @@
+         "@types/react-dom": "19.2.3",
+         "@types/three": "^0.188.0",
+         "@vitejs/plugin-react": "5.1.1",
++        "fake-indexeddb": "^6.2.9",
+         "jsdom": "^31.3.0",
+         "tailwindcss": "4.1.17",
+         "typescript": "5.9.3",
+@@ -3864,6 +3865,16 @@
+       "integrity": "sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==",
+       "license": "MIT"
+     },
++    "node_modules/fake-indexeddb": {
++      "version": "6.2.9",
++      "resolved": "https://registry.npmjs.org/fake-indexeddb/-/fake-indexeddb-6.2.9.tgz",
++      "integrity": "sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/fd-slicer": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/fd-slicer/-/fd-slicer-1.1.0.tgz",
+diff --git a/package.json b/package.json
+index 52368a1..4392e5f 100644
+--- a/package.json
++++ b/package.json
+@@ -58,6 +58,7 @@
+     "@types/react-dom": "19.2.3",
+     "@types/three": "^0.188.0",
+     "@vitejs/plugin-react": "5.1.1",
++    "fake-indexeddb": "^6.2.9",
+     "jsdom": "^31.3.0",
+     "tailwindcss": "4.1.17",
+     "typescript": "5.9.3",
+diff --git a/src/components/ModelPickerModal.tsx b/src/components/ModelPickerModal.tsx
+index 783cc5a..430833e 100644
+--- a/src/components/ModelPickerModal.tsx
++++ b/src/components/ModelPickerModal.tsx
+@@ -495,7 +495,7 @@ export function ModelPickerModal({
+                   <span>
+                     {provider.needsKey
+                       ? hasSavedKey
+-                        ? `${provider.shortName} Key Saved Locally (${providerStatus?.masked || "Saved"})`
++                        ? `${provider.shortName} Key Saved (${providerStatus?.masked || "Saved"})`
+                         : `Enter ${provider.shortName} API Key for ${selectedModelId}`
+                       : "Optional Bearer Token"}
+                   </span>
+diff --git a/src/components/PocketDrawer.tsx b/src/components/PocketDrawer.tsx
+index f93b5a5..327cac7 100644
+--- a/src/components/PocketDrawer.tsx
++++ b/src/components/PocketDrawer.tsx
+@@ -10,6 +10,7 @@ import {
+   Trash2,
+   Upload,
+   User,
++  Volume2,
+   X,
+ } from "lucide-react";
+ import {
+@@ -22,6 +23,7 @@ import {
+ import { useAppUpdates } from "./AndroidUpdateChecker";
+ import { formatAppVersion } from "@/lib/version";
+ import { cn } from "@/lib/cn";
++import { VOICE_KEY_ID } from "@/lib/keyStore";
+ 
+ export type PocketTab = "memory" | "notes";
+ 
+@@ -69,9 +71,15 @@ export function PocketDrawer({
+   const [noteTitle, setNoteTitle] = useState("");
+   const [noteBody, setNoteBody] = useState("");
+   const [nameDraft, setNameDraft] = useState(settings.displayName || "");
++  const [voiceKeyDraft, setVoiceKeyDraft] = useState("");
+   const importInputRef = useRef<HTMLInputElement>(null);
+   const updates = useAppUpdates();
+ 
++  const saveVoiceKey = (apiKey: string) => {
++    onUpdateSettings({ setApiKey: { providerId: VOICE_KEY_ID, apiKey } });
++    setVoiceKeyDraft("");
++  };
++
+   if (!open) return null;
+ 
+   const cardStyle = {
+@@ -226,6 +234,60 @@ export function PocketDrawer({
+                 )}
+               </div>
+ 
++              <div
++                className="rounded-2xl border px-3 py-2.5 shadow-[var(--shadow-card)]"
++                style={cardStyle}
++              >
++                <div className="flex items-center gap-2">
++                  <span
++                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
++                    style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
++                  >
++                    <Volume2 size={14} />
++                  </span>
++                  <input
++                    type="password"
++                    autoComplete="off"
++                    value={voiceKeyDraft}
++                    onChange={(e) => setVoiceKeyDraft(e.target.value)}
++                    onKeyDown={(e) => {
++                      if (e.key === "Enter" && voiceKeyDraft.trim()) saveVoiceKey(voiceKeyDraft);
++                    }}
++                    placeholder={
++                      settings.voiceKey.hasKey
++                        ? `Voice key saved (${settings.voiceKey.masked || "saved"})`
++                        : "Fish Audio key (optional)"
++                    }
++                    aria-label="Fish Audio API key"
++                    className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
++                    style={{ color: "var(--text-primary)" }}
++                  />
++                  {voiceKeyDraft.trim() ? (
++                    <button
++                      type="button"
++                      onClick={() => saveVoiceKey(voiceKeyDraft)}
++                      className="btn-primary px-3 py-1 text-[11px]"
++                    >
++                      Save
++                    </button>
++                  ) : (
++                    settings.voiceKey.hasKey && (
++                      <button
++                        type="button"
++                        onClick={() => saveVoiceKey("")}
++                        aria-label="Remove voice key"
++                        className="icon-btn h-7 w-7 shrink-0 rounded-lg"
++                      >
++                        <Trash2 size={13} />
++                      </button>
++                    )
++                  )}
++                </div>
++                <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
++                  Used for Doraemon&apos;s read-aloud voice. Without a key, your device&apos;s voice is used.
++                </p>
++              </div>
++
+               <section
+                 className="rounded-3xl border p-4 shadow-[var(--shadow-card)]"
+                 style={cardStyle}
+diff --git a/src/lib/keyStore.test.ts b/src/lib/keyStore.test.ts
+new file mode 100644
+index 0000000..0c2f9e7
+--- /dev/null
++++ b/src/lib/keyStore.test.ts
+@@ -0,0 +1,107 @@
++import { IDBFactory } from "fake-indexeddb";
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const PLAIN = "doraemon.keys.v2";
++const WORKSPACE = "doraemon.workspace.v2";
++const LEGACY = "first-principles-v1";
++
++function memoryStorage(): Storage {
++  const map = new Map<string, string>();
++  return {
++    get length() {
++      return map.size;
++    },
++    clear: () => map.clear(),
++    getItem: (k) => map.get(k) ?? null,
++    key: (i) => [...map.keys()][i] ?? null,
++    removeItem: (k) => void map.delete(k),
++    setItem: (k, v) => void map.set(k, v),
++  };
++}
++
++/** A fresh module instance behaves like an app restart (or a second tab). */
++async function launch() {
++  vi.resetModules();
++  const store = await import("./keyStore");
++  await store.initKeyStore();
++  return store;
++}
++
++const dump = () =>
++  Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i)!)).join("\n");
++
++beforeEach(() => {
++  vi.stubGlobal("indexedDB", new IDBFactory());
++  vi.stubGlobal("localStorage", memoryStorage());
++  vi.stubGlobal("sessionStorage", memoryStorage());
++  vi.stubGlobal("window", { localStorage });
++});
++
++describe("keyStore", () => {
++  it("keeps keys across restarts without writing them to web storage", async () => {
++    const store = await launch();
++    const saved = store.setKey("openai", " sk-secret ");
++    expect(store.getKey("openai")).toBe("sk-secret");
++    await saved;
++    expect(dump()).not.toContain("sk-secret");
++    expect(sessionStorage.length).toBe(0);
++    expect((await launch()).getKey("openai")).toBe("sk-secret");
++  });
++
++  it("migrates plaintext keys, then deletes them", async () => {
++    localStorage.setItem(PLAIN, JSON.stringify({ openai: "sk-old" }));
++    expect((await launch()).getKey("openai")).toBe("sk-old");
++    expect(localStorage.getItem(PLAIN)).toBeNull();
++    expect((await launch()).getKey("openai")).toBe("sk-old");
++  });
++
++  it("migrates legacy keys but leaves legacy studies alone", async () => {
++    localStorage.setItem(LEGACY, JSON.stringify({ keys: { groq: "gsk-old" }, sessions: [{ id: "a" }] }));
++    expect((await launch()).getKey("groq")).toBe("gsk-old");
++    expect(JSON.parse(localStorage.getItem(LEGACY)!)).toEqual({ sessions: [{ id: "a" }] });
++  });
++
++  it("does not revive stale legacy keys once a v2 workspace exists", async () => {
++    localStorage.setItem(WORKSPACE, "{}");
++    localStorage.setItem(LEGACY, JSON.stringify({ keys: { groq: "gsk-stale" } }));
++    expect((await launch()).getKey("groq")).toBe("");
++    expect(dump()).not.toContain("gsk-stale");
++  });
++
++  it("removes keys permanently", async () => {
++    const store = await launch();
++    await store.setKey("openai", "sk-1");
++    await store.setKey("openai", "");
++    expect(store.getKey("openai")).toBe("");
++    expect((await launch()).getKey("openai")).toBe("");
++  });
++
++  it("does not overwrite a key saved by another tab", async () => {
++    const a = await launch();
++    const b = await launch();
++    await a.setKey("openai", "sk-a");
++    await b.setKey("groq", "gsk-b");
++    expect((await launch()).getKeys()).toEqual({ openai: "sk-a", groq: "gsk-b" });
++  });
++
++  it("keeps the old copy if the vault is unavailable, and never adds new plaintext", async () => {
++    vi.stubGlobal("indexedDB", undefined);
++    localStorage.setItem(PLAIN, JSON.stringify({ openai: "sk-old", groq: "gsk-old" }));
++    const store = await launch();
++    expect(store.getKey("openai")).toBe("sk-old");
++    await store.setKey("openai", "");
++    await store.setKey("mistral", "new-secret");
++    expect(JSON.parse(localStorage.getItem(PLAIN)!)).toEqual({ groq: "gsk-old" });
++    expect(store.getKeys()).toEqual({ groq: "gsk-old", mistral: "new-secret" });
++  });
++
++  it("saves through the app's settings API, including the voice key", async () => {
++    const store = await launch();
++    const { saveLocalSettings, getProviderApiKey } = await import("./storage");
++    const settings = saveLocalSettings({ setApiKey: { providerId: store.VOICE_KEY_ID, apiKey: "fish-secret" } });
++    expect(settings.voiceKey.hasKey).toBe(true);
++    saveLocalSettings({ setApiKey: { providerId: "openai", apiKey: "sk-ui-secret" } });
++    expect(getProviderApiKey("openai")).toBe("sk-ui-secret");
++    expect(dump()).not.toMatch(/fish-secret|sk-ui-secret/);
++  });
++});
+diff --git a/src/lib/keyStore.ts b/src/lib/keyStore.ts
+new file mode 100644
+index 0000000..6b476af
+--- /dev/null
++++ b/src/lib/keyStore.ts
+@@ -0,0 +1,155 @@
++/**
++ * Synchronous access to the encrypted key vault.
++ *
++ * The app reads keys synchronously, but WebCrypto and IndexedDB are async. So
++ * keys are decrypted once at startup into memory, and every change is written
++ * back to the vault in order. Keys are never written to localStorage.
++ */
++import { loadBrowserKeys, saveBrowserKeys } from "./keyVault";
++
++/** Vault entry for the user's own Fish Audio key (read-aloud voice). */
++export const VOICE_KEY_ID = "fish-audio";
++
++const PLAINTEXT_KEYS = "doraemon.keys.v2";
++const WORKSPACE_KEY = "doraemon.workspace.v2";
++const LEGACY_WORKSPACE_KEY = "first-principles-v1";
++
++type KeyMap = Record<string, string>;
++
++let cache: KeyMap = {};
++/** Changes not yet confirmed in the encrypted vault. null means "delete". */
++const unsaved = new Map<string, string | null>();
++let queue: Promise<void> = Promise.resolve();
++let started: Promise<void> | null = null;
++
++function cleanKeys(value: unknown): KeyMap {
++  if (!value || typeof value !== "object") return {};
++  const out: KeyMap = {};
++  for (const [id, key] of Object.entries(value as Record<string, unknown>)) {
++    if (typeof key === "string" && key.trim()) out[id] = key.trim();
++  }
++  return out;
++}
++
++function readJson(name: string): Record<string, unknown> | null {
++  try {
++    const parsed: unknown = JSON.parse(localStorage.getItem(name) ?? "null");
++    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
++  } catch {
++    return null;
++  }
++}
++
++/** Keys left in plain text by older versions of the app. */
++function readPlaintextKeys(): KeyMap {
++  // Once the v2 workspace exists the legacy blob is stale, and could bring
++  // back keys the user has since removed.
++  const legacy = readJson(WORKSPACE_KEY) ? {} : cleanKeys(readJson(LEGACY_WORKSPACE_KEY)?.keys);
++  return { ...legacy, ...cleanKeys(readJson(PLAINTEXT_KEYS)) };
++}
++
++/** Deletes plaintext copies, keeping the legacy studies for their own migration. */
++function scrubPlaintextKeys(): void {
++  try {
++    localStorage.removeItem(PLAINTEXT_KEYS);
++    const legacy = readJson(LEGACY_WORKSPACE_KEY);
++    if (legacy && "keys" in legacy) {
++      delete legacy.keys;
++      localStorage.setItem(LEGACY_WORKSPACE_KEY, JSON.stringify(legacy));
++    }
++  } catch {
++    /* storage disabled */
++  }
++}
++
++/** If the vault is unavailable, still honour a removal or replacement in old plaintext. */
++function forgetPlaintextKey(id: string): void {
++  try {
++    for (const name of [PLAINTEXT_KEYS, LEGACY_WORKSPACE_KEY]) {
++      const blob = readJson(name);
++      const keys = name === PLAINTEXT_KEYS ? blob : (blob?.keys as Record<string, unknown> | undefined);
++      if (blob && keys && typeof keys === "object" && id in keys) {
++        delete keys[id];
++        localStorage.setItem(name, JSON.stringify(blob));
++      }
++    }
++  } catch {
++    /* storage disabled */
++  }
++}
++
++function withUnsaved(base: KeyMap): KeyMap {
++  const next = { ...base };
++  for (const [id, key] of unsaved) {
++    if (key === null) delete next[id];
++    else next[id] = key;
++  }
++  return next;
++}
++
++/** Re-reads the vault before writing so another tab's keys are not overwritten. */
++async function persist(): Promise<boolean> {
++  const run = async () => {
++    const written = new Map(unsaved);
++    const next = withUnsaved(await loadBrowserKeys(null));
++    const encrypted = await saveBrowserKeys(next);
++    if (encrypted) {
++      for (const [id, key] of written) if (unsaved.get(id) === key) unsaved.delete(id);
++    }
++    cache = withUnsaved(next);
++    return encrypted;
++  };
++  return typeof navigator !== "undefined" && navigator.locks
++    ? navigator.locks.request("doraemon-key-vault", run)
++    : run();
++}
++
++function enqueue(job: () => Promise<void>): Promise<void> {
++  queue = queue.then(job).catch((error: unknown) => {
++    console.error("Could not save API keys securely.", error);
++  });
++  return queue;
++}
++
++/** Unlocks the vault and migrates old plaintext keys. Call before first render. */
++export function initKeyStore(): Promise<void> {
++  started ??= enqueue(async () => {
++    const plaintext = readPlaintextKeys();
++    cache = withUnsaved({ ...(await loadBrowserKeys(null)), ...plaintext });
++    if (!Object.keys(plaintext).length) {
++      scrubPlaintextKeys();
++      return;
++    }
++
++    for (const [id, key] of Object.entries(plaintext)) {
++      if (!unsaved.has(id)) unsaved.set(id, key);
++    }
++    const expected = new Map(unsaved);
++    if (!(await persist())) return; // Keep the old copy and retry next launch.
++
++    // Only delete the plaintext once the encrypted copy is proven readable.
++    const stored = await loadBrowserKeys(null);
++    const verified = [...expected].every(([id, key]) => (key === null ? !stored[id] : stored[id] === key));
++    if (verified) scrubPlaintextKeys();
++  });
++  return started;
++}
++
++export function getKeys(): KeyMap {
++  return { ...cache };
++}
++
++export function getKey(id: string): string {
++  return cache[id] ?? "";
++}
++
++/** Saves a key, or removes it when empty. Readable immediately; resolves once stored. */
++export function setKey(id: string, value: string): Promise<void> {
++  const key = value.trim();
++  unsaved.set(id, key || null);
++  cache = withUnsaved(cache);
++  forgetPlaintextKey(id);
++  return enqueue(async () => {
++    await persist();
++  });
++}
+diff --git a/src/lib/keyVault.ts b/src/lib/keyVault.ts
+index 16ee28c..5e4eb8b 100644
+--- a/src/lib/keyVault.ts
++++ b/src/lib/keyVault.ts
+@@ -216,8 +216,11 @@ export async function loadBrowserKeys(legacyRawBlob: string | null): Promise<Rec
+   return readSessionKeys();
+ }
+ 
+-/** Persists browser keys encrypted (or session-only as a last resort). */
+-export async function saveBrowserKeys(keys: Record<string, string>): Promise<void> {
++/**
++ * Persists browser keys encrypted, or session-only as a last resort.
++ * Resolves true only when the encrypted vault was updated.
++ */
++export async function saveBrowserKeys(keys: Record<string, string>): Promise<boolean> {
+   const clean = nonEmpty(keys);
+   if (idbAvailable()) {
+     try {
+@@ -225,16 +228,17 @@ export async function saveBrowserKeys(keys: Record<string, string>): Promise<voi
+       if (!Object.keys(clean).length) {
+         await idbDelete(db, VAULT_ID);
+         writeSessionKeys({});
+-        return;
++        return true;
+       }
+       await idbPut(db, VAULT_ID, await encryptKeys(clean, await deviceCryptoKey(db)));
+       writeSessionKeys({});
+-      return;
++      return true;
+     } catch {
+       /* fall through to session storage */
+     }
+   }
+   writeSessionKeys(clean);
++  return false;
+ }
+ 
+ /** Removes every stored browser key (used by "erase local data"). */
+diff --git a/src/lib/storage.ts b/src/lib/storage.ts
+index 94999e1..d767f27 100644
+--- a/src/lib/storage.ts
++++ b/src/lib/storage.ts
+@@ -1,4 +1,5 @@
+ import { uid } from "./cn";
++import { getKey, getKeys, setKey, VOICE_KEY_ID } from "./keyStore";
+ import { AI_PROVIDERS, getProvider } from "./providers";
+ import type {
+   AttachmentItem,
+@@ -15,7 +16,6 @@ import type {
+ } from "./types";
+ 
+ const WORKSPACE_STORAGE_KEY = "doraemon.workspace.v2";
+-const KEYS_STORAGE_KEY = "doraemon.keys.v2";
+ const LEGACY_WORKSPACE_KEY = "first-principles-v1";
+ 
+ interface PersistedWorkspaceData {
+@@ -73,10 +73,7 @@ function defaultWorkspaceData(): PersistedWorkspaceData {
+ }
+ 
+ /** Migrate legacy `first-principles-v1` studies & memory if upgrading an existing install. */
+-function tryMigrateLegacyData(storage: Storage): {
+-  data: PersistedWorkspaceData;
+-  migratedKeys: Record<string, string>;
+-} | null {
++function tryMigrateLegacyData(storage: Storage): PersistedWorkspaceData | null {
+   try {
+     const raw = storage.getItem(LEGACY_WORKSPACE_KEY);
+     if (!raw) return null;
+@@ -84,15 +81,6 @@ function tryMigrateLegacyData(storage: Storage): {
+     if (!parsed || typeof parsed !== "object") return null;
+ 
+     const base = defaultWorkspaceData();
+-    const migratedKeys: Record<string, string> = {};
+-
+-    if (parsed.keys && typeof parsed.keys === "object") {
+-      for (const [k, v] of Object.entries(parsed.keys as Record<string, unknown>)) {
+-        if (typeof v === "string" && v.trim()) {
+-          migratedKeys[k] = v.trim();
+-        }
+-      }
+-    }
+ 
+     const legacySessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+     const migratedStudies: StudyDetail[] = [];
+@@ -184,42 +172,12 @@ function tryMigrateLegacyData(storage: Storage): {
+ 
+     base.studies = migratedStudies;
+     base.memory = migratedMemory;
+-    return { data: base, migratedKeys };
++    return base;
+   } catch {
+     return null;
+   }
+ }
+ 
+-function readRawKeys(): Record<string, string> {
+-  const storage = getStorage();
+-  if (!storage) return {};
+-  try {
+-    const raw = storage.getItem(KEYS_STORAGE_KEY);
+-    if (!raw) return {};
+-    const parsed = JSON.parse(raw);
+-    if (!parsed || typeof parsed !== "object") return {};
+-    const out: Record<string, string> = {};
+-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+-      if (typeof v === "string" && v.trim()) {
+-        out[k] = v.trim();
+-      }
+-    }
+-    return out;
+-  } catch {
+-    return {};
+-  }
+-}
+-
+-function writeRawKeys(keys: Record<string, string>): void {
+-  const storage = getStorage();
+-  if (!storage) return;
+-  try {
+-    storage.setItem(KEYS_STORAGE_KEY, JSON.stringify(keys));
+-  } catch {
+-    // ignore quota errors
+-  }
+-}
+-
+ function readRawWorkspace(): PersistedWorkspaceData {
+   const storage = getStorage();
+   if (!storage) return defaultWorkspaceData();
+@@ -229,11 +187,8 @@ function readRawWorkspace(): PersistedWorkspaceData {
+     if (!raw) {
+       const migrated = tryMigrateLegacyData(storage);
+       if (migrated) {
+-        writeRawWorkspace(migrated.data);
+-        if (Object.keys(migrated.migratedKeys).length > 0) {
+-          writeRawKeys({ ...migrated.migratedKeys, ...readRawKeys() });
+-        }
+-        return migrated.data;
++        writeRawWorkspace(migrated);
++        return migrated;
+       }
+       return defaultWorkspaceData();
+     }
+@@ -292,13 +247,12 @@ function writeRawWorkspace(data: PersistedWorkspaceData): void {
+ }
+ 
+ export function getProviderApiKey(providerId: string): string {
+-  const keys = readRawKeys();
+-  return keys[providerId]?.trim() || "";
++  return getKey(providerId);
+ }
+ 
+ export function buildWorkspaceSettings(
+   data = readRawWorkspace(),
+-  keys = readRawKeys()
++  keys = getKeys()
+ ): WorkspaceSettings {
+   const configuredProviders: Record<string, { hasKey: boolean; masked?: string; fromEnv?: boolean }> = {};
+ 
+@@ -323,6 +277,7 @@ export function buildWorkspaceSettings(
+     companionEnabled: data.companionEnabled,
+     customBaseUrl: data.customBaseUrl,
+     configuredProviders,
++    voiceKey: { hasKey: Boolean(keys[VOICE_KEY_ID]), masked: maskKey(keys[VOICE_KEY_ID]) },
+     fetchedModels: data.fetchedModels ?? {},
+   };
+ }
+@@ -354,9 +309,8 @@ export function loadLocalWorkspace(): {
+   memory: MemoryItem[];
+ } {
+   const data = readRawWorkspace();
+-  const keys = readRawKeys();
+   return {
+-    settings: buildWorkspaceSettings(data, keys),
++    settings: buildWorkspaceSettings(data),
+     studies: summarizeStudies(data.studies),
+     memory: [...data.memory].sort(
+       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+@@ -366,17 +320,11 @@ export function loadLocalWorkspace(): {
+ 
+ export function saveLocalSettings(patch: Record<string, unknown>): WorkspaceSettings {
+   const data = readRawWorkspace();
+-  const keys = readRawKeys();
+ 
+   if (patch.setApiKey && typeof patch.setApiKey === "object") {
+     const { providerId, apiKey } = patch.setApiKey as { providerId: string; apiKey: string };
+     if (providerId) {
+-      if (!apiKey || !apiKey.trim()) {
+-        delete keys[providerId];
+-      } else {
+-        keys[providerId] = apiKey.trim();
+-      }
+-      writeRawKeys(keys);
++      void setKey(providerId, apiKey ?? "");
+     }
+   }
+ 
+@@ -388,7 +336,7 @@ export function saveLocalSettings(patch: Record<string, unknown>): WorkspaceSett
+   if (typeof patch.customBaseUrl === "string") data.customBaseUrl = patch.customBaseUrl.trim();
+ 
+   writeRawWorkspace(data);
+-  return buildWorkspaceSettings(data, keys);
++  return buildWorkspaceSettings(data);
+ }
+ 
+ export function saveLocalFetchedModels(opts: {
+@@ -401,7 +349,6 @@ export function saveLocalFetchedModels(opts: {
+   customBaseUrl?: string;
+ }): WorkspaceSettings {
+   const data = readRawWorkspace();
+-  const keys = readRawKeys();
+ 
+   data.fetchedModels = {
+     ...(data.fetchedModels ?? {}),
+@@ -409,8 +356,7 @@ export function saveLocalFetchedModels(opts: {
+   };
+ 
+   if (opts.saveKey && opts.apiKey?.trim()) {
+-    keys[opts.providerId] = opts.apiKey.trim();
+-    writeRawKeys(keys);
++    void setKey(opts.providerId, opts.apiKey);
+   }
+ 
+   if (opts.customBaseUrl?.trim() && opts.providerId === "custom") {
+@@ -425,7 +371,7 @@ export function saveLocalFetchedModels(opts: {
+   }
+ 
+   writeRawWorkspace(data);
+-  return buildWorkspaceSettings(data, keys);
++  return buildWorkspaceSettings(data);
+ }
+ 
+ export function getLocalStudyDetail(studyId: string): StudyDetail | null {
+diff --git a/src/lib/types.ts b/src/lib/types.ts
+index f5e3a53..cf1f089 100644
+--- a/src/lib/types.ts
++++ b/src/lib/types.ts
+@@ -105,6 +105,8 @@ export interface WorkspaceSettings {
+   companionEnabled: boolean;
+   customBaseUrl: string;
+   configuredProviders: Record<string, { hasKey: boolean; masked?: string; fromEnv?: boolean }>;
++  /** The user's own Fish Audio key for read-aloud. */
++  voiceKey: { hasKey: boolean; masked?: string };
+   fetchedModels: Record<string, FetchedModelOption[]>;
+ }
+ 
+diff --git a/src/main.tsx b/src/main.tsx
+index 7ac6fe5..6e4acae 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -6,13 +6,19 @@ import "@fontsource-variable/jetbrains-mono";
+ import "katex/dist/katex.min.css";
+ import "./index.css";
+ import App from "./App";
++import { initKeyStore } from "./lib/keyStore";
+ 
+ if (Capacitor.getPlatform() === "android") {
+   document.documentElement.classList.add("native-android");
+ }
+ 
+-createRoot(document.getElementById("root")!).render(
+-  <StrictMode>
+-    <App />
+-  </StrictMode>
+-);
++function renderApp() {
++  createRoot(document.getElementById("root")!).render(
++    <StrictMode>
++      <App />
++    </StrictMode>
++  );
++}
++
++// Unlock saved API keys first, but never let a stuck IndexedDB block the app.
++void Promise.race([initKeyStore(), new Promise((resolve) => setTimeout(resolve, 3000))]).then(renderApp);
+diff --git a/src/utils/doraemonVoice.ts b/src/utils/doraemonVoice.ts
+index cac7517..1dab468 100644
+--- a/src/utils/doraemonVoice.ts
++++ b/src/utils/doraemonVoice.ts
+@@ -1,7 +1,7 @@
+ import { CapacitorHttp } from "@capacitor/core";
++import { getKey, VOICE_KEY_ID } from "../lib/keyStore";
+ import { splitForSpeech, toSpeechText } from "../lib/speechText";
+ 
+-const FISH_API_KEY = import.meta.env.VITE_FISH_API_KEY;
+ const DORAEMON_VOICE_ID = "83db483434e2412099047e34c58fc53c";
+ const TTS_ENDPOINT = "https://" + "api." + "fish.audio/v1/tts";
+ 
+@@ -72,11 +72,12 @@ async function blobToBase64(blob: Blob): Promise<string> {
+ }
+ 
+ async function fetchSpeechChunk(text: string): Promise<string> {
+-  if (!FISH_API_KEY) throw new Error("Missing VITE_FISH_API_KEY");
++  const apiKey = getKey(VOICE_KEY_ID);
++  if (!apiKey) throw new Error("No Fish Audio key saved");
+   const response = await CapacitorHttp.post({
+     url: TTS_ENDPOINT,
+     headers: {
+-      "Authorization": `Bearer ${FISH_API_KEY}`,
++      "Authorization": `Bearer ${apiKey}`,
+       "Content-Type": "application/json",
+       "model": "s2.1-pro-free",
+     },
+@@ -168,7 +169,7 @@ export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
+   }
+ 
+   setSpeaking(true);
+-  let next: Promise<Fetched> | null = FISH_API_KEY ? prefetch(chunks[0]) : null;
++  let next: Promise<Fetched> | null = getKey(VOICE_KEY_ID) ? prefetch(chunks[0]) : null;
+ 
+   for (let i = 0; i < chunks.length && live(); i++) {
+     let played = false;
