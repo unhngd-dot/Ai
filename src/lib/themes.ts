@@ -223,3 +223,35 @@ export function getTheme(id?: string): DoraemonTheme {
   }
   return DORAEMON_THEMES["doraemon-sky"];
 }
+
+/** Apply the theme to global surfaces as well as the app container.
+ *
+ * AndroidUpdateModal is a sibling of DoraemonApp, so container-scoped CSS
+ * variables would otherwise leave that dialog on the default light theme.
+ */
+export function applyThemeToDocument(theme: DoraemonTheme, doc?: Document): void {
+  const target = doc ?? (typeof document === "undefined" ? undefined : document);
+  if (!target) return;
+
+  const root = target.documentElement;
+  const canvasColor = theme.vars["--bg-canvas"];
+  const textColor = theme.vars["--text-primary"];
+
+  for (const [property, value] of Object.entries(theme.vars)) {
+    root.style.setProperty(property, value);
+  }
+  root.style.colorScheme = theme.dark ? "dark" : "light";
+  root.style.backgroundColor = canvasColor;
+  root.style.color = textColor;
+
+  target.body.style.backgroundColor = canvasColor;
+  target.body.style.color = textColor;
+
+  let meta = target.head.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = target.createElement("meta");
+    meta.setAttribute("name", "theme-color");
+    target.head.appendChild(meta);
+  }
+  meta.setAttribute("content", canvasColor);
+}

@@ -25,7 +25,7 @@ import { Composer } from "./Composer";
 import { MarkdownLesson } from "./MarkdownLesson";
 import { PocketDrawer, type PocketTab } from "./PocketDrawer";
 import { ModelPickerModal } from "./ModelPickerModal";
-import { getTheme } from "@/lib/themes";
+import { applyThemeToDocument, getTheme } from "@/lib/themes";
 import { buildDoraemonSystemPrompt, getProvider } from "@/lib/providers";
 import { streamDirectAiChat } from "@/lib/clientAi";
 import {
@@ -224,20 +224,9 @@ export function DoraemonApp() {
 
   const activeTheme = useMemo(() => getTheme(settings.theme), [settings.theme]);
 
-  // Sync OS status/navigation bar theme-color & document canvas edge-to-edge
+  // Theme both the app container and global surfaces (including sibling dialogs).
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    const canvasColor = activeTheme.vars["--bg-canvas"];
-    document.documentElement.style.backgroundColor = canvasColor;
-    document.body.style.backgroundColor = canvasColor;
-
-    let meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "theme-color");
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute("content", canvasColor);
+    applyThemeToDocument(activeTheme);
   }, [activeTheme]);
 
   // Track Fullscreen API capability & state
