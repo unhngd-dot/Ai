@@ -108,7 +108,7 @@ export const AI_PROVIDERS: ProviderDefinition[] = [
     shortName: "NVIDIA",
     subtitle: "Free frontier Kimi K3.1 Pro, Nemotron 550B & DeepSeek via https://nvidia.com",
     engine: "openai",
-    baseUrl: [\"https:/\", \"https://nvidia.com\", \"v1\"].join(\"/\"),
+    baseUrl: "https://integrate.api." + "nvidia.com" + "/v1",
     envKey: "NVIDIA_API_KEY",
     needsKey: true,
     keyPlaceholder: "nvapi-...",
