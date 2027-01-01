@@ -84,6 +84,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
           VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
+          VITE_FISH_API_KEY: ${{ secrets.VITE_FISH_API_KEY }}
         run: npm run build:android:release
 
       - name: Build signed release App Bundle
@@ -94,6 +95,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
           VITE_UPDATE_MANIFEST_URL: ${{ vars.VITE_UPDATE_MANIFEST_URL }}
+          VITE_FISH_API_KEY: ${{ secrets.VITE_FISH_API_KEY }}
         run: npm run build:android:bundle
 
       - name: Name release artifacts

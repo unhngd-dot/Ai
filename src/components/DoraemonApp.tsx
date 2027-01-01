@@ -1,3 +1,4 @@
+import { speakAsDoraemon, stopDoraemonSpeech } from "../utils/doraemonVoice";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
@@ -606,23 +607,36 @@ export function DoraemonApp() {
     }
   };
 
-  const speakMessage = (m: ChatMessage) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const speakMessage = async (m: ChatMessage) => {
     if (speakingId === m.id) {
-      window.speechSynthesis.cancel();
+      stopDoraemonSpeech();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
       setSpeakingId(null);
       return;
     }
-    window.speechSynthesis.cancel();
-    const clean = m.content
-      .replace(/```[\s\S]*?```/g, " figure ")
-      .replace(/\[!\w+\]/g, "")
-      .replace(/[$#*>`]/g, "");
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.rate = 0.98;
-    utter.onend = () => setSpeakingId(null);
-    window.speechSynthesis.speak(utter);
+    stopDoraemonSpeech();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
     setSpeakingId(m.id);
+    try {
+      await speakAsDoraemon(m.content, () => setSpeakingId(null));
+    } catch {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setSpeakingId(null);
+        return;
+      }
+      const clean = m.content
+        .replace(/\[[^\]]*\]/g, " figure ")
+        .replace(/[`*_#>]/g, "")
+        .replace(/\s+/g, " ");
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.rate = 0.98;
+      utter.onend = () => setSpeakingId(null);
+      window.speechSynthesis.speak(utter);
+    }
   };
 
   const activeStudyTitle = useMemo(
