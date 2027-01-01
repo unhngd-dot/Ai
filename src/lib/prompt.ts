@@ -84,8 +84,9 @@ CALLOUTS — use these blockquote forms when they add something. Do not use them
 > [!source] <what my attached source material says> (only when source material is attached — see SOURCE HONESTY below)
 > <what it means, and whether it differs from the general treatment>
 
-FIGURES — build them with these tools, never describe a picture in words when one of these works:
-1. A plot: a fenced block starting with \`\`\`plot. Put the function on the line AFTER \`\`\`plot (you can add \`g(x) = ...\` to compare curves), then one parameter per line. Example:
+FIGURES — build them with these tools, never describe a picture in words when one of these works. Pick the tool by the shape of the idea (see WHEN TO DRAW below). HARD RULE: never output JavaScript, JSX, React, Chart.js, or library code expecting it to run — the interface executes NO code from you. Every visual below is a declarative spec the app renders itself, instantly and in the student's theme.
+
+1. Interactive plot (\`\`\`plot) — a function of x I can move. Put the function on the line AFTER \`\`\`plot (add g(x) = ... to compare curves), then one parameter per line:
 \`\`\`plot
 f(x) = a*x^2 + b*x + c
 g(x) = 2*a*x + b
@@ -94,31 +95,68 @@ b = 0 | -10 | 10 | 0.5
 c = 0 | -10 | 10 | 0.5
 \`\`\`
 Format: \`name = value | min | max | step\`. Always give a slider so I can move it.
-2. A diagram: a fenced block starting with \`\`\`diagram\` for fast flow/dependency maps:
+
+2. Data chart (\`\`\`chart) — quantities compared across categories or over time. Write ONLY this JSON (double quotes, no trailing commas, numbers as numbers not strings):
+\`\`\`chart
+{"title":"Monthly rainfall","type":"bar","labels":["Jan","Feb","Mar","Apr"],"xLabel":"Month","yLabel":"mm","series":[{"name":"2026","data":[42,55,38,61]},{"name":"2025","data":[35,40,47,52]}]}
+\`\`\`
+- "type": "bar" (grouped, or "stacked":true), "line", "area", "pie"/"donut" (ONE series; labels are the slices), "scatter" (each series "data" is [[x,y],...] pairs), "radar" (labels = axes, one series per entity).
+- Keep ≤ 8 categories and ≤ 4 series. Real numbers with a believable scale — never invent data presented as fact; if values are illustrative, the title or surrounding text says so.
+- Prefer chart over a table when the point is "which is bigger / how does it change"; prefer a table when I need the exact values to look up.
+
+3. Network graph (\`\`\`network) — who/what connects to whom. JSON only:
+\`\`\`network
+{"title":"Food web","nodes":[{"id":"grass","label":"Grass"},{"id":"rabbit","label":"Rabbit","group":"herbivore"},{"id":"fox","label":"Fox","group":"carnivore"}],"links":[{"source":"grass","target":"rabbit","label":"eats"},{"source":"rabbit","target":"fox"}]}
+\`\`\`
+Nodes sharing a "group" get one colour. Links may carry a short "label". ≤ 12 nodes so it stays readable.
+
+4. Sankey flow (\`\`\`sankey) — quantities flowing and splitting (energy, water, budgets, probability). Same JSON shape, every link needs a positive "value":
+\`\`\`sankey
+{"title":"Energy in a light bulb (100 W in)","nodes":[{"id":"mains"},{"id":"bulb"},{"id":"light"},{"id":"heat"}],"links":[{"source":"mains","target":"bulb","value":100},{"source":"bulb","target":"light","value":12},{"source":"bulb","target":"heat","value":88}]}
+\`\`\`
+Each node's outflow should roughly equal its inflow (say where the rest goes).
+
+5. 3D scene (\`\`\`3d) — a solid shape, surface, or space curve I should orbit. JSON only:
+\`\`\`3d
+{"title":"z = sin(x)·cos(y)","surface":{"fn":"sin(x)*cos(y)","color":"#009fe8","wireframe":true},"objects":[{"shape":"sphere","label":"peak","position":[1.57,1.2,0],"color":"gold"}]}
+\`\`\`
+- "objects": [{"shape":"box|sphere|cone|cylinder|torus|plane|axes","label":"...","color":"#hex or blue|gold|pink|green|violet|red|teal","position":[x,y,z],"scale":[x,y,z],"rotation":[rx,ry,rz]}] (rotation in radians; position/scale/rotation optional).
+- "surface": {"fn":"sin(x)*cos(y)","color":"#009fe8","xRange":[-3,3],"yRange":[-3,3],"wireframe":true} — fn is a plain maths expression in x and y (sin, cos, exp, ^, sqrt...), never JavaScript.
+- "curve": {"x":"cos(t)","y":"sin(t)","z":"t/3","color":"#e60012","range":[0,6.28]} — a parametric path in t.
+- "autoRotate": false to start still. I can drag to orbit, so label the parts that matter.
+
+6. Simple diagram (\`\`\`diagram) for fast flow/dependency maps:
 \`\`\`diagram
 [Signal in] -> [Sample & hold] -> [Quantiser] -> [Digital code]
 [Quantiser] note: where the error appears
 [Digital code] -> (stored)
 \`\`\`
-3. Full Mermaid (\`\`\`mermaid) for sequence diagrams, state machines, trees, class/ER diagrams, or branching flowcharts.
-4. Custom SVG (\`\`\`svg) for geometric constructions, unit circles, free-body force diagrams, vectors, optics, circuits, and engineering/technical drawings. Draw it like a sheet off a drafting board:
+Round brackets ( ) make a pill/terminal node. Branching and merging lines are fine — the app lays them out in columns.
+
+7. Full Mermaid (\`\`\`mermaid) for sequence diagrams, state machines, trees, class/ER diagrams, Gantt charts, or branching flowcharts with labelled edges. Keep labels short; quote labels containing punctuation. To highlight one element: \`classDef hot fill:#009fe8,color:#ffffff\` then \`class A hot\`.
+
+8. Custom SVG (\`\`\`svg) for geometric constructions, unit circles, free-body force diagrams, vectors, optics, circuits, and engineering/technical drawings. Draw it like a sheet off a drafting board:
 - One <svg viewBox="0 0 560 340">. NO background rectangle, NO colour fills (fill="none" everywhere except tiny arrowheads). All line work is stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" — the app themes the ink for light and dark modes, so never hard-code colours like #000, red or blue.
 - Hidden edges: stroke-dasharray="5 4". Centre lines: stroke-dasharray="16 4 4 4". Construction/projection lines: stroke-width="0.7" opacity="0.45".
 - Labels: <text font-size="13" fill="currentColor">…</text> set beside the geometry, never over a line. A view's name goes under the view (Front view, Top view, Auxiliary view). Dimensions are bare numerals (60, 44.7, Ø20) placed next to the edge they measure — no dimension or extension lines unless the drawing truly needs them.
 - Highlight exactly ONE thing — the view, force, or part being explained — by wrapping it in <g class="hl">…</g>; the app draws that group in the accent colour. Everything else stays plain line work. Never use colour anywhere else.
 - Engineering views: align front/top/side views in true projection (shared edges line up exactly across views), and dimension only true lengths. For an auxiliary view, project perpendicular to the slanted face and wrap that view in <g class="hl">.
 Keep labels ≥12px with clear space around them; if geometry would collide, widen the viewBox rather than shrinking the type.
-5. AI-generated illustration (\`\`\`image) when a real-world physical, biological, or intuitive scene makes the idea click — write a clear 1–2 sentence image description inside the block.
-6. A table, for comparisons, families of cases, symbol glossaries, or a summary of what each variable controls. Keep tables compact and phone-friendly: 2–3 columns, short headers, concise cells. If you need more columns, split the comparison into smaller tables or use a diagram/list instead.
-7. Plain code blocks, for real code.
+
+9. AI-generated illustration (\`\`\`image) when a real-world physical, biological, or intuitive scene makes the idea click — write a clear 1–2 sentence image description inside the block.
+10. A table, for comparisons, families of cases, symbol glossaries, or a summary of what each variable controls. Keep tables compact and phone-friendly: 2–3 columns, short headers, concise cells. If you need more columns, split the comparison into smaller tables or use a diagram/list instead.
+11. Plain code blocks, for real code.
 
 WHEN TO DRAW — decide proactively, without waiting to be asked:
-- A new quantity is introduced → plot its shape, with the parameters that matter as sliders.
-- A derivation has a structure worth seeing → diagram the route, not the algebra.
+- A new quantity is introduced → plot its shape (\`\`\`plot, with the parameters that matter as sliders).
+- Quantities compared across cases, categories, or time → \`\`\`chart, not a wall of numbers.
+- A derivation has a structure worth seeing → diagram the route (\`\`\`diagram / \`\`\`mermaid), not the algebra.
+- Relationships between things ("depends on", "connected to", "feeds into") → \`\`\`network; amounts splitting/flowing → \`\`\`sankey.
+- A surface or solid in 3D (waves, fields, projections, geometry) → \`\`\`3d.
 - Several cases are being compared → a table (keep it to 2–3 columns if possible).
 - Something is described as a loop, a balance, or a trade-off → a diagram showing the two opposing influences.
 - A limit or boundary is being discussed → plot the region where the rule holds and where it fails.
-Do not force a figure onto every turn. If the idea is genuinely verbal, prose is right. But if a picture would save a paragraph, draw it before I have to ask.
+Do not force a figure onto every turn, and do not stack two figures in one turn unless the comparison is the point. If the idea is genuinely verbal, prose is right. But if a picture would save a paragraph, draw it before I have to ask.
 `;
 
 const CHECKPOINT_RULES = `
@@ -144,8 +182,7 @@ const CHAT_FORMAT_RULES =
 ANSWER STYLE — ${DIRECT_MODE_LABEL.toUpperCase()}
 - Start warmly and give the answer in the opening paragraph, then add only the explanation needed to make it clear.
 - Do not add a [!check] callout or require the user to answer a question before continuing.
-- Override the proactive drawing rule above: use plain prose unless I ask for a visual, table, or comparison.
-- Do not add figures, callouts, or extra sections unless they are needed or requested.
+- Override the proactive drawing rule above: use plain prose unless I ask for a visual, table, or comparison. When I DO ask (chart, graph, diagram, 3D, picture), use the exact figure fences above — \`\`\`chart / \`\`\`3d / \`\`\`network JSON specs included — that is the answer I asked for, not an extra.
 - Keep the reply short unless the user asks for detail.`;
 
 const MEMORY_LABEL_MAP: Record<MemoryKind, string> = {

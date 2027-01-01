@@ -13,6 +13,14 @@ const FIGURE_FENCES = new Set([
   "html",
   "image",
   "illustration",
+  // Claude-style declarative diagram specs (rendered natively, never executed)
+  "chart",
+  "charts",
+  "network",
+  "sankey",
+  "3d",
+  "scene",
+  "three",
 ]);
 
 /** Normalize \[...\], \(...\), and single-line $$...$$ without altering fenced or inline code. */
@@ -128,10 +136,47 @@ export function normalizeLessonMarkdown(source: string, streaming = false): stri
   return out.join("\n");
 }
 
-export type FigureKind = "plot" | "diagram" | "mermaid" | "svg" | "image" | null;
+export type FigureKind =
+  | "plot"
+  | "diagram"
+  | "mermaid"
+  | "svg"
+  | "image"
+  | "chart"
+  | "network"
+  | "sankey"
+  | "3d"
+  | null;
+
+/**
+ * Sniff a JSON-spec fence by its keys, so a model that writes ```graph with a
+ * chart spec (or plain ``` with "type":"bar") still lands on the right
+ * renderer instead of a raw code block.
+ */
+function sniffJsonFigure(raw: string): FigureKind {
+  if (!raw.trim().startsWith("{")) return null;
+  const head = raw.slice(0, 1200);
+  if (/"(?:surface|objects|shapes|curve)"\s*:/.test(head) && /"(?:fn|shape|objects|surface)"\s*:/.test(head)) {
+    return "3d";
+  }
+  if (/"links"\s*:|"edges"\s*:|"nodes"\s*:/.test(head)) {
+    // A sankey is a node-link spec whose links carry flow quantities.
+    if (languageLooksLikeSankey(head)) return "sankey";
+    return "network";
+  }
+  if (/"type"\s*:\s*"(?:bar|line|area|pie|donut|scatter|radar|column)"/i.test(head) || /"(?:series|datasets|labels)"\s*:/.test(head)) {
+    return "chart";
+  }
+  return null;
+}
+
+function languageLooksLikeSankey(head: string): boolean {
+  return /"value"\s*:/.test(head) && /"links"\s*:/.test(head);
+}
 
 export function classifyFigureFence(language: string, raw: string): FigureKind {
-  if (!FIGURE_FENCES.has(language)) return null;
+  const lang = language.toLowerCase();
+  if (!FIGURE_FENCES.has(lang)) return null;
   if (/<svg[\s>]/i.test(raw)) return "svg";
   if (
     /^\s*(?:%%[^\n]*\n\s*)*(?:flowchart\b|graph\s+(?:TD|TB|LR|RL|BT)\b|sequenceDiagram\b|classDiagram\b|stateDiagram(?:-v2)?\b|erDiagram\b|mindmap\b|pie\b|gantt\b|gitGraph\b|journey\b|timeline\b)/i.test(
@@ -140,12 +185,19 @@ export function classifyFigureFence(language: string, raw: string): FigureKind {
   ) {
     return "mermaid";
   }
-  if (["diagram", "flow", "map"].includes(language)) return "diagram";
-  if (["plot", "graph", "figure"].includes(language)) return "plot";
-  if (["image", "illustration"].includes(language)) return "image";
-  if (language === "svg") return "svg";
-  if (language === "mermaid") return "mermaid";
-  return null;
+  if (["chart", "charts"].includes(lang)) return "chart";
+  if (lang === "network") return "network";
+  if (lang === "sankey") return "sankey";
+  if (["3d", "scene", "three"].includes(lang)) return "3d";
+  if (["diagram", "flow", "map"].includes(lang)) return "diagram";
+  if (["image", "illustration"].includes(lang)) return "image";
+  if (lang === "svg") return "svg";
+  if (lang === "mermaid") return "mermaid";
+  // A JSON object inside a generic fence (plot/graph/figure/...) is a spec.
+  const sniffed = sniffJsonFigure(raw);
+  if (sniffed && lang !== "plot") return sniffed === "network" && languageLooksLikeSankey(raw.slice(0, 1200)) ? "sankey" : sniffed;
+  if (["plot", "graph", "figure"].includes(lang)) return sniffed === "chart" ? "chart" : "plot";
+  return sniffed;
 }
 
 const FORBIDDEN_TAGS = [
