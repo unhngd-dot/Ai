@@ -166,6 +166,14 @@ export function DoraemonApp() {
   const [idleSleepy, setIdleSleepy] = useState(false);
   const [speechBubble, setSpeechBubble] = useState<string | null>(null);
   const [petIdx, setPetIdx] = useState(0);
+  const speechBubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSpeechBubble = useCallback((line: string) => {
+    if (speechBubbleTimerRef.current) clearTimeout(speechBubbleTimerRef.current);
+    setSpeechBubble(line);
+    speechBubbleTimerRef.current = setTimeout(() => {
+      setSpeechBubble((cur) => (cur === line ? null : cur));
+    }, 2800);
+  }, []);
 
   // Scroll, Fullscreen & Toast State
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -866,10 +874,7 @@ export function DoraemonApp() {
                         onPet={() => {
                           const line = PET_LINES[petIdx % PET_LINES.length];
                           setPetIdx((i) => i + 1);
-                          setSpeechBubble(line);
-                          setTimeout(() => {
-                            setSpeechBubble((cur) => (cur === line ? null : cur));
-                          }, 2800);
+                          showSpeechBubble(line);
                         }}
                         size={146}
                       />
@@ -883,10 +888,7 @@ export function DoraemonApp() {
                         onPet={() => {
                           const line = PET_LINES[petIdx % PET_LINES.length];
                           setPetIdx((i) => i + 1);
-                          setSpeechBubble(line);
-                          setTimeout(() => {
-                            setSpeechBubble((cur) => (cur === line ? null : cur));
-                          }, 2800);
+                          showSpeechBubble(line);
                         }}
                         size={178}
                       />

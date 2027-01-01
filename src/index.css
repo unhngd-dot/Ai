@@ -385,30 +385,43 @@ button:not(:disabled) {
   100% { transform: translateY(-15px); opacity: 0; }
 }
 
-/* Pet reaction: anticipation squash -> stretch bounce -> spring settle */
-.dora-pet-active {
-  animation: doraPetBounce 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: 50% 94%;
+/* Pet reaction: bell-chime ripples from the bell (40.7% / 64% of the rig) */
+.dora-bell-ring {
+  position: absolute;
+  width: 23%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(245, 184, 0, 0.85);
+  opacity: 0;
+  animation: doraBellRipple 0.8s ease-out forwards;
 }
-@keyframes doraPetBounce {
-  0% { transform: translateY(0) scale(1, 1); }
-  18% { transform: translateY(2px) scale(1.07, 0.9); }
-  38% { transform: translateY(-7px) scale(0.96, 1.06); }
-  56% { transform: translateY(1px) scale(1.03, 0.97); }
-  74% { transform: translateY(-2px) scale(0.99, 1.01); }
-  100% { transform: translateY(0) scale(1, 1); }
+.dora-bell-ring-late {
+  animation-delay: 0.16s;
+}
+@keyframes doraBellRipple {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
 }
 
-/* Floating hearts on pet */
-.dora-heart {
+/* Pet reaction: Fujiko-style sparkles around his head */
+.dora-sparkle {
   position: absolute;
   opacity: 0;
-  animation: doraHeartFloat 0.95s ease-out forwards;
+  animation: doraSparkle 0.9s ease-out forwards;
 }
-@keyframes doraHeartFloat {
-  0% { transform: translateY(6px) scale(0.5) rotate(-6deg); opacity: 0; }
-  18% { opacity: 1; }
-  100% { transform: translateY(-38px) scale(1.05) rotate(8deg); opacity: 0; }
+@keyframes doraSparkle {
+  0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+  25% { transform: scale(1) rotate(8deg); opacity: 1; }
+  100% { transform: translateY(-12px) scale(0.35) rotate(35deg); opacity: 0; }
+}
+
+/* Arm lowering when a pet ends: fade + settle before unmount */
+.dora-arm-out {
+  animation: doraArmOut 0.28s ease-in forwards;
+}
+@keyframes doraArmOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(4px) scale(0.96); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -421,8 +434,9 @@ button:not(:disabled) {
   .dora-write-scrub,
   .dora-bell-swing,
   .dora-zzz,
-  .dora-pet-active,
-  .dora-heart {
+  .dora-arm-out,
+  .dora-bell-ring,
+  .dora-sparkle {
     animation: none;
   }
   .dora-head-tilt {
