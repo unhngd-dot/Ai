@@ -26,7 +26,7 @@ export function resolveVoiceTransport():
   if (userFishKey) return { kind: "direct", apiKey: userFishKey };
   const serverUrl = getConfiguredServerUrl();
   const token = getStoredAuthToken();
-  if (serverUrl && token) return { kind: "proxy", url: `${serverUrl}/api/tts`, token };
+  if (serverUrl) return { kind: "proxy", url: `${serverUrl}/api/tts`, token };
   return { kind: "none" };
 }
 
@@ -104,7 +104,7 @@ async function fetchSpeechChunk(text: string): Promise<string> {
   const isProxy = transport.kind === "proxy";
   const headers: Record<string, string> = isProxy
     ? {
-        Authorization: `Bearer ${transport.token}`,
+        ...(transport.token ? { Authorization: `Bearer ${transport.token}` } : {}),
         "Content-Type": "application/json",
       }
     : {
