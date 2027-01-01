@@ -1,9 +1,10 @@
-import React, { memo, useEffect, useId, useMemo, useState } from "react";
+import React, { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import {
+  Activity,
   BookOpen,
   Check,
   Compass,
@@ -12,9 +13,11 @@ import {
   Info,
   Lightbulb,
   Loader2,
+  PenTool,
   RotateCcw,
   Sparkles,
   TriangleAlert,
+  Workflow,
 } from "lucide-react";
 import { parsePlotSpec, tryCompileMath } from "@/lib/math";
 import {
@@ -22,6 +25,11 @@ import {
   normalizeLessonMarkdown,
   sanitizeModelSvg,
 } from "@/lib/lessonFormat";
+import { parseChartSpec, parseNetworkSpec, parseSankeySpec, parseScene3dSpec } from "@/lib/diagramSpec";
+import { FigureCard, downloadTextFile, serializeSvg, slugifyTitle } from "@/components/diagrams/FigureCard";
+import { ChartFigure } from "@/components/diagrams/ChartFigure";
+import { NetworkFigure, SankeyFigure } from "@/components/diagrams/NetworkFigure";
+import { Scene3DFigure } from "@/components/diagrams/Scene3DFigure";
 
 const CURVE_COLORS = ["#009fe8", "#f59e0b", "#ec4899", "#10b981"];
 
@@ -138,14 +146,8 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
   const hoverX = hoverIdx !== null ? xValues[hoverIdx] : null;
 
   return (
-    <figure
-      className="my-5 overflow-hidden rounded-2xl border p-4"
-      style={{
-        background: "var(--bg-elevated)",
-        borderColor: "var(--border-subtle)",
-        boxShadow: "var(--shadow-card)",
-      }}
-    >
+    <FigureCard kind="Interactive plot" icon={<Activity size={15} />} copyText={raw} padBody={false}>
+      <div className="p-4">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12.5px] font-semibold" style={{ color: "var(--text-primary)" }}>
           {parsed.label || series.map((s) => `${s.name} = ${s.expr}`).join("  ·  ")}
@@ -303,7 +305,8 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
           </div>
         </div>
       )}
-    </figure>
+      </div>
+    </FigureCard>
   );
 }
 
@@ -355,57 +358,165 @@ function FlowDiagramBlock({ raw }: { raw: string }) {
     return { title, nodes: Array.from(nodes.values()), edges };
   }, [raw]);
 
+  const arrowId = `dora-flow-${useId().replace(/:/g, "")}`;
+  const svgWrapRef = useRef<HTMLDivElement>(null);
+
   if (parsed.nodes.length === 0) {
     return <CopyableCodeBlock lang="diagram" code={raw} />;
   }
 
+  // Layered layout: each node's layer = longest dependency chain reaching it,
+  // so branching/merging flows draw as columns left -> right like Claude.
+  const wrapWords = (text: string, maxChars: number): string[] => {
+    const words = text.split(/\s+/).filter(Boolean);
+    const linesOut: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      if (cur && (cur + " " + w).length > maxChars) {
+        linesOut.push(cur);
+        cur = w;
+      } else {
+        cur = cur ? `${cur} ${w}` : w;
+      }
+      while (cur.length > maxChars + 6) {
+        linesOut.push(cur.slice(0, maxChars));
+        cur = cur.slice(maxChars);
+      }
+    }
+    if (cur) linesOut.push(cur);
+    return linesOut.length ? linesOut : [text];
+  };
+
+  const layerOf = new Map<string, number>(parsed.nodes.map((n) => [n.id, 0] as const));
+  for (let iter = 0; iter < parsed.nodes.length + 1; iter++) {
+    for (const e of parsed.edges) {
+      const next = (layerOf.get(e.from) ?? 0) + 1;
+      if (next > (layerOf.get(e.to) ?? 0)) layerOf.set(e.to, next);
+    }
+  }
+  const columns = new Map<number, typeof parsed.nodes>();
+  for (const node of parsed.nodes) {
+    const layer = layerOf.get(node.id) ?? 0;
+    if (!columns.has(layer)) columns.set(layer, []);
+    columns.get(layer)!.push(node);
+  }
+  const nodeW = 176;
+  const colGap = 58;
+  const rowGap = 26;
+  const charsPerLine = 19;
+  const nodeH = (node: (typeof parsed.nodes)[number]) =>
+    30 + wrapWords(node.id, charsPerLine).length * 16 + (node.note ? 16 : 0);
+  const colHeights = [...columns.entries()].map(([, ns]) =>
+    ns.reduce((acc, n) => acc + nodeH(n), 0) + rowGap * Math.max(0, ns.length - 1),
+  );
+  const contentH = Math.max(60, ...colHeights);
+  const W = 24 + columns.size * nodeW + Math.max(0, columns.size - 1) * colGap + 24;
+  const H = contentH + 48;
+  const posOf = new Map<string, { x: number; y: number; h: number }>();
+  for (const [layer, ns] of [...columns.entries()].sort((a, b) => a[0] - b[0])) {
+    const total = ns.reduce((acc, n) => acc + nodeH(n), 0) + rowGap * Math.max(0, ns.length - 1);
+    let y = 24 + (contentH - total) / 2;
+    const x = 24 + layer * (nodeW + colGap);
+    for (const n of ns) {
+      const h = nodeH(n);
+      posOf.set(n.id, { x, y, h });
+      y += h + rowGap;
+    }
+  }
+
   return (
-    <figure
-      className="my-5 overflow-x-auto rounded-2xl border p-4"
-      style={{
-        background: "var(--bg-elevated)",
-        borderColor: "var(--border-subtle)",
-        boxShadow: "var(--shadow-card)",
+    <FigureCard
+      kind="Diagram"
+      icon={<Workflow size={15} />}
+      title={parsed.title}
+      copyText={raw}
+      onDownload={() => {
+        const svgEl = svgWrapRef.current?.querySelector("svg");
+        const markup = serializeSvg(svgEl as SVGSVGElement | null);
+        if (markup) downloadTextFile(`${slugifyTitle(parsed.title, "diagram")}.svg`, markup);
       }}
     >
-      {parsed.title && (
-        <figcaption className="mb-3 text-[12px] font-semibold" style={{ color: "var(--text-secondary)" }}>
-          {parsed.title}
-        </figcaption>
-      )}
-      <div className="flex flex-wrap items-center gap-2 py-1">
-        {parsed.nodes.map((node, idx) => (
-          <React.Fragment key={node.id}>
-            <div className="flex flex-col items-center">
-              <div
-                className={
-                  node.round
-                    ? "rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium"
-                    : "rounded-xl border px-3.5 py-2 text-[12.5px] font-semibold"
-                }
-                style={{
-                  background: "var(--bg-subtle)",
-                  borderColor: "var(--border-strong)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                {node.id}
-              </div>
-              {node.note && (
-                <span className="mt-1 max-w-[180px] text-center text-[11px] italic" style={{ color: "var(--dora-blue)" }}>
-                  ↑ {node.note}
-                </span>
-              )}
-            </div>
-            {idx < parsed.nodes.length - 1 && (
-              <span className="font-mono text-[14px]" style={{ color: "var(--text-muted)" }}>
-                →
-              </span>
-            )}
-          </React.Fragment>
-        ))}
+      <div ref={svgWrapRef} className="overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full select-none"
+          style={{ minWidth: Math.min(W, 560) }}
+          role="img"
+          aria-label={parsed.title || "Flow diagram"}
+        >
+          <defs>
+            <marker id={arrowId} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--text-muted)" />
+            </marker>
+          </defs>
+          {parsed.edges.map((e, i) => {
+            const a = posOf.get(e.from);
+            const b = posOf.get(e.to);
+            if (!a || !b) return null;
+            const x1 = a.x + nodeW;
+            const y1 = a.y + a.h / 2;
+            const x2 = b.x - 4;
+            const y2 = b.y + b.h / 2;
+            const bend = Math.max(18, (x2 - x1) / 2);
+            return (
+              <path
+                key={i}
+                d={`M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`}
+                fill="none"
+                stroke="var(--text-muted)"
+                strokeWidth="1.7"
+                opacity="0.75"
+                markerEnd={`url(#${arrowId})`}
+              />
+            );
+          })}
+          {parsed.nodes.map((node) => {
+            const p = posOf.get(node.id)!;
+            const lines = wrapWords(node.id, charsPerLine);
+            const textY = p.y + p.h / 2 - ((lines.length - 1) * 16) / 2 + (node.note ? -8 : 0);
+            return (
+              <g key={node.id}>
+                <rect
+                  x={p.x}
+                  y={p.y}
+                  width={nodeW}
+                  height={p.h - (node.note ? 16 : 0)}
+                  rx={node.round ? (p.h - (node.note ? 16 : 0)) / 2 : 12}
+                  fill="var(--bg-subtle)"
+                  stroke="var(--border-strong)"
+                  strokeWidth="1.4"
+                />
+                {lines.map((line, li) => (
+                  <text
+                    key={li}
+                    x={p.x + nodeW / 2}
+                    y={textY + li * 16 + 4}
+                    textAnchor="middle"
+                    fontSize="12.5"
+                    fontWeight={node.round ? 500 : 600}
+                    fill="var(--text-primary)"
+                  >
+                    {line}
+                  </text>
+                ))}
+                {node.note && (
+                  <text
+                    x={p.x + nodeW / 2}
+                    y={p.y + p.h - 5}
+                    textAnchor="middle"
+                    fontSize="10.5"
+                    fontStyle="italic"
+                    fill="var(--dora-blue)"
+                  >
+                    ↑ {node.note}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
       </div>
-    </figure>
+    </FigureCard>
   );
 }
 
@@ -414,8 +525,33 @@ function FlowDiagramBlock({ raw }: { raw: string }) {
    ============================================================================ */
 function MermaidFigureBlock({ code }: { code: string }) {
   const reactId = useId().replace(/:/g, "");
+  const wrapRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState<string>("");
   const [err, setErr] = useState<string | null>(null);
+  const [themeNonce, setThemeNonce] = useState(0);
+
+  // The app theme lives as inline CSS variables on an ancestor element.
+  // Watch that element's style so diagrams re-render in the new theme
+  // (Mermaid bakes colours into its SVG, unlike our CSS-var charts).
+  useEffect(() => {
+    const host = wrapRef.current;
+    if (!host) return;
+    let el: HTMLElement | null = host;
+    while (el && !el.style?.getPropertyValue("--bg-canvas")) el = el.parentElement;
+    const target = el ?? document.documentElement;
+    let timer = 0;
+    const obs = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setThemeNonce((n) => n + 1), 120);
+    });
+    obs.observe(target, { attributes: true, attributeFilter: ["style"] });
+    return () => {
+      obs.disconnect();
+      window.clearTimeout(timer);
+    };
+    // Re-attached when the SVG mounts (the wrapper ref does not exist yet
+    // while the "drawing…" placeholder is shown).
+  }, [svg]);
 
   useEffect(() => {
     let cancelled = false;
@@ -423,11 +559,40 @@ function MermaidFigureBlock({ code }: { code: string }) {
       try {
         const mermaidMod = await import("mermaid");
         const mermaid = mermaidMod.default;
+        const hostStyles = getComputedStyle(wrapRef.current ?? document.documentElement);
+        const cssVar = (name: string, fallback: string) =>
+          hostStyles.getPropertyValue(name).trim() || fallback;
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: "strict",
-          theme: "neutral",
-          flowchart: { curve: "linear" },
+          theme: "base",
+          fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+          themeVariables: {
+            background: "transparent",
+            primaryColor: cssVar("--bg-subtle", "#f3f8fc"),
+            primaryTextColor: cssVar("--text-primary", "#0f2233"),
+            primaryBorderColor: cssVar("--border-strong", "rgba(0,159,232,0.28)"),
+            secondaryColor: cssVar("--bg-elevated", "#ffffff"),
+            secondaryTextColor: cssVar("--text-primary", "#0f2233"),
+            secondaryBorderColor: cssVar("--border-strong", "rgba(0,159,232,0.28)"),
+            tertiaryColor: cssVar("--bg-canvas", "#fcfdff"),
+            tertiaryTextColor: cssVar("--text-secondary", "#3e566d"),
+            lineColor: cssVar("--text-muted", "#72899e"),
+            textColor: cssVar("--text-primary", "#0f2233"),
+            mainBkg: cssVar("--bg-subtle", "#f3f8fc"),
+            nodeBorder: cssVar("--border-strong", "rgba(0,159,232,0.28)"),
+            clusterBkg: cssVar("--bg-subtle", "#f3f8fc"),
+            edgeLabelBackground: cssVar("--bg-elevated", "#ffffff"),
+            actorBkg: cssVar("--bg-subtle", "#f3f8fc"),
+            actorBorder: cssVar("--border-strong", "rgba(0,159,232,0.28)"),
+            actorTextColor: cssVar("--text-primary", "#0f2233"),
+            signalColor: cssVar("--text-secondary", "#3e566d"),
+            signalTextColor: cssVar("--text-primary", "#0f2233"),
+            labelBoxBkgColor: cssVar("--bg-elevated", "#ffffff"),
+            labelTextColor: cssVar("--text-primary", "#0f2233"),
+          },
+          flowchart: { curve: "basis", padding: 12, nodeSpacing: 42, rankSpacing: 52 },
+          sequence: { actorMargin: 56, messageMargin: 34 },
         });
         const repaired = code
           .trim()
@@ -446,7 +611,7 @@ function MermaidFigureBlock({ code }: { code: string }) {
     return () => {
       cancelled = true;
     };
-  }, [code, reactId]);
+  }, [code, reactId, themeNonce]);
 
   if (err) {
     return <CopyableCodeBlock lang="mermaid" code={code} />;
@@ -456,20 +621,27 @@ function MermaidFigureBlock({ code }: { code: string }) {
     return <FigureStreamingCard label="Drawing diagram…" />;
   }
 
+  const firstLine = code.trim().split("\n")[0]?.replace(/^%%\s*/, "").slice(0, 60) ?? "";
+
   return (
-    <figure
-      className="my-5 overflow-x-auto rounded-2xl border p-4"
-      style={{
-        background: "var(--bg-elevated)",
-        borderColor: "var(--border-subtle)",
-        boxShadow: "var(--shadow-card)",
+    <FigureCard
+      kind="Diagram"
+      icon={<Workflow size={15} />}
+      title={/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|mindmap|gantt|pie|timeline)/i.test(firstLine) ? undefined : firstLine || undefined}
+      copyText={code}
+      onDownload={() => {
+        const svgEl = wrapRef.current?.querySelector("svg");
+        const markup = serializeSvg(svgEl as SVGSVGElement | null);
+        if (markup) downloadTextFile("diagram.svg", markup);
       }}
     >
-      <div
-        className="flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
-    </figure>
+      <div ref={wrapRef} className="dora-mermaid overflow-x-auto">
+        <div
+          className="flex justify-center [&_svg]:h-auto [&_svg]:max-w-full"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      </div>
+    </FigureCard>
   );
 }
 
@@ -484,20 +656,19 @@ function DraftingSvgBlock({ code }: { code: string }) {
   }
 
   return (
-    <figure
-      className="dora-svg-figure my-5 overflow-x-auto rounded-2xl border p-4"
-      style={{
-        background: "var(--bg-elevated)",
-        borderColor: "var(--border-subtle)",
-        color: "var(--text-primary)",
-        boxShadow: "var(--shadow-card)",
-      }}
+    <FigureCard
+      kind="Figure"
+      icon={<PenTool size={15} />}
+      copyText={cleanSvg}
+      onDownload={() => downloadTextFile("figure.svg", cleanSvg)}
     >
-      <div
-        className="flex justify-center [&_svg]:max-h-[380px] [&_svg]:w-full"
-        dangerouslySetInnerHTML={{ __html: cleanSvg }}
-      />
-    </figure>
+      <div className="dora-svg-figure overflow-x-auto" style={{ color: "var(--text-primary)" }}>
+        <div
+          className="flex justify-center [&_svg]:max-h-[380px] [&_svg]:w-full"
+          dangerouslySetInnerHTML={{ __html: cleanSvg }}
+        />
+      </div>
+    </FigureCard>
   );
 }
 
@@ -675,6 +846,22 @@ export const MarkdownLesson = memo(function MarkdownLesson({
               }
 
               const kind = classifyFigureFence(lang, raw);
+              if (kind === "chart") {
+                const spec = parseChartSpec(raw);
+                return spec ? <ChartFigure spec={spec} raw={raw} /> : <CopyableCodeBlock lang="chart" code={raw} />;
+              }
+              if (kind === "network") {
+                const spec = parseNetworkSpec(raw);
+                return spec ? <NetworkFigure spec={spec} raw={raw} /> : <CopyableCodeBlock lang="network" code={raw} />;
+              }
+              if (kind === "sankey") {
+                const spec = parseSankeySpec(raw);
+                return spec ? <SankeyFigure spec={spec} raw={raw} /> : <CopyableCodeBlock lang="sankey" code={raw} />;
+              }
+              if (kind === "3d") {
+                const spec = parseScene3dSpec(raw);
+                return spec ? <Scene3DFigure spec={spec} raw={raw} /> : <CopyableCodeBlock lang="3d" code={raw} />;
+              }
               if (kind === "plot") return <InteractiveSliderPlot raw={raw} />;
               if (kind === "diagram") return <FlowDiagramBlock raw={raw} />;
               if (kind === "mermaid") return <MermaidFigureBlock code={raw} />;

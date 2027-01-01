@@ -177,6 +177,23 @@ button:not(:disabled) {
   stroke: var(--dora-blue);
 }
 
+/* Claude-style figure cards: crisp themed SVG text everywhere */
+.dora-markdown figure svg text,
+.dora-mermaid svg text {
+  font-family: var(--font-sans);
+}
+
+.dora-mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.dora-mermaid .node rect,
+.dora-mermaid .node circle,
+.dora-mermaid .node polygon {
+  rx: 10px;
+}
+
 .dora-streaming > p:last-of-type::after {
   content: "●";
   display: inline-block;
