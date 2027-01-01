@@ -103,6 +103,24 @@ export const AI_PROVIDERS: ProviderDefinition[] = [
     ],
   },
   {
+    id: "nvidia",
+    name: "NVIDIA NIM",
+    shortName: "NVIDIA",
+    subtitle: "Free frontier Kimi K3.1 Pro, Nemotron 550B & DeepSeek via https://nvidia.com",
+    engine: "openai",
+    baseUrl: "https://" + "integrate.api." + "https://nvidia.com",
+    envKey: "NVIDIA_API_KEY",
+    needsKey: true,
+    keyPlaceholder: "nvapi-...",
+    docsUrl: "https://nvidia.com",
+    supportsFetchModels: true,
+    models: [
+      { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro", badge: "Free Flagship" },
+      { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", badge: "Free Reasoning" },
+      { id: "deepseek-ai/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", badge: "Free Fast" },
+    ],
+  },
+  {
     id: "openrouter",
     name: "OpenRouter",
     shortName: "OpenRouter",
@@ -115,6 +133,8 @@ export const AI_PROVIDERS: ProviderDefinition[] = [
     docsUrl: "https://openrouter.ai/keys",
     supportsFetchModels: true,
     models: [
+      { id: "z-ai/glm-5.3:free", label: "GLM 5.3 (Free)", badge: "Top Free" },
+      { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra 550B (Free)", badge: "Free" },
       { id: "deepseek/deepseek-chat-v3-0324:free", label: "DeepSeek V3 (Free)", badge: "Free" },
       { id: "deepseek/deepseek-r1:free", label: "DeepSeek R1 (Free)", badge: "Free · Reasoning" },
       { id: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (Free)", badge: "Free" },
