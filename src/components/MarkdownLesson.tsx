@@ -675,15 +675,25 @@ function DraftingSvgBlock({ code }: { code: string }) {
 function FigureStreamingCard({ label }: { label: string }) {
   return (
     <div
-      className="my-4 flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-[12.5px]"
+      className="my-4 flex items-center gap-3 rounded-2xl border px-4 py-3.5"
       style={{
         background: "var(--bg-subtle)",
         borderColor: "var(--border-subtle)",
         color: "var(--text-secondary)",
       }}
     >
-      <Loader2 size={14} className="animate-spin" style={{ color: "var(--dora-blue)" }} />
-      <span>{label}</span>
+      <span
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+        style={{ background: "var(--dora-blue-soft)" }}
+      >
+        <Loader2 size={14} className="animate-spin" style={{ color: "var(--dora-blue)" }} />
+      </span>
+      <span className="text-[12.5px] font-medium">{label}</span>
+      <span className="ml-auto flex gap-1" aria-hidden>
+        <span className="typing-dot" />
+        <span className="typing-dot" />
+        <span className="typing-dot" />
+      </span>
     </div>
   );
 }
@@ -699,24 +709,33 @@ function CopyableCodeBlock({ lang, code }: { lang: string; code: string }) {
 
   return (
     <div
-      className="my-4 overflow-hidden rounded-2xl border"
+      className="my-4 overflow-hidden rounded-2xl border shadow-[var(--shadow-card)]"
       style={{
         background: "var(--bg-subtle)",
         borderColor: "var(--border-subtle)",
       }}
     >
       <div
-        className="flex items-center justify-between border-b px-4 py-2 text-[11.5px]"
+        className="flex items-center justify-between border-b px-4 py-2"
         style={{
           borderColor: "var(--border-subtle)",
-          color: "var(--text-muted)",
+          background: "var(--bg-elevated)",
         }}
       >
-        <span className="font-mono lowercase">{lang || "code"}</span>
+        <span className="flex items-center gap-2">
+          <span className="flex gap-1.5" aria-hidden>
+            <span className="h-2 w-2 rounded-full" style={{ background: "var(--dora-red)", opacity: 0.55 }} />
+            <span className="h-2 w-2 rounded-full" style={{ background: "var(--dora-bell)", opacity: 0.65 }} />
+            <span className="h-2 w-2 rounded-full" style={{ background: "var(--dora-blue)", opacity: 0.6 }} />
+          </span>
+          <span className="font-mono text-[11.5px] font-semibold lowercase" style={{ color: "var(--text-muted)" }}>
+            {lang || "code"}
+          </span>
+        </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] transition-colors hover:opacity-85"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] font-medium transition-all hover:bg-[var(--bg-hover)] active:scale-95"
           style={{ color: "var(--text-secondary)" }}
         >
           {copied ? <Check size={12.5} className="text-emerald-500" /> : <Copy size={12.5} />}
@@ -869,14 +888,20 @@ export const MarkdownLesson = memo(function MarkdownLesson({
               if (kind === "image") {
                 return (
                   <div
-                    className="my-4 rounded-2xl border px-4 py-3 text-[13.5px] italic"
+                    className="my-4 flex items-start gap-3 rounded-2xl border px-4 py-3.5"
                     style={{
                       background: "var(--bg-subtle)",
                       borderColor: "var(--border-subtle)",
                       color: "var(--text-secondary)",
                     }}
                   >
-                    🎨 {raw}
+                    <span
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                      style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                    >
+                      <Sparkles size={14} />
+                    </span>
+                    <span className="text-[13.5px] leading-relaxed italic">{raw}</span>
                   </div>
                 );
               }
@@ -911,31 +936,42 @@ export const MarkdownLesson = memo(function MarkdownLesson({
 
             return (
               <div
-                className="my-4 rounded-2xl border px-4 py-3.5"
+                className="my-4 overflow-hidden rounded-2xl border shadow-[var(--shadow-card)]"
                 style={{
                   background: meta.bg,
                   borderColor: "var(--border-subtle)",
-                  borderLeftWidth: "3.5px",
-                  borderLeftColor: meta.accent,
                 }}
               >
                 <div
-                  className="mb-1 flex items-center gap-1.5 text-[11.5px] font-bold tracking-wide uppercase"
-                  style={{ color: meta.accent }}
-                >
-                  {meta.icon}
-                  <span>{titleText}</span>
-                </div>
-                {contentBody && (
-                  <div className="text-[14.5px] leading-relaxed" style={{ color: "var(--text-primary)" }}>
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm, remarkMath]}
-                      rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
+                  className="h-1 w-full"
+                  style={{ background: `linear-gradient(90deg, ${meta.accent}, transparent 85%)` }}
+                />
+                <div className="px-4 py-3.5">
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span
+                      className="flex h-6 w-6 items-center justify-center rounded-full"
+                      style={{ background: `${meta.accent}1f`, color: meta.accent }}
                     >
-                      {contentBody}
-                    </ReactMarkdown>
+                      {meta.icon}
+                    </span>
+                    <span
+                      className="text-[11.5px] font-bold tracking-wider uppercase"
+                      style={{ color: meta.accent }}
+                    >
+                      {titleText}
+                    </span>
                   </div>
-                )}
+                  {contentBody && (
+                    <div className="text-[14.5px] leading-relaxed" style={{ color: "var(--text-primary)" }}>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm, remarkMath]}
+                        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
+                      >
+                        {contentBody}
+                      </ReactMarkdown>
+                    </div>
+                  )}
+                </div>
               </div>
             );
           },

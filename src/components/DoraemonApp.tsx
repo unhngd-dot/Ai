@@ -65,28 +65,28 @@ const STARTER_CARDS = [
     subtitle: "Deep concepts · From first principles",
     prompt: "Teach me derivatives from first principles — start with why we need them before any formulas.",
     mode: "understanding" as StudyMode,
-    icon: <TrendingUp size={15} style={{ color: "#f59e0b" }} />,
+    icon: <TrendingUp size={15} />,
   },
   {
     title: "Why orbits never fall",
     subtitle: "Deep concepts · Physics intuition",
     prompt: "Teach me from first principles why satellites and astronauts stay in orbit instead of falling straight down.",
     mode: "understanding" as StudyMode,
-    icon: <Orbit size={15} style={{ color: "#ec4899" }} />,
+    icon: <Orbit size={15} />,
   },
   {
     title: "Why is the sky blue?",
     subtitle: "Direct answers · Clear & concise",
     prompt: "Why is the daytime sky blue and crimson-orange at sunset?",
     mode: "chat" as StudyMode,
-    icon: <Compass size={15} style={{ color: "#009fe8" }} />,
+    icon: <Compass size={15} />,
   },
   {
     title: "How recursion works in memory",
     subtitle: "Deep concepts · Call stack intuition",
     prompt: "Help me truly understand recursion and the call stack from first principles.",
     mode: "understanding" as StudyMode,
-    icon: <Code2 size={15} style={{ color: "#10b981" }} />,
+    icon: <Code2 size={15} />,
   },
 ];
 
@@ -642,13 +642,17 @@ export function DoraemonApp() {
 
   return (
     <div
-      style={activeTheme.vars as CSSProperties}
-      className="fixed inset-0 flex h-dvh w-screen overflow-hidden antialiased transition-colors duration-200"
+      style={{
+        ...(activeTheme.vars as CSSProperties),
+        colorScheme: activeTheme.dark ? "dark" : "light",
+      }}
+      className="fixed inset-0 isolate flex h-dvh w-screen overflow-hidden antialiased transition-colors duration-200"
     >
+      {/* Ambient aurora art direction — fixed behind the whole app */}
+      <div className="aurora-backdrop animate-aurora-drift" aria-hidden="true" />
       <div
-        className="flex h-full w-full overflow-hidden"
+        className="relative z-10 flex h-full w-full overflow-hidden"
         style={{
-          background: "var(--bg-canvas)",
           color: "var(--text-primary)",
         }}
       >
@@ -686,19 +690,21 @@ export function DoraemonApp() {
 
         {/* Main Center Full-Screen Workspace */}
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Minimalist ChatGPT / Claude Top Bar — Background extends behind status bar, buttons safely inset */}
+          {/* Top Bar — frosted glass with a gradient hairline */}
           <header
-            className="relative z-20 shrink-0 border-b"
+            className="glass relative z-20 shrink-0 border-b"
             style={{
               borderColor: "var(--border-subtle)",
-              background: "color-mix(in srgb, var(--bg-canvas) 84%, transparent)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
               paddingTop: "var(--safe-top)",
               paddingLeft: sidebarOpen ? undefined : "var(--safe-left)",
               paddingRight: pocketOpen ? undefined : "var(--safe-right)",
             }}
           >
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+              style={{ background: "var(--header-line)", opacity: 0.7 }}
+              aria-hidden="true"
+            />
             <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-1.5">
                 {!sidebarOpen && (
@@ -707,7 +713,7 @@ export function DoraemonApp() {
                     onClick={() => setSidebarOpen(true)}
                     title="Open sidebar (⌘B)"
                     aria-label="Open sidebar"
-                    className="rounded-xl p-2 transition-colors hover:bg-[var(--bg-hover)]"
+                    className="icon-btn h-9 w-9 rounded-xl"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <PanelLeft size={18} />
@@ -721,12 +727,16 @@ export function DoraemonApp() {
                     setModelPickerOpen(true);
                   }}
                   title="Switch AI model or configure API key (⌘K)"
-                  className="inline-flex max-w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-[14px] font-semibold transition-colors hover:bg-[var(--bg-hover)]"
-                  style={{ color: "var(--text-primary)" }}
+                  className="inline-flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-[12.5px] font-bold transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                  style={{
+                    color: "var(--text-primary)",
+                    background: "color-mix(in srgb, var(--bg-elevated) 72%, transparent)",
+                    borderColor: "var(--border-subtle)",
+                  }}
                 >
                   <span
                     className={cn(
-                      "h-2 w-2 shrink-0 rounded-full",
+                      "h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_var(--bg-hover)]",
                       hasActiveKey ? "bg-emerald-500" : "bg-amber-500"
                     )}
                   />
@@ -757,14 +767,14 @@ export function DoraemonApp() {
               </div>
 
               {/* Right Controls: Fullscreen + Dark Mode + 4D Pocket */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 {canFullscreen && (
                   <button
                     type="button"
                     onClick={() => void toggleFullscreen()}
                     title={isFullscreen ? "Exit full screen" : "Enter full screen"}
                     aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
-                    className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-hover)]"
+                    className="hidden h-9 w-9 items-center justify-center rounded-xl transition-colors hover:bg-[var(--bg-hover)] sm:inline-flex"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -780,7 +790,7 @@ export function DoraemonApp() {
                   }
                   title="Toggle Daylight / Night mode"
                   aria-label="Toggle dark mode"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-hover)]"
+                  className="icon-btn inline-flex h-9 w-9 rounded-xl"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {settings.theme === "starlight-dark" ? <Sun size={16} /> : <Moon size={16} />}
@@ -790,16 +800,17 @@ export function DoraemonApp() {
                   type="button"
                   onClick={() => setPocketOpen((v) => !v)}
                   title="4D Pocket: Memory & Course Notes (⌘J)"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold transition-all"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-[11.5px] font-bold transition-all hover:-translate-y-px"
                   style={
                     pocketOpen
                       ? {
-                          background: "var(--dora-blue)",
-                          borderColor: "var(--dora-blue)",
+                          background: "var(--btn-gradient)",
+                          borderColor: "transparent",
                           color: "#ffffff",
+                          boxShadow: "0 8px 18px -8px var(--glow)",
                         }
                       : {
-                          background: "var(--bg-elevated)",
+                          background: "color-mix(in srgb, var(--bg-elevated) 72%, transparent)",
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }
@@ -852,9 +863,15 @@ export function DoraemonApp() {
                 /* ==================== FULL-SCREEN NEW CHAT STAGE ==================== */
                 <div className="mx-auto flex min-h-full w-full max-w-[51rem] flex-col items-center justify-center px-4 py-4 sm:px-6 sm:py-6">
                   <div className="relative flex flex-col items-center">
+                    {/* Soft halo behind the character */}
+                    <div
+                      className="pointer-events-none absolute top-1/2 left-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+                      style={{ background: "var(--glow)", opacity: 0.5 }}
+                      aria-hidden="true"
+                    />
                     {speechBubble && (
                       <div
-                        className="mb-1.5 animate-[fadeUp_0.2s_ease-out] rounded-2xl border px-3.5 py-1.5 text-[12.5px] font-medium shadow-xs"
+                        className="relative mb-1.5 animate-[fadeUp_0.2s_ease-out] rounded-2xl border px-3.5 py-1.5 text-[12.5px] font-medium shadow-[var(--shadow-card)]"
                         style={{
                           background: "var(--bg-elevated)",
                           borderColor: "var(--border-strong)",
@@ -897,15 +914,39 @@ export function DoraemonApp() {
 
                   <div className="mt-2 mb-4 sm:mb-5 animate-[stageRise_0.45s_cubic-bezier(0.22,1,0.36,1)] text-center">
                     <h1
-                      className="text-[22px] font-bold tracking-tight sm:text-[30px]"
+                      className="text-[26px] leading-[1.15] font-extrabold tracking-tight text-balance sm:text-[38px]"
                       style={{ color: "var(--text-primary)" }}
                     >
-                      {settings.displayName
-                        ? `Hi ${settings.displayName.split(" ")[0]}, what shall we discover today?`
-                        : "What shall we discover today?"}
+                      {settings.displayName ? (
+                        <>
+                          Hi {settings.displayName.split(" ")[0]},{" "}
+                          <span
+                            className="bg-clip-text text-transparent"
+                            style={{
+                              backgroundImage:
+                                "linear-gradient(100deg, var(--accent-1) 10%, var(--accent-2) 90%)",
+                            }}
+                          >
+                            what shall we discover today?
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          What shall we{" "}
+                          <span
+                            className="bg-clip-text text-transparent"
+                            style={{
+                              backgroundImage:
+                                "linear-gradient(100deg, var(--accent-1) 10%, var(--accent-2) 90%)",
+                            }}
+                          >
+                            discover today?
+                          </span>
+                        </>
+                      )}
                     </h1>
                     <p
-                      className="mt-1.5 text-[13.5px] sm:text-[14px]"
+                      className="mx-auto mt-2.5 max-w-md text-[13.5px] leading-relaxed text-pretty sm:text-[14.5px]"
                       style={{ color: "var(--text-muted)" }}
                     >
                       Ask anything — or drop your course notes and I&apos;ll teach from them.
@@ -948,7 +989,7 @@ export function DoraemonApp() {
                     </button>
                   )}
 
-                  <div className="mt-4 sm:mt-5 grid w-full max-w-[49rem] xl:max-w-[51rem] animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-2 gap-2 sm:gap-2.5">
+                  <div className="mt-4 grid w-full max-w-[49rem] animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:mt-5 sm:gap-2.5 xl:max-w-[51rem]">
                     {STARTER_CARDS.map((card) => (
                       <button
                         key={card.title}
@@ -957,21 +998,21 @@ export function DoraemonApp() {
                           setMode(card.mode);
                           void sendMessage(card.prompt, card.mode);
                         }}
-                        className="group flex items-start gap-2.5 sm:gap-3 rounded-[20px] border px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-all hover:-translate-y-px hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:shadow-[0_4px_16px_rgba(12,52,88,0.07)]"
+                        className="group flex items-start gap-2.5 sm:gap-3 rounded-[20px] border px-3 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-float)] active:translate-y-0 sm:px-4 sm:py-3"
                         style={{
                           background: "var(--bg-elevated)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
                         <span
-                          className="mt-0.5 inline-flex h-6.5 w-6.5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full"
-                          style={{ background: "var(--bg-subtle)" }}
+                          className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-[0_4px_12px_-2px_var(--glow)] transition-transform duration-200 group-hover:scale-110 sm:h-8 sm:w-8"
+                          style={{ background: "var(--btn-gradient)" }}
                         >
                           {card.icon}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span
-                            className="block truncate text-[12.5px] sm:text-[13.5px] font-semibold"
+                            className="block line-clamp-2 text-[12.5px] font-semibold leading-snug sm:text-[13.5px]"
                             style={{ color: "var(--text-primary)" }}
                           >
                             {card.title}
@@ -996,12 +1037,11 @@ export function DoraemonApp() {
 
                     if (isUser) {
                       return (
-                        <div key={m.id} className="group flex flex-col items-end animate-[fadeUp_0.3s_ease-out]">
+                        <div key={m.id} className="group flex flex-col items-end animate-message-in">
                           <div
-                            className="max-w-[85%] rounded-[24px] px-4 py-2.5 text-[15px] leading-[1.6] select-text sm:max-w-[76%]"
+                            className="max-w-[85%] rounded-[24px] rounded-br-md px-4 py-2.5 text-[15px] leading-[1.6] text-white shadow-[0_8px_20px_-8px_var(--glow)] select-text sm:max-w-[76%]"
                             style={{
-                              background: "var(--bg-user-bubble)",
-                              color: "var(--text-primary)",
+                              background: "var(--bubble-user)",
                             }}
                           >
                             <p className="whitespace-pre-wrap">{m.content}</p>
@@ -1022,6 +1062,7 @@ export function DoraemonApp() {
                                       style={{
                                         background: "var(--bg-elevated)",
                                         borderColor: "var(--border-subtle)",
+                                        color: "var(--text-primary)",
                                       }}
                                     >
                                       📄 {att.name}
@@ -1036,31 +1077,52 @@ export function DoraemonApp() {
                     }
 
                     return (
-                      <div key={m.id} className="group flex items-start gap-3.5 animate-[fadeUp_0.3s_ease-out]">
-                        {/* Fixed-width 32px avatar slot — NEVER changes size, ZERO text shift! */}
-                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
-                          <DoraemonCharacter avatarOnly size={30} />
+                      <div key={m.id} className="group flex items-start gap-3.5 animate-message-in">
+                        {/* Avatar with a gradient ring — fixed 36px slot, ZERO text shift */}
+                        <div
+                          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-[2px]"
+                          style={{ background: "var(--avatar-ring)" }}
+                        >
+                          <div
+                            className="flex h-full w-full items-center justify-center overflow-hidden rounded-full"
+                            style={{ background: "var(--bg-elevated)" }}
+                          >
+                            <DoraemonCharacter avatarOnly size={30} />
+                          </div>
                         </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 flex items-center gap-2">
-                            <span className="text-[13px] font-bold" style={{ color: "var(--text-primary)" }}>
+                            <span className="text-[13px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
                               Doraemon
+                            </span>
+                            <span
+                              className="rounded-full px-1.5 py-px text-[9.5px] font-bold tracking-wider uppercase"
+                              style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                            >
+                              AI
                             </span>
                           </div>
 
                           {m.error ? (
-                            <div className="rounded-2xl border border-red-500/30 bg-red-500/8 p-3.5 text-[13.5px]">
-                              <p className="font-semibold text-red-500">Request failed</p>
-                              <p className="mt-1" style={{ color: "var(--text-secondary)" }}>
+                            <div
+                              className="rounded-3xl border border-red-500/25 bg-red-500/[0.06] p-4 text-[13px] shadow-[var(--shadow-card)]"
+                              role="alert"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                                  <RefreshCw size={14} />
+                                </span>
+                                <p className="font-extrabold text-red-500">I couldn&apos;t complete that reply</p>
+                              </div>
+                              <p className="mt-2 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                                 {m.error}
                               </p>
-                              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                              <div className="mt-3 flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() => void sendMessage(undefined, mode, true)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
-                                  style={{ borderColor: "var(--border-subtle)" }}
+                                  className="btn-ghost inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-[11.5px] font-bold"
                                 >
                                   <RefreshCw size={12} /> Try again
                                 </button>
@@ -1070,10 +1132,9 @@ export function DoraemonApp() {
                                     setModelPickerNotice(null);
                                     setModelPickerOpen(true);
                                   }}
-                                  className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-semibold text-white"
-                                  style={{ background: "var(--dora-blue)" }}
+                                  className="btn-primary inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-[11.5px] font-bold"
                                 >
-                                  <KeyRound size={12} /> Switch Model / Fetch Models
+                                  <KeyRound size={12} /> Choose a model
                                 </button>
                               </div>
                             </div>
@@ -1083,30 +1144,24 @@ export function DoraemonApp() {
                               role="status"
                               aria-label="Doraemon is thinking"
                             >
-                              <span
-                                className="h-2 w-2 animate-bounce rounded-full"
-                                style={{ background: "var(--dora-blue)", animationDelay: "0ms" }}
-                              />
-                              <span
-                                className="h-2 w-2 animate-bounce rounded-full"
-                                style={{ background: "var(--dora-blue)", animationDelay: "150ms" }}
-                              />
-                              <span
-                                className="h-2 w-2 animate-bounce rounded-full"
-                                style={{ background: "var(--dora-blue)", animationDelay: "300ms" }}
-                              />
+                              <span className="typing-dot" />
+                              <span className="typing-dot" />
+                              <span className="typing-dot" />
                             </div>
                           ) : (
-                            <MarkdownLesson
-                              content={m.content}
-                              streaming={Boolean(m.streaming)}
-                              hasSources={sources.length > 0}
-                            />
+                            <>
+                              <MarkdownLesson
+                                content={m.content}
+                                streaming={Boolean(m.streaming)}
+                                hasSources={sources.length > 0}
+                              />
+                              {m.streaming && <span className="stream-caret" aria-hidden="true" />}
+                            </>
                           )}
 
                           {!m.streaming && m.content && (
                             <div
-                              className="mt-2.5 flex flex-wrap items-center gap-1 opacity-80 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                              className="mt-2 flex flex-wrap items-center gap-0.5 opacity-75 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0"
                               style={{ color: "var(--text-muted)" }}
                             >
                               <button
@@ -1117,7 +1172,8 @@ export function DoraemonApp() {
                                   setTimeout(() => setCopiedId(null), 1500);
                                 }}
                                 title="Copy response"
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                aria-label="Copy response"
+                                className="icon-btn h-8 w-8 rounded-xl"
                               >
                                 {copiedId === m.id ? (
                                   <Check size={13} className="text-emerald-500" />
@@ -1130,7 +1186,8 @@ export function DoraemonApp() {
                                 type="button"
                                 onClick={() => speakMessage(m)}
                                 title="Read aloud"
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                aria-label="Read response aloud"
+                                className="icon-btn h-8 w-8 rounded-xl"
                                 style={speakingId === m.id ? { color: "var(--dora-blue)" } : undefined}
                               >
                                 <Volume2 size={13} />
@@ -1148,7 +1205,8 @@ export function DoraemonApp() {
                                   handleAddMemory("known", firstSentence.slice(0, 180));
                                 }}
                                 title="Save takeaway to 4D Pocket Memory"
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                aria-label="Save takeaway to 4D Pocket Memory"
+                                className="icon-btn h-8 w-8 rounded-xl"
                               >
                                 <BookmarkPlus size={13} />
                               </button>
@@ -1158,14 +1216,18 @@ export function DoraemonApp() {
                                   type="button"
                                   onClick={() => void sendMessage(undefined, mode, true)}
                                   title="Regenerate reply"
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                  aria-label="Regenerate reply"
+                                  className="icon-btn h-8 w-8 rounded-xl"
                                 >
                                   <RefreshCw size={13} />
                                 </button>
                               )}
 
                               {m.stats && (
-                                <span className="ml-1.5 font-mono text-[11px]">
+                                <span
+                                  className="ml-1.5 rounded-full px-2 py-1 font-mono text-[10px]"
+                                  style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
+                                >
                                   {(m.stats.ms / 1000).toFixed(1)}s · {m.stats.tokens} tok
                                 </span>
                               )}
@@ -1190,11 +1252,11 @@ export function DoraemonApp() {
                     behavior: "smooth",
                   });
                 }}
-                className="absolute left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium shadow-md"
+                className="animate-fade-up absolute left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold shadow-[var(--shadow-float)] transition-transform hover:-translate-y-0.5"
                 style={{
-                  bottom: "calc(9.25rem + var(--safe-bottom))",
+                  bottom: `calc(${settings.companionEnabled ? "15.5rem" : "9.25rem"} + var(--safe-bottom))`,
                   background: "var(--bg-elevated)",
-                  borderColor: "var(--border-subtle)",
+                  borderColor: "var(--border-strong)",
                   color: "var(--text-primary)",
                 }}
               >
@@ -1224,7 +1286,10 @@ export function DoraemonApp() {
               )}
               {/* Persistent Doraemon Study Companion Strip in Active Chat — NEVER disappears, ZERO layout shift! */}
               {!isNewChat && settings.companionEnabled && (
-                <div className="mx-auto mb-1.5 flex h-[62px] w-full max-w-[49rem] xl:max-w-[51rem] items-center gap-3 px-2">
+                <div
+                  className="glass mx-auto mb-2 flex h-[62px] w-full max-w-[49rem] items-center gap-3 rounded-2xl border px-3 shadow-[var(--shadow-card)] xl:max-w-[51rem]"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
                   <div className="flex h-[62px] w-[60px] shrink-0 items-center justify-center">
                     <DoraemonCharacter
                       mood={awaitingCheckpoint && liveMood === "sitting" ? "waving" : liveMood}
@@ -1334,10 +1399,12 @@ export function DoraemonApp() {
         {/* Subtle Floating Toast (Kept clear of bottom system bar) */}
         {toast && (
           <div
-            className="pointer-events-none fixed left-1/2 z-50 -translate-x-1/2 rounded-full border px-4 py-2 text-[13px] font-medium shadow-lg"
+            role="status"
+            aria-live="polite"
+            className="animate-toast-in pointer-events-none fixed left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border px-4 py-2.5 text-center text-[12px] font-semibold shadow-[var(--shadow-float)] backdrop-blur-xl"
             style={{
-              bottom: "calc(var(--safe-bottom) + 1.5rem)",
-              background: "var(--bg-elevated)",
+              top: "calc(var(--safe-top) + 4.75rem)",
+              background: "color-mix(in srgb, var(--bg-elevated) 94%, transparent)",
               borderColor: "var(--border-strong)",
               color: "var(--text-primary)",
             }}

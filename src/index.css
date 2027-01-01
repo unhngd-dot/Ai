@@ -8,8 +8,8 @@
   --safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
   --safe-left: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
 
-  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --bg-canvas: #fcfdff;
   --bg-sidebar: #f0f7fc;
@@ -441,5 +441,404 @@ button:not(:disabled) {
   }
   .dora-head-tilt {
     transition: none;
+  }
+}
+
+/* ============================================================================
+   AMBIENT REDESIGN — layered aurora, glass, editorial answers and soft motion
+   ============================================================================ */
+
+/* Keep the original Android/iOS safe-area variables above, and add a theme-
+   aware canvas for the standalone character/diagram demos. */
+html,
+body,
+#root {
+  background-color: var(--bg-canvas);
+  overscroll-behavior: none;
+}
+
+body {
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--dora-blue);
+}
+
+::selection {
+  background: var(--dora-blue-soft);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring, var(--dora-blue));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.aurora-backdrop {
+  position: fixed;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-aurora, none);
+  transition: background-color 0.6s ease, background-image 0.6s ease;
+}
+
+.aurora-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--dot-grid, rgba(15, 45, 74, 0.055)) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 30%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 30%, transparent 78%);
+}
+
+.aurora-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain-opacity, 0.035);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+}
+
+.glass {
+  background: var(--surface-hi, var(--bg-elevated));
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* A slightly more editorial answer canvas. The original markdown rules above
+   remain as fallbacks for figures and the animation lab. */
+.dora-markdown {
+  font-size: 15px;
+  line-height: 1.78;
+  letter-spacing: -0.005em;
+  user-select: text;
+  overflow-wrap: break-word;
+}
+
+.dora-markdown p {
+  margin: 0.82em 0;
+}
+
+.dora-markdown h1,
+.dora-markdown h2,
+.dora-markdown h3,
+.dora-markdown h4 {
+  letter-spacing: -0.022em;
+  line-height: 1.3;
+}
+
+.dora-markdown h1 {
+  font-size: 1.5em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dora-markdown h2 {
+  font-size: 1.25em;
+  padding-bottom: 0.28em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dora-markdown h3 {
+  font-size: 1.1em;
+}
+
+.dora-markdown strong {
+  font-weight: 700;
+}
+
+.dora-markdown a {
+  color: var(--dora-blue);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--border-strong);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.dora-markdown a:hover {
+  color: var(--accent-1, var(--dora-blue));
+  border-bottom-color: var(--accent-1, var(--dora-blue));
+}
+
+.dora-markdown li::marker {
+  color: var(--dora-blue);
+}
+
+.dora-markdown :not(pre) > code {
+  color: var(--dora-blue);
+  font-weight: 500;
+}
+
+.dora-markdown pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dora-markdown pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.dora-markdown blockquote {
+  margin: 1em 0;
+  padding: 0.85em 1.1em;
+  border-left: 3px solid var(--dora-blue);
+  border-radius: 0 12px 12px 0;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.dora-markdown hr {
+  height: 1px;
+  margin: 1.8em 0;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+}
+
+.dora-markdown img {
+  max-width: 100%;
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.dora-markdown .katex-display {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* The custom streaming caret replaces the older pseudo-element dot. */
+.dora-streaming > p:last-of-type::after {
+  content: none;
+}
+
+/* Shared figure shell */
+.figure-card {
+  margin: 1.1em 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.figure-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-float, var(--shadow-card));
+}
+.figure-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+.figure-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.figure-card-body {
+  padding: 1rem;
+  overflow-x: auto;
+}
+.figure-card-body svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.dora-markdown .figure-card svg text,
+.dora-mermaid svg text {
+  font-family: var(--font-sans);
+}
+
+/* Reusable controls */
+.btn-primary {
+  background: var(--btn-gradient, var(--dora-blue));
+  color: #fff;
+  font-weight: 600;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px -6px var(--glow, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.15s ease;
+}
+.btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  transform: none;
+  filter: none;
+}
+
+.btn-ghost {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+.btn-ghost:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+.icon-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* UI motion (the original Doraemon rig keyframes remain untouched above). */
+@keyframes messageIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes caretBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@keyframes auroraDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(2%, -1.5%) scale(1.04); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-fade-up { animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: fadeIn 0.3s ease both; }
+.animate-scale-in { animation: scaleIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-in-right { animation: slideInRight 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-toast-in { animation: toastIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-message-in { animation: messageIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-pulse-soft { animation: pulseSoft 2s ease-in-out infinite; }
+.animate-spin-slow { animation: spinSlow 14s linear infinite; }
+.animate-aurora-drift { animation: auroraDrift 18s ease-in-out infinite; }
+
+.stream-caret {
+  display: inline-block;
+  width: 8px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--dora-blue);
+  animation: caretBlink 0.9s steps(1) infinite;
+}
+
+.typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dora-blue);
+  animation: typingDot 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
