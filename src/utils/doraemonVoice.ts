@@ -30,7 +30,7 @@ export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
     headers: {
       "Authorization": `Bearer ${FISH_API_KEY}`,
       "Content-Type": "application/json",
-      "model": "s3-pro",
+      "model": "s2.1-pro-free",
     },
     data: {
       text: cleanText,
