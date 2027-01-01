@@ -45,7 +45,7 @@ export default function App() {
                 style={{ background: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
               >
                 <div className="flex justify-center">
-                  <DoraemonCharacter mood={mood} size={168} interactive onPet={() => {}} />
+                  <DoraemonCharacter mood={mood} size={168} />
                 </div>
                 <figcaption className="mt-1 text-center text-[12px] font-medium" style={{ color: "var(--text-secondary)" }}>
                   {label}

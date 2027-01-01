@@ -92,12 +92,6 @@ const STARTER_CARDS = [
   },
 ];
 
-const PET_LINES = [
-  "One small step at a time — we've got this!",
-  "Deep concepts builds from why → intuition → formalism!",
-  "Attach your course notes anytime and I'll match your exact notation!",
-];
-
 const COMPANION_STATUS: Record<
   DoraemonMood | "checkpoint",
   { title: string; subtitle: string }
@@ -166,16 +160,6 @@ export function DoraemonApp() {
   // Automatic Context-Driven Doraemon Companion State
   const [greetingWave, setGreetingWave] = useState(false);
   const [idleSleepy, setIdleSleepy] = useState(false);
-  const [speechBubble, setSpeechBubble] = useState<string | null>(null);
-  const [petIdx, setPetIdx] = useState(0);
-  const speechBubbleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showSpeechBubble = useCallback((line: string) => {
-    if (speechBubbleTimerRef.current) clearTimeout(speechBubbleTimerRef.current);
-    setSpeechBubble(line);
-    speechBubbleTimerRef.current = setTimeout(() => {
-      setSpeechBubble((cur) => (cur === line ? null : cur));
-    }, 2800);
-  }, []);
 
   // Scroll, Fullscreen & Toast State
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -870,30 +854,11 @@ export function DoraemonApp() {
                       style={{ background: "var(--glow)", opacity: 0.5 }}
                       aria-hidden="true"
                     />
-                    {speechBubble && (
-                      <div
-                        className="relative mb-1.5 animate-[fadeUp_0.2s_ease-out] rounded-2xl border px-3.5 py-1.5 text-[12.5px] font-medium shadow-[var(--shadow-card)]"
-                        style={{
-                          background: "var(--bg-elevated)",
-                          borderColor: "var(--border-strong)",
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        {speechBubble}
-                      </div>
-                    )}
-
                     <div className="sm:hidden">
                       <DoraemonCharacter
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        interactive
-                        onPet={() => {
-                          const line = PET_LINES[petIdx % PET_LINES.length];
-                          setPetIdx((i) => i + 1);
-                          showSpeechBubble(line);
-                        }}
                         size={146}
                       />
                     </div>
@@ -902,12 +867,6 @@ export function DoraemonApp() {
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        interactive
-                        onPet={() => {
-                          const line = PET_LINES[petIdx % PET_LINES.length];
-                          setPetIdx((i) => i + 1);
-                          showSpeechBubble(line);
-                        }}
                         size={178}
                       />
                     </div>
@@ -1283,7 +1242,6 @@ export function DoraemonApp() {
                       mood={awaitingCheckpoint && liveMood === "sitting" ? "waving" : liveMood}
                       trackCursor
                       typingFocus={composerFocused && draft.length > 0}
-                      interactive
                       size={58}
                     />
                   </div>
