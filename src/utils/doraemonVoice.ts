@@ -8,6 +8,8 @@ const TTS_ENDPOINT = "https://" + "api." + "fish.audio/v1/tts";
 let currentAudio: HTMLAudioElement | null = null;
 // Bumped on every stop so an in-flight chunked read-aloud stops at the next boundary.
 let playbackGeneration = 0;
+// Settles the chunk currently playing, so a stopped read-aloud never leaves a pending promise.
+let settleCurrentChunk: (() => void) | null = null;
 
 export function stopDoraemonSpeech() {
   playbackGeneration++;
@@ -15,6 +17,8 @@ export function stopDoraemonSpeech() {
     currentAudio.pause();
     currentAudio = null;
   }
+  settleCurrentChunk?.();
+  settleCurrentChunk = null;
 }
 
 async function fetchSpeechChunk(text: string): Promise<string> {
@@ -43,12 +47,20 @@ function playChunk(base64Mp3: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const audio = new Audio(`data:audio/mp3;base64,${base64Mp3}`);
     currentAudio = audio;
+    settleCurrentChunk = resolve;
     audio.onended = () => {
       if (currentAudio === audio) currentAudio = null;
+      settleCurrentChunk = null;
       resolve();
     };
-    audio.onerror = () => reject(new Error("Audio playback failed"));
-    audio.play().catch(reject);
+    audio.onerror = () => {
+      settleCurrentChunk = null;
+      reject(new Error("Audio playback failed"));
+    };
+    audio.play().catch((err) => {
+      settleCurrentChunk = null;
+      reject(err);
+    });
   });
 }
 
