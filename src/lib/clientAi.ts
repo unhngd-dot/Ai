@@ -21,18 +21,21 @@ async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Respon
     return new Response(body, { status: r.status, headers: { "Content-Type": "application/json" } });
   }
   const rawBody = typeof init?.body === "string" ? JSON.parse(init.body) : {};
-  const cleanBody = {
+  const isKimi = String(rawBody.model || "").includes("kimi");
+  const isStudy = Boolean(rawBody.max_completion_tokens);
+  const cleanBody: Record<string, unknown> = {
     model: rawBody.model,
     messages: rawBody.messages,
     stream: false,
     max_tokens: 4096,
+    ...(isKimi && !isStudy ? { chat_template_kwargs: { thinking: false } } : {}),
   };
   const r = await CapacitorHttp.post({
     url,
     headers,
     data: cleanBody,
-    connectTimeout: 10000,
-    readTimeout: 45000,
+    connectTimeout: 15000,
+    readTimeout: 90000,
   });
   if (r.status < 200 || r.status >= 300) {
     const errBody = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
