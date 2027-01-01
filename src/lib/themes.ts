@@ -25,6 +25,20 @@ export interface DoraemonTheme {
     "--dora-door": string;
     "--shadow-composer": string;
     "--shadow-card": string;
+    /* Ambient art direction */
+    "--bg-aurora": string;
+    "--dot-grid": string;
+    "--grain-opacity": string;
+    "--accent-1": string;
+    "--accent-2": string;
+    "--ring": string;
+    "--shadow-float": string;
+    "--surface-hi": string;
+    "--glow": string;
+    "--bubble-user": string;
+    "--avatar-ring": string;
+    "--btn-gradient": string;
+    "--header-line": string;
   };
 }
 
@@ -54,6 +68,22 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--dora-door": "#f06292",
       "--shadow-composer": "0 10px 34px -8px rgba(12, 52, 88, 0.10), 0 2px 6px rgba(12, 52, 88, 0.04)",
       "--shadow-card": "0 4px 16px -4px rgba(12, 52, 88, 0.06)",
+      "--bg-aurora":
+        "radial-gradient(58rem 38rem at 10% -12%, rgba(0, 159, 232, 0.10), transparent 62%), radial-gradient(48rem 34rem at 92% 4%, rgba(245, 184, 0, 0.10), transparent 58%), radial-gradient(44rem 40rem at 50% 118%, rgba(240, 98, 146, 0.08), transparent 62%)",
+      "--dot-grid": "rgba(15, 45, 74, 0.055)",
+      "--grain-opacity": "0.035",
+      "--accent-1": "#009fe8",
+      "--accent-2": "#f5b800",
+      "--ring": "rgba(0, 159, 232, 0.35)",
+      "--shadow-float":
+        "0 20px 55px -14px rgba(12, 52, 88, 0.18), 0 4px 14px rgba(12, 52, 88, 0.06)",
+      "--surface-hi": "rgba(255, 255, 255, 0.72)",
+      "--glow": "rgba(0, 159, 232, 0.16)",
+      "--bubble-user": "linear-gradient(135deg, #009fe8 0%, #4cc3f7 100%)",
+      "--avatar-ring": "linear-gradient(135deg, #f5b800, #009fe8)",
+      "--btn-gradient": "linear-gradient(135deg, #009fe8, #2fc4f0)",
+      "--header-line":
+        "linear-gradient(90deg, transparent, rgba(0, 159, 232, 0.45), rgba(245, 184, 0, 0.45), transparent)",
     },
   },
   "nobita-warm": {
@@ -81,6 +111,22 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--dora-door": "#e85d88",
       "--shadow-composer": "0 10px 32px -8px rgba(34, 28, 18, 0.09), 0 2px 6px rgba(34, 28, 18, 0.04)",
       "--shadow-card": "0 4px 16px -4px rgba(34, 28, 18, 0.06)",
+      "--bg-aurora":
+        "radial-gradient(58rem 38rem at 12% -12%, rgba(234, 182, 84, 0.12), transparent 60%), radial-gradient(46rem 34rem at 90% 6%, rgba(224, 30, 55, 0.06), transparent 58%), radial-gradient(44rem 40rem at 55% 118%, rgba(0, 150, 224, 0.07), transparent 62%)",
+      "--dot-grid": "rgba(32, 30, 24, 0.06)",
+      "--grain-opacity": "0.04",
+      "--accent-1": "#0093d8",
+      "--accent-2": "#eba800",
+      "--ring": "rgba(0, 147, 216, 0.35)",
+      "--shadow-float":
+        "0 20px 55px -14px rgba(34, 28, 18, 0.18), 0 4px 14px rgba(34, 28, 18, 0.06)",
+      "--surface-hi": "rgba(255, 255, 255, 0.7)",
+      "--glow": "rgba(0, 147, 216, 0.16)",
+      "--bubble-user": "linear-gradient(135deg, #0093d8 0%, #4cb8e8 100%)",
+      "--avatar-ring": "linear-gradient(135deg, #eba800, #0093d8)",
+      "--btn-gradient": "linear-gradient(135deg, #0093d8, #38b6e8)",
+      "--header-line":
+        "linear-gradient(90deg, transparent, rgba(0, 147, 216, 0.45), rgba(235, 168, 0, 0.45), transparent)",
     },
   },
   "anywhere-rose": {
@@ -108,6 +154,22 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--dora-door": "#ec4899",
       "--shadow-composer": "0 10px 34px -8px rgba(88, 20, 56, 0.09), 0 2px 6px rgba(88, 20, 56, 0.04)",
       "--shadow-card": "0 4px 16px -4px rgba(88, 20, 56, 0.06)",
+      "--bg-aurora":
+        "radial-gradient(56rem 36rem at 12% -10%, rgba(240, 98, 146, 0.12), transparent 60%), radial-gradient(48rem 34rem at 90% 6%, rgba(0, 159, 232, 0.09), transparent 58%), radial-gradient(42rem 40rem at 55% 118%, rgba(245, 184, 0, 0.08), transparent 62%)",
+      "--dot-grid": "rgba(74, 24, 48, 0.05)",
+      "--grain-opacity": "0.035",
+      "--accent-1": "#009fe8",
+      "--accent-2": "#ec4899",
+      "--ring": "rgba(0, 159, 232, 0.35)",
+      "--shadow-float":
+        "0 20px 55px -14px rgba(88, 20, 56, 0.18), 0 4px 14px rgba(88, 20, 56, 0.06)",
+      "--surface-hi": "rgba(255, 255, 255, 0.72)",
+      "--glow": "rgba(240, 98, 146, 0.16)",
+      "--bubble-user": "linear-gradient(135deg, #009fe8 0%, #f06ba4 100%)",
+      "--avatar-ring": "linear-gradient(135deg, #f5b800, #ec4899)",
+      "--btn-gradient": "linear-gradient(135deg, #009fe8, #f06ba4)",
+      "--header-line":
+        "linear-gradient(90deg, transparent, rgba(0, 159, 232, 0.4), rgba(240, 98, 146, 0.45), transparent)",
     },
   },
   "starlight-dark": {
@@ -135,6 +197,22 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--dora-door": "#f472b6",
       "--shadow-composer": "0 14px 40px -8px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.35)",
       "--shadow-card": "0 6px 20px -4px rgba(0, 0, 0, 0.38)",
+      "--bg-aurora":
+        "radial-gradient(60rem 40rem at 12% -12%, rgba(41, 182, 246, 0.14), transparent 60%), radial-gradient(48rem 36rem at 90% 6%, rgba(244, 114, 182, 0.10), transparent 58%), radial-gradient(46rem 42rem at 55% 118%, rgba(255, 213, 79, 0.06), transparent 62%)",
+      "--dot-grid": "rgba(226, 238, 255, 0.055)",
+      "--grain-opacity": "0.05",
+      "--accent-1": "#29b6f6",
+      "--accent-2": "#ffd54f",
+      "--ring": "rgba(41, 182, 246, 0.45)",
+      "--shadow-float":
+        "0 22px 60px -14px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35)",
+      "--surface-hi": "rgba(255, 255, 255, 0.08)",
+      "--glow": "rgba(41, 182, 246, 0.2)",
+      "--bubble-user": "linear-gradient(135deg, #0e8fd0 0%, #29b6f6 100%)",
+      "--avatar-ring": "linear-gradient(135deg, #ffd54f, #29b6f6)",
+      "--btn-gradient": "linear-gradient(135deg, #0e8fd0, #29b6f6)",
+      "--header-line":
+        "linear-gradient(90deg, transparent, rgba(41, 182, 246, 0.5), rgba(255, 213, 79, 0.4), transparent)",
     },
   },
 };

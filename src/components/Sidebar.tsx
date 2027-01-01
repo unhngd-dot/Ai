@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Check,
   KeyRound,
+  MessageSquareText,
   Moon,
   PanelLeftClose,
   Pencil,
@@ -33,6 +34,13 @@ export interface SidebarProps {
   activeModelLabel: string;
   hasActiveKey: boolean;
 }
+
+const THEME_SWATCHES: Record<ThemeId, string> = {
+  "doraemon-sky": "linear-gradient(135deg, #009fe8, #f5b800)",
+  "nobita-warm": "linear-gradient(135deg, #f3ead8, #eba800)",
+  "anywhere-rose": "linear-gradient(135deg, #f472b6, #009fe8)",
+  "starlight-dark": "linear-gradient(135deg, #11161f, #29b6f6)",
+};
 
 export function Sidebar({
   open,
@@ -73,25 +81,37 @@ export function Sidebar({
       <div
         key={study.id}
         className={cn(
-          "group relative flex items-center gap-2 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors",
-          isActive ? "font-medium" : "hover:bg-[var(--bg-hover)]"
-        )}
-        style={
+          "group relative flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-[13px] transition-all",
           isActive
-            ? {
-                background: "var(--dora-blue-soft)",
-                color: "var(--text-primary)",
-              }
-            : { color: "var(--text-secondary)" }
-        }
+            ? "border-[var(--border-strong)] font-semibold shadow-[var(--shadow-card)]"
+            : "border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]"
+        )}
+        style={{
+          background: isActive ? "var(--dora-blue-soft)" : "transparent",
+          color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+        }}
       >
+        {isActive && (
+          <span
+            className="absolute top-2 bottom-2 left-0 w-0.5 rounded-full"
+            style={{ background: "var(--btn-gradient)" }}
+            aria-hidden="true"
+          />
+        )}
         <span
-          className="h-1.5 w-1.5 shrink-0 rounded-full"
-          style={{
-            background: study.mode === "understanding" ? "var(--dora-bell)" : "var(--dora-blue)",
-          }}
-          title={study.mode === "understanding" ? "Deep Tutor" : "Direct Answers"}
-        />
+          className={cn(
+            "ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg",
+            isActive ? "bg-[var(--bg-elevated)]" : "bg-[var(--bg-subtle)]"
+          )}
+          title={study.mode === "understanding" ? "Deep concepts" : "Direct answers"}
+        >
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{
+              background: study.mode === "understanding" ? "var(--dora-bell)" : "var(--dora-blue)",
+            }}
+          />
+        </span>
 
         {isEditing ? (
           <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -107,7 +127,7 @@ export function Sidebar({
                   setEditingId(null);
                 }
               }}
-              className="min-w-0 flex-1 rounded-md border bg-transparent px-1.5 py-0.5 text-[13px] outline-none"
+              className="min-w-0 flex-1 rounded-lg border bg-transparent px-2 py-1 text-[13px] outline-none"
               style={{
                 borderColor: "var(--border-strong)",
                 color: "var(--text-primary)",
@@ -119,10 +139,10 @@ export function Sidebar({
                 if (draftTitle.trim()) onRenameStudy(study.id, draftTitle.trim());
                 setEditingId(null);
               }}
-              className="rounded p-1 hover:bg-black/10"
+              className="icon-btn h-7 w-7"
               aria-label="Save title"
             >
-              <Check size={12.5} />
+              <Check size={13} />
             </button>
           </div>
         ) : (
@@ -134,14 +154,14 @@ export function Sidebar({
                 onClose();
               }
             }}
-            className="min-w-0 flex-1 truncate text-left"
+            className="min-w-0 flex-1 truncate py-0.5 text-left"
           >
             {study.title || "Untitled Study"}
           </button>
         )}
 
         {!isEditing && (
-          <div className="hidden items-center gap-0.5 group-hover:flex">
+          <div className="hidden items-center gap-0.5 group-hover:flex group-focus-within:flex">
             <button
               type="button"
               onClick={(e) => {
@@ -149,7 +169,8 @@ export function Sidebar({
                 onTogglePin(study.id, !study.pinned);
               }}
               title={study.pinned ? "Unpin" : "Pin"}
-              className="rounded-md p-1 opacity-70 hover:bg-black/10 hover:opacity-100"
+              aria-label={study.pinned ? "Unpin conversation" : "Pin conversation"}
+              className="icon-btn h-7 w-7"
             >
               <Pin size={12} className={study.pinned ? "fill-current" : ""} />
             </button>
@@ -161,7 +182,8 @@ export function Sidebar({
                 setDraftTitle(study.title);
               }}
               title="Rename"
-              className="rounded-md p-1 opacity-70 hover:bg-black/10 hover:opacity-100"
+              aria-label="Rename conversation"
+              className="icon-btn h-7 w-7"
             >
               <Pencil size={12} />
             </button>
@@ -172,7 +194,8 @@ export function Sidebar({
                 onDeleteStudy(study.id);
               }}
               title="Delete"
-              className="rounded-md p-1 opacity-70 hover:bg-red-500/15 hover:text-red-500 hover:opacity-100"
+              aria-label="Delete conversation"
+              className="icon-btn h-7 w-7 hover:text-red-500"
             >
               <Trash2 size={12} />
             </button>
@@ -187,32 +210,53 @@ export function Sidebar({
       {open && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-30 bg-black/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-black/35 backdrop-blur-[2px] lg:hidden"
+          aria-hidden="true"
         />
       )}
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[272px] shrink-0 flex-col border-r transition-all duration-200 ease-out lg:static",
+          "glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r transition-all duration-300 ease-out lg:static",
           open ? "translate-x-0" : "-translate-x-full lg:hidden"
         )}
         style={{
-          background: "var(--bg-sidebar)",
+          background: "color-mix(in srgb, var(--bg-sidebar) 88%, transparent)",
           borderColor: "var(--border-subtle)",
           paddingTop: "var(--safe-top)",
           paddingLeft: "var(--safe-left)",
         }}
       >
-        {/* Top Brand & Collapse */}
-        <div className="flex h-14 shrink-0 items-center justify-between px-3.5">
+        <div className="flex h-[72px] shrink-0 items-center justify-between px-4">
           <button
             type="button"
             onClick={onNewChat}
-            className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-opacity hover:opacity-90"
+            className="flex min-w-0 items-center gap-2.5 rounded-2xl px-1 py-1 text-left transition-opacity hover:opacity-90"
           >
-            <DoraemonCharacter avatarOnly size={28} />
-            <span className="text-[15.5px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
-              Doraemon
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl p-[2px] shadow-[var(--shadow-card)]"
+              style={{ background: "var(--avatar-ring)" }}
+            >
+              <span
+                className="flex h-full w-full items-center justify-center overflow-hidden rounded-[14px]"
+                style={{ background: "var(--bg-elevated)" }}
+              >
+                <DoraemonCharacter avatarOnly size={30} />
+              </span>
+            </span>
+            <span className="min-w-0">
+              <span
+                className="block truncate text-[15px] font-extrabold tracking-tight"
+                style={{ color: "var(--text-primary)" }}
+              >
+                Doraemon
+              </span>
+              <span
+                className="block truncate text-[10px] font-medium tracking-wide"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Your learning companion
+              </span>
             </span>
           </button>
 
@@ -221,15 +265,13 @@ export function Sidebar({
             onClick={onClose}
             title="Close sidebar (⌘B)"
             aria-label="Close sidebar"
-            className="rounded-lg p-1.5 transition-colors hover:bg-[var(--bg-hover)]"
-            style={{ color: "var(--text-muted)" }}
+            className="icon-btn h-9 w-9 shrink-0 rounded-xl"
           >
             <PanelLeftClose size={17} />
           </button>
         </div>
 
-        {/* New Chat & Search */}
-        <div className="space-y-1.5 px-3 pb-2">
+        <div className="space-y-2.5 px-3 pb-3">
           <button
             type="button"
             onClick={() => {
@@ -238,94 +280,103 @@ export function Sidebar({
                 onClose();
               }
             }}
-            className="flex w-full items-center justify-between rounded-xl border px-3 py-2 text-[13.5px] font-medium transition-all hover:brightness-[0.99] active:scale-[0.99]"
-            style={{
-              background: "var(--bg-elevated)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
-              boxShadow: "var(--shadow-card)",
-            }}
+            className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-[13px] font-bold text-white shadow-[0_8px_20px_-8px_var(--glow)] transition-all hover:-translate-y-px hover:brightness-105 active:translate-y-0"
+            style={{ background: "var(--btn-gradient)" }}
           >
             <span className="inline-flex items-center gap-2">
-              <span
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full text-white"
-                style={{ background: "var(--dora-blue)" }}
-              >
-                <Plus size={13} strokeWidth={2.6} />
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-xl bg-white/20">
+                <Plus size={14} strokeWidth={2.6} />
               </span>
               <span>New chat</span>
             </span>
-            <kbd className="font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
+            <kbd className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white/80">
               ⌘N
             </kbd>
           </button>
 
           <div
-            className="flex items-center gap-2 rounded-xl border px-2.5 py-1.5"
+            className="flex items-center gap-2 rounded-2xl border px-3 py-2 transition-colors focus-within:border-[var(--border-strong)]"
             style={{
               background: "var(--bg-subtle)",
               borderColor: "var(--border-subtle)",
             }}
           >
-            <Search size={13.5} style={{ color: "var(--text-muted)" }} />
+            <Search size={14} style={{ color: "var(--text-muted)" }} />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search chats…"
-              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:opacity-65"
+              placeholder="Search conversations…"
+              aria-label="Search conversations"
+              className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
               style={{ color: "var(--text-primary)" }}
             />
             {query && (
-              <button type="button" onClick={() => setQuery("")} style={{ color: "var(--text-muted)" }}>
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="icon-btn h-6 w-6"
+              >
                 <X size={12} />
               </button>
             )}
           </div>
         </div>
 
-        {/* Conversation List */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-2.5 py-2">
+        <div className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
           {pinnedStudies.length > 0 && (
-            <div>
+            <section>
               <div
-                className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider"
+                className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.16em]"
                 style={{ color: "var(--text-muted)" }}
               >
                 Pinned
               </div>
-              <div className="space-y-0.5">{pinnedStudies.map(renderRow)}</div>
-            </div>
+              <div className="space-y-1">{pinnedStudies.map(renderRow)}</div>
+            </section>
           )}
 
-          <div>
+          <section>
             <div
-              className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider"
+              className="mb-2 flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-[0.16em]"
               style={{ color: "var(--text-muted)" }}
             >
-              {pinnedStudies.length > 0 ? "Recent" : "Conversations"}
+              <span>{pinnedStudies.length > 0 ? "Recent" : "Conversations"}</span>
+              {recentStudies.length > 0 && <span>{recentStudies.length}</span>}
             </div>
             {recentStudies.length === 0 ? (
-              <p className="px-2.5 py-3 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
-                {query ? "No matching chats." : "Your conversations appear here."}
-              </p>
+              <div
+                className="mx-1 rounded-2xl border border-dashed px-3 py-5 text-center"
+                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+              >
+                <MessageSquareText size={18} className="mx-auto mb-2 opacity-60" />
+                <p className="text-[12px] leading-relaxed">
+                  {query ? "No matching conversations." : "Your next idea starts here."}
+                </p>
+              </div>
             ) : (
-              <div className="space-y-0.5">{recentStudies.map(renderRow)}</div>
+              <div className="space-y-1">{recentStudies.map(renderRow)}</div>
             )}
-          </div>
+          </section>
         </div>
 
-        {/* Bottom Dock: Theme Swatches & Model/Key Picker (Kept clear of bottom system bar) */}
         <div
-          className="shrink-0 space-y-2 border-t px-3 pt-3"
+          className="shrink-0 space-y-2.5 border-t px-3 pt-3"
           style={{
             borderColor: "var(--border-subtle)",
             paddingBottom: "max(0.75rem, calc(var(--safe-bottom) + 0.6rem))",
           }}
         >
-          <div className="flex items-center justify-between rounded-xl px-2.5 py-1.5" style={{ background: "var(--bg-subtle)" }}>
-            <span className="inline-flex items-center gap-1.5 text-[12px]" style={{ color: "var(--text-secondary)" }}>
+          <div
+            className="flex items-center justify-between rounded-2xl border px-3 py-2.5"
+            style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
+          >
+            <span
+              className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold"
+              style={{ color: "var(--text-secondary)" }}
+            >
               {theme === "starlight-dark" ? <Moon size={13} /> : <Sun size={13} />}
-              <span>Theme</span>
+              <span>Atmosphere</span>
             </span>
             <div className="flex items-center gap-1.5">
               {(Object.keys(DORAEMON_THEMES) as ThemeId[]).map((tId) => {
@@ -337,21 +388,15 @@ export function Sidebar({
                     type="button"
                     title={def.name}
                     aria-label={def.name}
+                    aria-pressed={selected}
                     onClick={() => onChangeTheme(tId)}
                     className={cn(
-                      "h-4.5 w-4.5 rounded-full border transition-transform",
-                      selected && "scale-115 ring-2 ring-[var(--dora-blue)]"
+                      "h-5 w-5 rounded-full border-2 transition-transform hover:scale-110",
+                      selected && "scale-110 ring-2 ring-[var(--ring)] ring-offset-2 ring-offset-[var(--bg-subtle)]"
                     )}
                     style={{
-                      background:
-                        tId === "doraemon-sky"
-                          ? "#009fe8"
-                          : tId === "nobita-warm"
-                          ? "#f3ead8"
-                          : tId === "anywhere-rose"
-                          ? "#f472b6"
-                          : "#11161f",
-                      borderColor: "rgba(0,0,0,0.2)",
+                      background: THEME_SWATCHES[tId],
+                      borderColor: selected ? "var(--bg-elevated)" : "rgba(127, 127, 127, 0.25)",
                     }}
                   />
                 );
@@ -362,26 +407,34 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenModelPicker}
-            className="flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-[12px] transition-colors hover:bg-[var(--bg-hover)]"
+            className="flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-left transition-all hover:-translate-y-px hover:shadow-[var(--shadow-card)]"
             style={{
+              background: hasActiveKey ? "var(--bg-elevated)" : "var(--dora-blue-soft)",
               borderColor: hasActiveKey ? "var(--border-subtle)" : "var(--border-strong)",
-              color: "var(--text-secondary)",
             }}
           >
-            <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="inline-flex min-w-0 items-center gap-2">
               <span
-                className={cn("h-2 w-2 shrink-0 rounded-full", hasActiveKey ? "bg-emerald-500" : "bg-amber-500")}
+                className={cn(
+                  "h-2 w-2 shrink-0 rounded-full shadow-[0_0_0_3px_var(--bg-hover)]",
+                  hasActiveKey ? "bg-emerald-500" : "bg-amber-500"
+                )}
               />
-              <span className="truncate font-medium" style={{ color: "var(--text-primary)" }}>
-                {activeModelLabel}
+              <span className="min-w-0">
+                <span className="block truncate text-[11.5px] font-semibold" style={{ color: "var(--text-primary)" }}>
+                  {activeModelLabel}
+                </span>
+                <span className="block text-[10px]" style={{ color: "var(--text-muted)" }}>
+                  {hasActiveKey ? "Ready to learn" : "Setup required"}
+                </span>
               </span>
             </span>
             <span
-              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium"
+              className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold"
               style={{ color: "var(--dora-blue)" }}
             >
-              <KeyRound size={11.5} />
-              <span>{hasActiveKey ? "Model" : "Set Key"}</span>
+              <KeyRound size={12} />
+              <span>{hasActiveKey ? "Model" : "Set up"}</span>
             </span>
           </button>
         </div>

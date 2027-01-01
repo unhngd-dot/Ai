@@ -102,20 +102,28 @@ export function Composer({
   return (
     <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem]">
       <div
-        className="group relative rounded-[24px] border transition-all duration-200 focus-within:border-[var(--border-strong)] focus-within:shadow-[0_6px_28px_rgba(12,52,88,0.10)]"
+        className={cn(
+          "group relative rounded-[26px] border transition-all duration-300",
+          "focus-within:-translate-y-px focus-within:border-[var(--border-strong)] focus-within:shadow-[var(--shadow-float)]"
+        )}
         style={{
           background: "var(--bg-composer)",
           borderColor: "var(--border-subtle)",
           boxShadow: "var(--shadow-composer)",
         }}
       >
-        {/* Attached Files / Notes Preview Row */}
+        <div
+          className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-70"
+          style={{ background: "var(--header-line, var(--border-strong))" }}
+          aria-hidden="true"
+        />
+
         {attachments.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-5 pt-4">
+          <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-5">
             {attachments.map((att) => (
               <div
                 key={att.id}
-                className="inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[12px]"
+                className="inline-flex max-w-full items-center gap-2 rounded-2xl border px-2.5 py-1.5 text-[12px] shadow-[var(--shadow-card)]"
                 style={{
                   background: "var(--bg-subtle)",
                   borderColor: "var(--border-subtle)",
@@ -124,16 +132,21 @@ export function Composer({
               >
                 {att.dataUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={att.dataUrl} alt={att.name} className="h-6 w-6 rounded object-cover" />
+                  <img src={att.dataUrl} alt={att.name} className="h-7 w-7 rounded-lg object-cover" />
                 ) : (
-                  <FileText size={14} style={{ color: "var(--dora-blue)" }} />
+                  <span
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
+                    style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                  >
+                    <FileText size={14} />
+                  </span>
                 )}
                 <span className="max-w-[160px] truncate font-medium">{att.name}</span>
                 <button
                   type="button"
                   onClick={() => onAttachmentsChange(attachments.filter((x) => x.id !== att.id))}
                   aria-label={`Remove ${att.name}`}
-                  className="rounded-full p-0.5 transition-colors hover:bg-black/10"
+                  className="rounded-full p-1 transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                   style={{ color: "var(--text-muted)" }}
                 >
                   <X size={12} />
@@ -143,12 +156,12 @@ export function Composer({
           </div>
         )}
 
-        {/* Auto-growing Textarea */}
-        <div className="px-5 pt-4 pb-1">
+        <div className="px-4 pt-4 pb-1 sm:px-5">
           <textarea
             ref={textareaRef}
             value={value}
             rows={1}
+            aria-label="Message Doraemon"
             placeholder={placeholder}
             onFocus={() => onFocusChange?.(true)}
             onBlur={() => onFocusChange?.(false)}
@@ -159,14 +172,13 @@ export function Composer({
                 if (canSend) onSend();
               }
             }}
-            className="w-full resize-none bg-transparent text-[16px] sm:text-[15.5px] leading-[1.55] outline-none placeholder:opacity-65"
+            className="w-full resize-none bg-transparent text-[16px] leading-[1.55] outline-none placeholder:text-[var(--text-muted)] sm:text-[15.5px]"
             style={{ color: "var(--text-primary)" }}
           />
         </div>
 
-        {/* Bottom Control Toolbar */}
-        <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2 px-3 pb-3 sm:px-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -183,15 +195,14 @@ export function Composer({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach lecture notes (.txt, .md) or image"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-hover)]"
-              style={{ color: "var(--text-secondary)" }}
+              aria-label="Attach notes or an image"
+              className="icon-btn h-9 w-9 shrink-0 rounded-xl"
             >
-              <Paperclip size={15} />
+              <Paperclip size={16} />
             </button>
 
-            {/* Clean Mode Selector Pill (Direct vs Deep Tutor) */}
             <div
-              className="inline-flex items-center rounded-full border p-0.5"
+              className="inline-flex shrink-0 items-center rounded-2xl border p-1"
               style={{
                 background: "var(--bg-subtle)",
                 borderColor: "var(--border-subtle)",
@@ -202,9 +213,10 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => onModeChange("chat")}
+                aria-pressed={mode === "chat"}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition-all",
-                  mode === "chat" ? "shadow-xs" : "opacity-70 hover:opacity-100"
+                  "inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]",
+                  mode === "chat" ? "shadow-[var(--shadow-card)]" : "opacity-65 hover:opacity-100"
                 )}
                 style={
                   mode === "chat"
@@ -212,16 +224,18 @@ export function Composer({
                     : { color: "var(--text-secondary)" }
                 }
               >
-                <Zap size={12} style={{ color: mode === "chat" ? "var(--dora-blue)" : "currentColor" }} />
-                <span>Direct answers</span>
+                <Zap size={13} style={{ color: mode === "chat" ? "var(--dora-blue)" : "currentColor" }} />
+                <span className="hidden sm:inline">Direct answers</span>
+                <span className="sm:hidden">Chat</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onModeChange("understanding")}
+                aria-pressed={mode === "understanding"}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition-all",
-                  mode === "understanding" ? "shadow-xs" : "opacity-70 hover:opacity-100"
+                  "inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]",
+                  mode === "understanding" ? "shadow-[var(--shadow-card)]" : "opacity-65 hover:opacity-100"
                 )}
                 style={
                   mode === "understanding"
@@ -230,34 +244,35 @@ export function Composer({
                 }
               >
                 <BookOpen
-                  size={12}
+                  size={13}
                   style={{ color: mode === "understanding" ? "var(--dora-bell)" : "currentColor" }}
                 />
-                <span>Deep concepts</span>
+                <span className="hidden sm:inline">Deep concepts</span>
+                <span className="sm:hidden">Study</span>
               </button>
             </div>
 
-            {/* Subtle Anywhere Door Surprise Question Button */}
             <button
               type="button"
               onClick={triggerAnywhereDoor}
               title="Anywhere Door — jump to a fascinating question"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
+              aria-label="Anywhere Door — jump to a fascinating question"
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-hover)] sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]"
               style={{ color: "var(--dora-door)" }}
             >
-              <DoorOpen size={13.5} />
-              <span>Anywhere Door</span>
+              <DoorOpen size={14} />
+              <span className="hidden sm:inline">Anywhere Door</span>
+              <span className="sm:hidden">Door</span>
             </button>
           </div>
 
-          {/* Right Send / Stop Action */}
           {streaming ? (
             <button
               type="button"
               onClick={onStop}
               aria-label="Stop generating"
               title="Stop generating (Esc)"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-[var(--shadow-card)] transition-transform hover:scale-105 active:scale-95"
               style={{ background: "var(--dora-red)" }}
             >
               <Square size={13} fill="currentColor" />
@@ -269,19 +284,32 @@ export function Composer({
               disabled={!canSend}
               aria-label="Send message"
               className={cn(
-                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all active:scale-95",
-                canSend ? "shadow-sm hover:opacity-85" : "cursor-not-allowed opacity-35"
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all active:scale-95",
+                canSend
+                  ? "btn-primary hover:scale-105"
+                  : "cursor-not-allowed border opacity-45"
               )}
-              style={{
-                background: canSend ? "var(--text-primary)" : "var(--border-subtle)",
-                color: canSend ? "var(--bg-elevated)" : "var(--text-muted)",
-              }}
+              style={
+                canSend
+                  ? undefined
+                  : {
+                      background: "var(--bg-subtle)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-muted)",
+                    }
+              }
             >
-              <ArrowUp size={17} strokeWidth={2.4} />
+              <ArrowUp size={18} strokeWidth={2.4} />
             </button>
           )}
         </div>
       </div>
+      <p
+        className="mt-2 hidden text-center text-[10.5px] tracking-wide sm:block"
+        style={{ color: "var(--text-muted)" }}
+      >
+        Enter to send · Shift + Enter for a new line
+      </p>
     </div>
   );
 }

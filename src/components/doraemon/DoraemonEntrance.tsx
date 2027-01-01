@@ -44,7 +44,8 @@ export function DoraemonEntrance({ onComplete }: { onComplete: () => void }) {
         phase === "dissolve" ? "pointer-events-none scale-[1.015] opacity-0" : "opacity-100"
       )}
       style={{
-        background: "var(--bg-canvas)",
+        backgroundColor: "var(--bg-canvas)",
+        backgroundImage: "var(--bg-aurora)",
         color: "var(--text-primary)",
         paddingTop: "var(--safe-top)",
         paddingBottom: "var(--safe-bottom)",
@@ -142,10 +143,15 @@ export function DoraemonEntrance({ onComplete }: { onComplete: () => void }) {
       {/* Clean Minimal Editorial Brand Lockup (Zero Progress Bar) */}
       <div className="relative mt-2 flex flex-col items-center">
         <span
-          className="text-[20px] font-bold tracking-tight"
-          style={{ color: "var(--text-primary)" }}
+          className="text-[22px] font-extrabold tracking-[-0.04em]"
+          style={{
+            color: "var(--text-primary)",
+          }}
         >
-          Doraemon
+          Hello, I&apos;m <span style={{ color: "var(--dora-blue)" }}>Doraemon</span>
+        </span>
+        <span className="mt-1 text-[11px] font-medium tracking-[0.08em] uppercase" style={{ color: "var(--text-muted)" }}>
+          Your thoughtful study companion
         </span>
 
         {/* Signature Triad Breathing Dots (Sky Blue · Collar Red · Bell Gold) */}

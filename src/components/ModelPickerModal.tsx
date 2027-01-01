@@ -241,14 +241,15 @@ export function ModelPickerModal({
     >
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+        className="animate-fade-in fixed inset-0 bg-black/45 backdrop-blur-[6px]"
+        aria-hidden="true"
       />
 
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Select AI Model & API Key"
-        className="relative z-10 flex w-full max-w-[740px] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+        className="animate-scale-in relative z-10 flex w-full max-w-[760px] flex-col overflow-hidden rounded-[28px] border shadow-[var(--shadow-float)]"
         style={{
           maxHeight: "calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem)",
           background: "var(--bg-elevated)",
@@ -258,34 +259,47 @@ export function ModelPickerModal({
       >
         {/* Top Modal Header */}
         <div
-          className="flex items-center justify-between border-b px-5 py-3.5"
+          className="relative flex items-center justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          <div>
-            <h2 className="text-[15.5px] font-bold tracking-tight">Select Model & API</h2>
-            <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
-              {promptNotice || "Pick any model, enter your API key once, or fetch live models from your account."}
-            </p>
+          <div
+            className="pointer-events-none absolute inset-x-8 top-0 h-px"
+            style={{ background: "var(--header-line)" }}
+            aria-hidden="true"
+          />
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_8px_18px_-8px_var(--glow)]"
+              style={{ background: "var(--btn-gradient)" }}
+            >
+              <KeyRound size={17} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[16px] font-extrabold tracking-tight">Choose your model</h2>
+              <p className="mt-0.5 truncate text-[11.5px]" style={{ color: "var(--text-muted)" }}>
+                {promptNotice || "Pick a provider, connect once, and keep learning."}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-xl p-1.5 transition-colors hover:bg-[var(--bg-hover)]"
-            style={{ color: "var(--text-muted)" }}
+            className="icon-btn h-9 w-9 shrink-0 rounded-xl"
           >
-            <X size={18} />
+            <X size={17} />
           </button>
         </div>
 
         {/* Body: Left Provider Rail + Right Model & Key Pane */}
         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
           <div
-            className="flex shrink-0 gap-1 overflow-x-auto border-b p-2.5 sm:w-[205px] sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0"
+            className="flex shrink-0 gap-1.5 overflow-x-auto border-b p-3 sm:w-[210px] sm:flex-col sm:overflow-y-auto sm:border-r sm:border-b-0"
             style={{
               background: "var(--bg-subtle)",
               borderColor: "var(--border-subtle)",
             }}
+            aria-label="AI providers"
           >
             {AI_PROVIDERS.map((p) => {
               const active = p.id === provider.id;
@@ -296,17 +310,19 @@ export function ModelPickerModal({
                   type="button"
                   onClick={() => switchProviderTab(p.id)}
                   className={cn(
-                    "flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-all",
-                    active ? "shadow-2xs" : "opacity-80 hover:bg-[var(--bg-hover)] hover:opacity-100"
+                    "flex shrink-0 items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left text-[12.5px] font-bold transition-all",
+                    active ? "shadow-[var(--shadow-card)]" : "border-transparent opacity-65 hover:bg-[var(--bg-hover)] hover:opacity-100"
                   )}
                   style={
                     active
                       ? {
                           background: "var(--bg-elevated)",
+                          borderColor: "var(--border-strong)",
                           color: "var(--text-primary)",
                         }
                       : { color: "var(--text-secondary)" }
                   }
+                  aria-pressed={active}
                 >
                   <span className="truncate">{p.shortName}</span>
                   {connected && (
@@ -322,13 +338,13 @@ export function ModelPickerModal({
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
-              className="space-y-2.5 border-b px-4 py-3"
+              className="space-y-3 border-b px-4 py-4"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-bold">{provider.name}</span>
+                    <span className="text-[14px] font-extrabold tracking-tight">{provider.name}</span>
                     {fetchedCount > 0 && (
                       <span
                         className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
@@ -352,11 +368,8 @@ export function ModelPickerModal({
                     disabled={fetching}
                     onClick={() => void handleFetchModels(false)}
                     title="Query provider API for all models enabled on your key"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[12px] font-semibold transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                    style={{
-                      borderColor: "var(--border-strong)",
-                      color: "var(--dora-blue)",
-                    }}
+                    className="btn-ghost inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-bold disabled:opacity-50"
+                    style={{ color: "var(--dora-blue)" }}
                   >
                     <RefreshCw size={13} className={fetching ? "animate-spin" : ""} />
                     <span>{fetching ? "Fetching…" : "Fetch Models"}</span>
@@ -369,13 +382,13 @@ export function ModelPickerModal({
                   value={customUrlInput}
                   onChange={(e) => setCustomUrlInput(e.target.value)}
                   placeholder="Base URL (e.g. http://localhost:11434/v1 or https://api.together.xyz/v1)"
-                  className="w-full rounded-xl border bg-transparent px-3 py-1.5 font-mono text-[12px] outline-none focus:border-[var(--border-strong)]"
-                  style={{ borderColor: "var(--border-subtle)" }}
+                  className="w-full rounded-2xl border bg-transparent px-3 py-2 font-mono text-[11.5px] outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
                 />
               )}
 
               <div
-                className="flex items-center gap-2 rounded-xl border px-3 py-1.5"
+                className="flex items-center gap-2 rounded-2xl border px-3 py-2 transition-colors focus-within:border-[var(--border-strong)]"
                 style={{
                   background: "var(--bg-subtle)",
                   borderColor: "var(--border-subtle)",
@@ -386,8 +399,8 @@ export function ModelPickerModal({
                   value={modelSearch}
                   onChange={(e) => setModelSearch(e.target.value)}
                   placeholder={`Search ${allModels.length} models or type any model ID…`}
-                  className="min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-                  style={{ color: "var(--text-primary)" }}
+              className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
+              style={{ color: "var(--text-primary)" }}
                 />
                 {modelSearch && (
                   <button type="button" onClick={() => setModelSearch("")} style={{ color: "var(--text-muted)" }}>
@@ -397,12 +410,12 @@ export function ModelPickerModal({
               </div>
             </div>
 
-            <div className="max-h-[240px] flex-1 space-y-1 overflow-y-auto px-3 py-2.5 sm:max-h-[280px]">
+            <div className="max-h-[240px] flex-1 space-y-1.5 overflow-y-auto px-3 py-3 sm:max-h-[280px]">
               {!exactMatchExists && modelSearch.trim() && (
                 <button
                   type="button"
                   onClick={() => handleSelectModel(modelSearch.trim())}
-                  className="flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-[13px]"
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left text-[12.5px] shadow-[var(--shadow-card)]"
                   style={{
                     background: "var(--dora-blue-soft)",
                     borderColor: "var(--border-strong)",
@@ -424,8 +437,8 @@ export function ModelPickerModal({
                     type="button"
                     onClick={() => handleSelectModel(m.id)}
                     className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-all",
-                      isSelected ? "font-semibold" : "hover:bg-[var(--bg-hover)]"
+                      "flex w-full items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all",
+                      isSelected ? "font-semibold shadow-[var(--shadow-card)]" : "border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]"
                     )}
                     style={
                       isSelected
@@ -442,7 +455,7 @@ export function ModelPickerModal({
                     }
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[13px]">{m.label}</div>
+                      <div className="truncate text-[12.5px] font-semibold">{m.label}</div>
                       {m.label !== m.id && (
                         <div className="truncate font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
                           {m.id}
@@ -470,13 +483,13 @@ export function ModelPickerModal({
             </div>
 
             <div
-              className="space-y-2.5 border-t px-4 py-3.5"
+              className="space-y-3 border-t px-4 py-4"
               style={{
                 background: "var(--bg-subtle)",
                 borderColor: "var(--border-subtle)",
               }}
             >
-              <div className="flex items-center justify-between gap-2 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
                   <KeyRound size={13.5} style={{ color: "var(--dora-blue)" }} />
                   <span>
@@ -513,9 +526,9 @@ export function ModelPickerModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div
-                  className="flex min-w-0 flex-1 items-center rounded-xl border px-3 py-2"
+                  className="flex min-w-[180px] flex-1 items-center rounded-2xl border px-3 py-2 transition-colors focus-within:border-[var(--border-strong)]"
                   style={{
                     background: "var(--bg-elevated)",
                     borderColor: error ? "#ef4444" : "var(--border-subtle)",
@@ -540,7 +553,7 @@ export function ModelPickerModal({
                         ? `Replace saved key (${providerStatus?.masked || "connected"})…`
                         : provider.keyPlaceholder || "Paste API key…"
                     }
-                    className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] outline-none"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-[12px] outline-none placeholder:text-[var(--text-muted)]"
                     style={{ color: "var(--text-primary)" }}
                   />
                   <button
@@ -556,8 +569,7 @@ export function ModelPickerModal({
                   type="button"
                   disabled={saving || fetching}
                   onClick={() => void handleSaveAndUse()}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold text-white shadow-xs transition-all hover:brightness-105 disabled:opacity-50"
-                  style={{ background: "var(--dora-blue)" }}
+                  className="btn-primary inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-2xl px-4 text-[12px] font-bold disabled:opacity-50"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={15} />}
                   <span>{apiKeyInput.trim() ? "Connect & Use" : "Use Model"}</span>
@@ -565,14 +577,21 @@ export function ModelPickerModal({
               </div>
 
               {error && (
-                <div className="flex items-start gap-1.5 text-[12px] text-red-500">
+                <div
+                  className="flex items-start gap-2 rounded-2xl border px-3 py-2 text-[11.5px] text-red-500"
+                  style={{ background: "rgba(239, 68, 68, 0.07)", borderColor: "rgba(239, 68, 68, 0.22)" }}
+                  role="alert"
+                >
                   <AlertCircle size={14} className="mt-0.5 shrink-0" />
-                  <span>{error}</span>
+                  <span className="leading-relaxed">{error}</span>
                 </div>
               )}
 
               {statusNote && !error && (
-                <p className="text-[12px] font-medium text-emerald-600">{statusNote}</p>
+                <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-600" role="status">
+                  <Check size={13} />
+                  {statusNote}
+                </p>
               )}
             </div>
           </div>
