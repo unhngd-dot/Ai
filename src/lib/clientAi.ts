@@ -1,3 +1,29 @@
+import { CapacitorHttp } from "@capacitor/core";
+
+async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Response> {
+  if (!url.includes("nvidia.com")) {
+    return fetch(url, init);
+  }
+  const method = (init?.method || "GET").toUpperCase();
+  const headers = (init?.headers || {}) as Record<string, string>;
+  if (method === "GET") {
+    const r = await CapacitorHttp.get({ url, headers });
+    const body = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
+    return new Response(body, { status: r.status, headers: { "Content-Type": "application/json" } });
+  }
+  const parsedBody = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+  parsedBody.stream = false;
+  const r = await CapacitorHttp.post({ url, headers, data: parsedBody });
+  if (r.status < 200 || r.status >= 300) {
+    const errBody = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
+    return new Response(errBody, { status: r.status, headers: { "Content-Type": "application/json" } });
+  }
+  const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
+  const content = data?.choices?.[0]?.message?.content ?? "";
+  const ssePayload = `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`;
+  return new Response(ssePayload, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
 import { getProvider, type ProviderDefinition } from "./providers";
 import type { AttachmentItem, FetchedModelOption } from "./types";
 
@@ -156,7 +182,7 @@ export async function fetchLiveProviderModels(opts: {
     }
     let res: Response;
     try {
-      res = await fetch(`${base}/models`, { method: "GET", headers });
+      res = await nativeAwareFetch(`${base}/models`, { method: "GET", headers });
     } catch (e) {
       throw new Error(formatProviderError(provider.name, "", 0, String(e)));
     }
