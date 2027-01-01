@@ -680,8 +680,12 @@ export function DoraemonApp() {
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Minimalist ChatGPT / Claude Top Bar — Background extends behind status bar, buttons safely inset */}
           <header
-            className="relative z-20 shrink-0"
+            className="relative z-20 shrink-0 border-b"
             style={{
+              borderColor: "var(--border-subtle)",
+              background: "color-mix(in srgb, var(--bg-canvas) 84%, transparent)",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
               paddingTop: "var(--safe-top)",
               paddingLeft: sidebarOpen ? undefined : "var(--safe-left)",
               paddingRight: pocketOpen ? undefined : "var(--safe-right)",
@@ -778,7 +782,7 @@ export function DoraemonApp() {
                   type="button"
                   onClick={() => setPocketOpen((v) => !v)}
                   title="4D Pocket: Memory & Course Notes (⌘J)"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-semibold transition-all"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[12.5px] font-semibold transition-all"
                   style={
                     pocketOpen
                       ? {
@@ -898,6 +902,12 @@ export function DoraemonApp() {
                         ? `Hi ${settings.displayName.split(" ")[0]}, what shall we discover today?`
                         : "What shall we discover today?"}
                     </h1>
+                    <p
+                      className="mt-1.5 text-[13.5px] sm:text-[14px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Ask anything — or drop your course notes and I&apos;ll teach from them.
+                    </p>
                   </div>
 
                   {/* Desktop Centered Composer */}
@@ -945,14 +955,14 @@ export function DoraemonApp() {
                           setMode(card.mode);
                           void sendMessage(card.prompt, card.mode);
                         }}
-                        className="group flex items-start gap-2.5 sm:gap-3 rounded-2xl border px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                        className="group flex items-start gap-2.5 sm:gap-3 rounded-[20px] border px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-all hover:-translate-y-px hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:shadow-[0_4px_16px_rgba(12,52,88,0.07)]"
                         style={{
                           background: "var(--bg-elevated)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
                         <span
-                          className="mt-0.5 inline-flex h-6.5 w-6.5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-xl"
+                          className="mt-0.5 inline-flex h-6.5 w-6.5 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full"
                           style={{ background: "var(--bg-subtle)" }}
                         >
                           {card.icon}
@@ -977,16 +987,16 @@ export function DoraemonApp() {
                 </div>
               ) : (
                 /* ==================== ACTIVE CONVERSATION THREAD (ZERO LAYOUT SHIFT!) ==================== */
-                <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem] space-y-7 px-4 pt-5 pb-8 sm:px-6">
+                <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem] space-y-8 px-4 pt-6 pb-10 sm:px-6">
                   {messages.map((m, idx) => {
                     const isUser = m.role === "user";
                     const isLastAssistant = !isUser && idx === messages.length - 1;
 
                     if (isUser) {
                       return (
-                        <div key={m.id} className="group flex flex-col items-end">
+                        <div key={m.id} className="group flex flex-col items-end animate-[fadeUp_0.3s_ease-out]">
                           <div
-                            className="max-w-[85%] rounded-3xl px-4.5 py-3 text-[15px] leading-[1.65] sm:max-w-[78%]"
+                            className="max-w-[85%] rounded-[24px] px-4 py-2.5 text-[15px] leading-[1.6] select-text sm:max-w-[76%]"
                             style={{
                               background: "var(--bg-user-bubble)",
                               color: "var(--text-primary)",
@@ -1024,7 +1034,7 @@ export function DoraemonApp() {
                     }
 
                     return (
-                      <div key={m.id} className="group flex items-start gap-3.5">
+                      <div key={m.id} className="group flex items-start gap-3.5 animate-[fadeUp_0.3s_ease-out]">
                         {/* Fixed-width 32px avatar slot — NEVER changes size, ZERO text shift! */}
                         <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center">
                           <DoraemonCharacter avatarOnly size={30} />
@@ -1094,7 +1104,7 @@ export function DoraemonApp() {
 
                           {!m.streaming && m.content && (
                             <div
-                              className="mt-2.5 flex flex-wrap items-center gap-1 opacity-80 transition-opacity group-hover:opacity-100"
+                              className="mt-2.5 flex flex-wrap items-center gap-1 opacity-80 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0"
                               style={{ color: "var(--text-muted)" }}
                             >
                               <button
@@ -1193,13 +1203,23 @@ export function DoraemonApp() {
 
             {/* Bottom Safe-Area Composer Dock */}
             <div
-              className={cn("shrink-0 pt-1", isNewChat && "md:hidden")}
+              className={cn("relative shrink-0 pt-1", isNewChat && "md:hidden")}
               style={{
                 paddingBottom: "max(0.85rem, calc(var(--safe-bottom) + 0.6rem))",
                 paddingLeft: sidebarOpen ? "0.75rem" : "max(0.75rem, var(--safe-left))",
                 paddingRight: pocketOpen ? "0.75rem" : "max(0.75rem, var(--safe-right))",
               }}
             >
+              {!isNewChat && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 -top-9 h-9"
+                  style={{
+                    background:
+                      "linear-gradient(to bottom, transparent, var(--bg-canvas))",
+                  }}
+                />
+              )}
               {/* Persistent Doraemon Study Companion Strip in Active Chat — NEVER disappears, ZERO layout shift! */}
               {!isNewChat && settings.companionEnabled && (
                 <div className="mx-auto mb-1.5 flex h-[62px] w-full max-w-[49rem] xl:max-w-[51rem] items-center gap-3 px-2">

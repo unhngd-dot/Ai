@@ -102,7 +102,7 @@ export function Composer({
   return (
     <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem]">
       <div
-        className="group relative rounded-[26px] border transition-all duration-200 focus-within:border-[var(--border-strong)]"
+        className="group relative rounded-[24px] border transition-all duration-200 focus-within:border-[var(--border-strong)] focus-within:shadow-[0_6px_28px_rgba(12,52,88,0.10)]"
         style={{
           background: "var(--bg-composer)",
           borderColor: "var(--border-subtle)",
@@ -111,7 +111,7 @@ export function Composer({
       >
         {/* Attached Files / Notes Preview Row */}
         {attachments.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-4 pt-3.5">
+          <div className="flex flex-wrap gap-2 px-5 pt-4">
             {attachments.map((att) => (
               <div
                 key={att.id}
@@ -144,7 +144,7 @@ export function Composer({
         )}
 
         {/* Auto-growing Textarea */}
-        <div className="px-4 pt-3.5 pb-1.5">
+        <div className="px-5 pt-4 pb-1">
           <textarea
             ref={textareaRef}
             value={value}
@@ -165,7 +165,7 @@ export function Composer({
         </div>
 
         {/* Bottom Control Toolbar */}
-        <div className="flex items-center justify-between gap-2 px-3 pb-3">
+        <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <input
               ref={fileInputRef}
@@ -183,11 +183,8 @@ export function Composer({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Attach lecture notes (.txt, .md) or image"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors hover:bg-[var(--bg-hover)]"
-              style={{
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-secondary)",
-              }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-hover)]"
+              style={{ color: "var(--text-secondary)" }}
             >
               <Paperclip size={15} />
             </button>
@@ -272,12 +269,12 @@ export function Composer({
               disabled={!canSend}
               aria-label="Send message"
               className={cn(
-                "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-95",
-                canSend ? "text-white shadow-sm hover:brightness-105" : "cursor-not-allowed opacity-35"
+                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all active:scale-95",
+                canSend ? "shadow-sm hover:opacity-85" : "cursor-not-allowed opacity-35"
               )}
               style={{
-                background: canSend ? "var(--dora-blue)" : "var(--border-subtle)",
-                color: canSend ? "#ffffff" : "var(--text-muted)",
+                background: canSend ? "var(--text-primary)" : "var(--border-subtle)",
+                color: canSend ? "var(--bg-elevated)" : "var(--text-muted)",
               }}
             >
               <ArrowUp size={17} strokeWidth={2.4} />

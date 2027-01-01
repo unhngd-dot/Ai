@@ -51,6 +51,10 @@ body,
   font-family: var(--font-sans);
 }
 
+::selection {
+  background: color-mix(in srgb, var(--dora-blue) 24%, transparent);
+}
+
 button:not(:disabled) {
   cursor: pointer;
 }
