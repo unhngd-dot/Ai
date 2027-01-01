@@ -1,5 +1,18 @@
 import { CapacitorHttp } from "@capacitor/core";
 
+/** Socket-level failures on mobile that usually succeed when the request is sent again. */
+const TRANSIENT_NETWORK_ERROR = /connection abort|connection reset|broken pipe|unexpected end|socket|timed? ?out|network/i;
+
+export function isTransientNetworkError(message: string): boolean {
+  return TRANSIENT_NETWORK_ERROR.test(message);
+}
+
+const NATIVE_POST_ATTEMPTS = 3;
+
+function abortError(): Error {
+  return new DOMException("The request was aborted.", "AbortError");
+}
+
 async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Response> {
   if (!url.includes("nvidia.com")) {
     const controller = new AbortController();
@@ -30,13 +43,28 @@ async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Respon
     max_tokens: 4096,
     ...(isKimi && !isStudy ? { chat_template_kwargs: { thinking: false } } : {}),
   };
-  const r = await CapacitorHttp.post({
-    url,
-    headers,
-    data: cleanBody,
-    connectTimeout: 15000,
-    readTimeout: 90000,
-  });
+  const signal = init?.signal;
+  if (signal?.aborted) throw abortError();
+
+  let r: Awaited<ReturnType<typeof CapacitorHttp.post>> | null = null;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      r = await CapacitorHttp.post({
+        url,
+        headers,
+        data: cleanBody,
+        connectTimeout: 15000,
+        readTimeout: 90000,
+      });
+      break;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      if (attempt >= NATIVE_POST_ATTEMPTS || !isTransientNetworkError(message) || signal?.aborted) throw e;
+      // Brief pause, then send the same request again.
+      await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
+      if (signal?.aborted) throw abortError();
+    }
+  }
   if (r.status < 200 || r.status >= 300) {
     const errBody = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
     return new Response(errBody, { status: r.status, headers: { "Content-Type": "application/json" } });
