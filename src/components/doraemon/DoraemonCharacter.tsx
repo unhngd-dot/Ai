@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { DoraemonMood } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -26,87 +26,88 @@ export function DoraemonCharacter({
   const uidPrefix = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [blinking, setBlinking] = useState(false);
   const [petted, setPetted] = useState(false);
-  const [lookOffset, setLookOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [animTick, setAnimTick] = useState(0);
+  const petTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pupilRef = useRef<SVGGElement>(null);
+  const mouseRef = useRef({ x: 0, y: 0, active: false });
+  const pupilPosRef = useRef({ x: 0, y: 0 });
 
   const effectiveMood: DoraemonMood = petted ? "celebrate" : mood;
 
-  // Natural gentle eye blink
-  useEffect(() => {
-    if (effectiveMood === "sleepy" || effectiveMood === "celebrate") return;
-    let blinkTimeout: ReturnType<typeof setTimeout>;
-    const interval = setInterval(() => {
-      setBlinking(true);
-      blinkTimeout = setTimeout(() => setBlinking(false), 140);
-    }, 3500);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(blinkTimeout);
-    };
-  }, [effectiveMood]);
+  // Latest props for the rAF pupil loop (read without re-renders)
+  const liveRef = useRef({ mood: effectiveMood, typingFocus, trackCursor });
+  liveRef.current = { mood: effectiveMood, typingFocus, trackCursor };
 
-  // Smooth 60fps harmonic clock
+  // Clear any pending pet timer on unmount
+  useEffect(
+    () => () => {
+      if (petTimeoutRef.current) clearTimeout(petTimeoutRef.current);
+    },
+    [],
+  );
+
+  // Natural gaze: pointer input + one rAF loop that lerps the pupil group
+  // toward its target (cursor, typing, thinking, writing) and writes the
+  // transform straight to the DOM — no per-frame React state, no jitter.
   useEffect(() => {
     if (avatarOnly) return;
-    let raf = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      setAnimTick((now - start) / 1000);
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [avatarOnly]);
-
-  // Subtle cursor eye-tracking
-  useEffect(() => {
-    if (!trackCursor || avatarOnly) {
-      setLookOffset({ x: 0, y: 0 });
-      return;
-    }
-    const handleMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height * 0.34;
-      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 280));
-      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 240));
-      setLookOffset({ x: dx * 3.4, y: dy * 2.8 });
+      mouseRef.current = {
+        x: Math.max(-1, Math.min(1, (e.clientX - cx) / 280)),
+        y: Math.max(-1, Math.min(1, (e.clientY - cy) / 240)),
+        active: true,
+      };
     };
-    window.addEventListener("mousemove", handleMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMove);
-  }, [trackCursor, avatarOnly]);
+    if (liveRef.current.trackCursor) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+    }
+    let raf = 0;
+    const step = () => {
+      raf = requestAnimationFrame(step);
+      const live = liveRef.current;
+      const t = performance.now() / 1000;
+      let tx = live.trackCursor && mouseRef.current.active ? mouseRef.current.x * 3.4 : 0;
+      let ty = live.trackCursor && mouseRef.current.active ? mouseRef.current.y * 2.8 : 0;
+      if (live.typingFocus) {
+        tx = Math.sin(t * 2.8) * 1.8;
+        ty = 3.4;
+      } else if (live.mood === "thinking") {
+        tx = -3.4;
+        ty = -4.6;
+      } else if (live.mood === "writing") {
+        tx = Math.sin(t * 4.2) * 3.4;
+        ty = 3.8;
+      } else if (live.mood === "waving") {
+        tx = 0;
+        ty = -0.6;
+      }
+      const pos = pupilPosRef.current;
+      pos.x += (tx - pos.x) * 0.13;
+      pos.y += (ty - pos.y) * 0.13;
+      pupilRef.current?.setAttribute(
+        "transform",
+        `translate(${pos.x.toFixed(2)} ${pos.y.toFixed(2)})`,
+      );
+    };
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onPointerMove);
+    };
+  }, [avatarOnly]);
 
   const handleClick = () => {
     if (!interactive) return;
-    setPetted(true);
     onPet?.();
-    setTimeout(() => setPetted(false), 2000);
+    if (petTimeoutRef.current) clearTimeout(petTimeoutRef.current);
+    setPetted(true);
+    petTimeoutRef.current = setTimeout(() => setPetted(false), 1150);
   };
-
-  const t = avatarOnly ? 0 : animTick;
-  const breath = Math.sin(t * 2.1);
-  const waveSwing = Math.sin(t * 5.4) * 6.5;
-  const writeStroke = Math.sin(t * 6.4);
-
-  let pupilDx = lookOffset.x;
-  let pupilDy = lookOffset.y;
-  if (typingFocus) {
-    pupilDx = Math.sin(t * 2.8) * 1.8;
-    pupilDy = 3.4;
-  } else if (effectiveMood === "thinking") {
-    pupilDx = -3.4;
-    pupilDy = -4.6;
-  } else if (effectiveMood === "writing") {
-    pupilDx = Math.sin(t * 4.2) * 3.4;
-    pupilDy = 3.8;
-  } else if (effectiveMood === "waving") {
-    pupilDx = 0;
-    pupilDy = -0.6;
-  }
 
   const ink = "#141c24";
   const doraBlue = "#009ee6";
@@ -176,21 +177,28 @@ export function DoraemonCharacter({
      100% faithful to Reference Images 1 & 2, with plump symmetrical waving/thinking/
      writing arms and round white spherical Petan-hands.
      ============================================================================ */
-  const headBobDeg =
+  const headTiltDeg =
     effectiveMood === "sleepy"
-      ? 10.8 + Math.sin(t * 1.2) * 2.0
+      ? 10.5
       : effectiveMood === "thinking"
-      ? 4.2 + Math.sin(t * 1.9) * 1.8
+      ? 4
       : effectiveMood === "writing"
-      ? 9.2 + Math.sin(t * 2.6) * 1.2
+      ? 9
+      : effectiveMood === "celebrate"
+      ? 5
+      : effectiveMood === "waving"
+      ? 6
+      : 7;
+  const bobDuration =
+    effectiveMood === "sleepy"
+      ? "3.6s"
+      : effectiveMood === "thinking"
+      ? "2.6s"
+      : effectiveMood === "writing"
+      ? "2s"
       : effectiveMood === "celebrate" || effectiveMood === "waving"
-      ? 6.5 + Math.sin(t * 4.4) * 2.2
-      : 7.2 + breath * 1.1;
-
-  const bodyBreathY =
-    effectiveMood === "celebrate"
-      ? -Math.abs(Math.sin(t * 4.6)) * 3.8
-      : breath * 1.3;
+      ? "1.15s"
+      : "3.8s";
 
   const hasActiveLeftArm =
     effectiveMood === "waving" ||
@@ -219,11 +227,13 @@ export function DoraemonCharacter({
       aria-label="Doraemon"
       className={cn(
         "relative inline-flex select-none items-center justify-center",
-        interactive && "cursor-pointer transition-transform duration-200 active:scale-95",
+        interactive && "cursor-pointer",
+        `dora-mood-${effectiveMood}`,
         className
       )}
       style={{ width: size, height: Math.round(size * 1.06) }}
     >
+      <div className={cn("dora-rig-wrap h-full w-full", petted && "dora-pet-active")}>
       <svg viewBox="0 0 300 325" width="100%" height="100%" className="overflow-visible">
         <defs>
           <radialGradient id={noseGradId} cx="36%" cy="32%" r="68%">
@@ -244,7 +254,7 @@ export function DoraemonCharacter({
           fill="rgba(120, 138, 110, 0.20)"
         />
 
-        <g transform={`translate(0, ${bodyBreathY.toFixed(2)})`}>
+        <g className="dora-breathe">
           {/* 1. Cute Red Tail Peek behind right hip */}
           <path
             d="M 213 246 Q 223 245 229 249 L 230 264 Q 222 266 213 263 Z"
@@ -316,7 +326,8 @@ export function DoraemonCharacter({
 
           {/* 4. Plump Full-Thickness Seated Waving Arm (33px wide sleeve + r=22.5 White Ball Hand) */}
           {(effectiveMood === "waving" || effectiveMood === "celebrate") && (
-            <g style={{ transformOrigin: "84px 188px" }} transform={`rotate(${waveSwing.toFixed(2)})`}>
+            <g className="dora-arm-in" style={{ transformOrigin: "84px 188px" }}>
+            <g className="dora-wave-arm" style={{ transformOrigin: "84px 188px" }}>
               <path
                 d="M 102 164 L 86 164 C 70 152, 57 140, 46 129 L 23 154 C 40 174, 61 194, 83 210 L 102 210 Z"
                 fill={doraBlue}
@@ -329,6 +340,7 @@ export function DoraemonCharacter({
                 strokeLinecap="round"
               />
               <circle cx="33" cy="139" r="22.5" fill="#ffffff" stroke={ink} strokeWidth="3.6" />
+            </g>
             </g>
           )}
 
@@ -384,8 +396,15 @@ export function DoraemonCharacter({
 
           {/* 8. Head Group */}
           <g
-            style={{ transformOrigin: "162px 180px" }}
-            transform={`rotate(${headBobDeg.toFixed(2)}) translate(4, 0)`}
+            className="dora-head-tilt"
+            style={{
+              transformOrigin: "162px 180px",
+              transform: `rotate(${headTiltDeg}deg) translate(4px, 0px)`,
+            }}
+          >
+          <g
+            className="dora-head-bob"
+            style={{ transformOrigin: "162px 180px", "--bob-dur": bobDuration } as CSSProperties}
           >
             <ellipse cx="160" cy="102" rx="100" ry="94" fill={doraBlue} stroke={ink} strokeWidth="3.8" />
             <ellipse cx="156" cy="120" rx="86" ry="71" fill="#ffffff" stroke={ink} strokeWidth="3.5" />
@@ -404,17 +423,14 @@ export function DoraemonCharacter({
                 <path d="M 121 70 Q 134 55 146 69" />
                 <path d="M 167 69 Q 179 55 191 70" />
               </g>
-            ) : blinking ? (
-              <g fill="none" stroke={ink} strokeWidth="3.8" strokeLinecap="round">
-                <line x1="118" y1="66" x2="148" y2="66" />
-                <line x1="164" y1="66" x2="194" y2="66" />
-              </g>
             ) : (
-              <g>
-                <ellipse cx={141 + pupilDx} cy={69 + pupilDy} rx="8.4" ry="12.4" fill={ink} />
-                <ellipse cx={172 + pupilDx} cy={69 + pupilDy} rx="8.4" ry="12.4" fill={ink} />
-                <ellipse cx={139.5 + pupilDx} cy={67.5 + pupilDy} rx="3.1" ry="4.9" fill="#ffffff" />
-                <ellipse cx={170.5 + pupilDx} cy={67.5 + pupilDy} rx="3.1" ry="4.9" fill="#ffffff" />
+              <g ref={pupilRef}>
+                <g className="dora-blink">
+                  <ellipse cx={141} cy={69} rx="8.4" ry="12.4" fill={ink} />
+                  <ellipse cx={172} cy={69} rx="8.4" ry="12.4" fill={ink} />
+                  <ellipse cx={139.5} cy={67.5} rx="3.1" ry="4.9" fill="#ffffff" />
+                  <ellipse cx={170.5} cy={67.5} rx="3.1" ry="4.9" fill="#ffffff" />
+                </g>
               </g>
             )}
 
@@ -469,33 +485,32 @@ export function DoraemonCharacter({
 
             {effectiveMood === "sleepy" && (
               <g fill={doraBlue} fontWeight="800" fontFamily="sans-serif">
-                <text x="234" y={52 - ((t * 12) % 16)} fontSize="15" opacity="0.8">
+                <text className="dora-zzz" x="234" y={52} fontSize="15" opacity="0.8">
                   z
                 </text>
-                <text x="250" y={34 - ((t * 12) % 16)} fontSize="20" opacity="0.6">
+                <text className="dora-zzz dora-zzz-late" x="250" y={34} fontSize="20" opacity="0.6">
                   Z
                 </text>
               </g>
             )}
           </g>
+          </g>
 
           {/* 9. Golden Bell */}
-          <g
-            transform={`translate(120, 198) rotate(${(
-              14 +
-              (effectiveMood === "celebrate" ? Math.sin(t * 8) * 7 : Math.sin(t * 2.1) * 1.8)
-            ).toFixed(2)})`}
-          >
+          <g transform="translate(122, 208)">
+          <g className="dora-bell-swing" style={{ transformBox: "fill-box", transformOrigin: "50% 0%" }}>
             <circle cx="0" cy="0" r="18" fill={`url(#${bellGradId})`} stroke={ink} strokeWidth="3.6" />
             <path d="M -16.5 -4 Q 0 -1 16.5 -4" fill="none" stroke={ink} strokeWidth="2.8" />
             <path d="M -17 1 Q 0 4 17 1" fill="none" stroke={ink} strokeWidth="2.8" />
             <ellipse cx="-1" cy="7.5" rx="4.2" ry="3.2" fill={ink} />
             <line x1="-1" y1="10.5" x2="-2" y2="17.5" stroke={ink} strokeWidth="2.8" />
           </g>
+          </g>
 
           {/* 10. Foreground Plump Seated Thinking Arm */}
           {effectiveMood === "thinking" && (
-            <g transform={`translate(0, ${(Math.sin(t * 2.0) * 1.4).toFixed(2)})`}>
+            <g className="dora-arm-in" style={{ transformOrigin: "80px 200px" }}>
+            <g className="dora-think-bob">
               <path
                 d="M 80 202
                    C 56 190, 54 160, 76 140
@@ -508,11 +523,13 @@ export function DoraemonCharacter({
               />
               <circle cx="90" cy="143" r="21" fill="#ffffff" stroke={ink} strokeWidth="3.6" />
             </g>
+            </g>
           )}
 
           {/* 11. Foreground Plump Seated Writing Arm */}
           {effectiveMood === "writing" && (
-            <g transform={`translate(${(writeStroke * 3.2).toFixed(2)}, ${(Math.abs(writeStroke) * 1.2).toFixed(2)})`}>
+            <g className="dora-arm-in" style={{ transformOrigin: "82px 205px" }}>
+            <g className="dora-write-scrub">
               <path
                 d="M 82 170
                    C 62 182, 58 204, 72 222
@@ -531,9 +548,34 @@ export function DoraemonCharacter({
                 <polygon points="24,-1.8 28,0 24,1.8" fill={ink} />
               </g>
             </g>
+            </g>
           )}
         </g>
       </svg>
+      </div>
+      {petted && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-visible">
+          {[
+            { left: "25%", top: "16%", size: 20, delay: "0s", fill: "#f06292" },
+            { left: "46%", top: "10%", size: 15, delay: "0.12s", fill: "#e60012" },
+            { left: "65%", top: "18%", size: 18, delay: "0.22s", fill: "#f5b800" },
+          ].map((h, i) => (
+            <svg
+              key={i}
+              className="dora-heart"
+              viewBox="0 0 24 24"
+              width={h.size}
+              height={h.size}
+              style={{ left: h.left, top: h.top, animationDelay: h.delay }}
+            >
+              <path
+                d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                fill={h.fill}
+              />
+            </svg>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
