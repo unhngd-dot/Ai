@@ -25,7 +25,7 @@ async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Respon
     model: rawBody.model,
     messages: rawBody.messages,
     stream: false,
-    max_tokens: 1024,
+    max_tokens: 4096,
   };
   const r = await CapacitorHttp.post({
     url,

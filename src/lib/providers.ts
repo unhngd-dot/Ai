@@ -117,7 +117,7 @@ export const AI_PROVIDERS: ProviderDefinition[] = [
     models: [
       { id: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro", badge: "Free Flagship" },
       { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra 550B", badge: "Free Reasoning" },
-      { id: "deepseek-ai/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", badge: "Free Fast" },
+      { id: "qwen/qwen4-35b-a3b", label: "Qwen 4 35B A3B", badge: "Free Flagship" },
     ],
   },
   {
