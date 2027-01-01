@@ -1077,33 +1077,20 @@ export function DoraemonApp() {
                     }
 
                     return (
-                      <div key={m.id} className="group flex items-start gap-3.5 animate-message-in">
-                        {/* Avatar with a gradient ring — fixed 36px slot, ZERO text shift */}
-                        <div
-                          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-[2px]"
-                          style={{ background: "var(--avatar-ring)" }}
-                        >
-                          <div
-                            className="flex h-full w-full items-center justify-center overflow-hidden rounded-full"
-                            style={{ background: "var(--bg-elevated)" }}
+                      <div key={m.id} className="group animate-message-in">
+                        {/* Name-first header keeps the answer on the full chat width. */}
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="text-[13px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                            Doraemon
+                          </span>
+                          <span
+                            className="rounded-full px-1.5 py-px text-[9.5px] font-bold tracking-wider uppercase"
+                            style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
                           >
-                            <DoraemonCharacter avatarOnly size={30} />
-                          </div>
+                            AI
+                          </span>
                         </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-1 flex items-center gap-2">
-                            <span className="text-[13px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
-                              Doraemon
-                            </span>
-                            <span
-                              className="rounded-full px-1.5 py-px text-[9.5px] font-bold tracking-wider uppercase"
-                              style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
-                            >
-                              AI
-                            </span>
-                          </div>
-
+                        <div className="min-w-0 w-full">
                           {m.error ? (
                             <div
                               className="rounded-3xl border border-red-500/25 bg-red-500/[0.06] p-4 text-[13px] shadow-[var(--shadow-card)]"
