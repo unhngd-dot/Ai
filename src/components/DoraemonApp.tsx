@@ -1,4 +1,5 @@
 import { speakAsDoraemon, stopDoraemonSpeech } from "../utils/doraemonVoice";
+import { toSpeechText } from "../lib/speechText";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
@@ -625,10 +626,7 @@ export function DoraemonApp() {
         setSpeakingId(null);
         return;
       }
-      const clean = m.content
-        .replace(/\[[^\]]*\]/g, " figure ")
-        .replace(/[`*_#>]/g, "")
-        .replace(/\s+/g, " ");
+      const clean = toSpeechText(m.content);
       const utter = new SpeechSynthesisUtterance(clean);
       utter.rate = 0.98;
       utter.onend = () => setSpeakingId(null);
