@@ -2,24 +2,47 @@ import { CapacitorHttp } from "@capacitor/core";
 
 async function nativeAwareFetch(url: string, init?: RequestInit): Promise<Response> {
   if (!url.includes("nvidia.com")) {
-    return fetch(url, init);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error("Request timed out after 35s (free model queue busy)")), 35000);
+    if (init?.signal) {
+      init.signal.addEventListener("abort", () => controller.abort(init.signal?.reason));
+    }
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
   }
   const method = (init?.method || "GET").toUpperCase();
   const headers = (init?.headers || {}) as Record<string, string>;
   if (method === "GET") {
-    const r = await CapacitorHttp.get({ url, headers });
+    const r = await CapacitorHttp.get({ url, headers, connectTimeout: 10000, readTimeout: 15000 });
     const body = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
     return new Response(body, { status: r.status, headers: { "Content-Type": "application/json" } });
   }
-  const parsedBody = typeof init?.body === "string" ? JSON.parse(init.body) : {};
-  parsedBody.stream = false;
-  const r = await CapacitorHttp.post({ url, headers, data: parsedBody });
+  const rawBody = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+  const cleanBody = {
+    model: rawBody.model,
+    messages: rawBody.messages,
+    stream: false,
+    max_tokens: 1024,
+  };
+  const r = await CapacitorHttp.post({
+    url,
+    headers,
+    data: cleanBody,
+    connectTimeout: 10000,
+    readTimeout: 45000,
+  });
   if (r.status < 200 || r.status >= 300) {
     const errBody = typeof r.data === "string" ? r.data : JSON.stringify(r.data);
     return new Response(errBody, { status: r.status, headers: { "Content-Type": "application/json" } });
   }
   const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
-  const content = data?.choices?.[0]?.message?.content ?? "";
+  const msg = data?.choices?.[0]?.message;
+  const rawContent = msg?.content || msg?.reasoning_content || "(Empty reply)";
+  const actualModel = data?.model || cleanBody.model || "unknown";
+  const content = `${rawContent}\n\n_Model: ${actualModel}_`;
   const ssePayload = `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`;
   return new Response(ssePayload, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
