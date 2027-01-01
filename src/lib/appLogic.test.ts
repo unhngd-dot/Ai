@@ -61,6 +61,21 @@ describe("first-principles Doraemon teaching prompt", () => {
     expect(prompt).toContain('"Sora"');
   });
 
+  it("keeps the merged teaching philosophy and three-problem practice ending", () => {
+    const prompt = buildDoraemonSystemPrompt({
+      mode: "understanding",
+      topic: "Thermodynamics",
+      sources: [],
+      memory: [],
+    });
+    expect(prompt).toContain("Use figures wherever they help");
+    expect(prompt).toContain("Don't move on until I show I understand or ask to continue");
+    expect(prompt).toContain("3 practice problems of increasing difficulty");
+    expect(prompt).toContain("Which problem would you like to attempt first?");
+    expect(prompt).toContain("For exam prep");
+    expect(prompt).toContain('honor an explicit "continue"');
+  });
+
   it("uses direct-answer rules without forced checkpoints in chat mode", () => {
     const prompt = buildDoraemonSystemPrompt({
       mode: "chat",
