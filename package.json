@@ -1,7 +1,7 @@
 {
   "name": "miko",
   "private": true,
-  "version": "1.1.19",
+  "version": "1.1.20",
   "android": {
     "versionCode": 1798667898
   },
