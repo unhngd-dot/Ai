@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DoraemonCharacter } from "./DoraemonCharacter";
 import { cn } from "@/lib/cn";
 
@@ -8,39 +8,47 @@ import { cn } from "@/lib/cn";
  * 2. Smooth bloom into the exact Sitting Doraemon waving hello with joyful (⌒ ⌒) eyes
  * 3. Seamless dissolve directly into the live workspace (zero standing body, zero progress bar)
  */
+// Must match the overlay's fade duration, so we only unmount once it is fully transparent.
+const FADE_MS = 360;
+
 export function DoraemonEntrance({ onComplete }: { onComplete: () => void }) {
   const [phase, setPhase] = useState<"chime" | "greet" | "dissolve">("chime");
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const finishRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const tGreet = setTimeout(() => setPhase("greet"), 340);
-    const tDissolve = setTimeout(() => setPhase("dissolve"), 1080);
-    const tDone = setTimeout(onComplete, 1420);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let finished = false;
 
-    const skip = () => {
+    // Fade out, then hand off exactly once (tap, key, or timeline).
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      timers.forEach(clearTimeout);
       setPhase("dissolve");
-      setTimeout(onComplete, 180);
+      timers.push(setTimeout(() => onCompleteRef.current(), FADE_MS));
     };
-    window.addEventListener("keydown", skip, { once: true });
+
+    timers.push(setTimeout(() => setPhase("greet"), 340));
+    timers.push(setTimeout(finish, 1080));
+    finishRef.current = finish;
+    window.addEventListener("keydown", finish, { once: true });
 
     return () => {
-      clearTimeout(tGreet);
-      clearTimeout(tDissolve);
-      clearTimeout(tDone);
-      window.removeEventListener("keydown", skip);
+      timers.forEach(clearTimeout);
+      window.removeEventListener("keydown", finish);
     };
-  }, [onComplete]);
+  }, []);
 
   return (
     <div
-      onClick={() => {
-        setPhase("dissolve");
-        setTimeout(onComplete, 180);
-      }}
+      onClick={() => finishRef.current()}
       role="status"
       aria-live="polite"
       aria-label="Opening Doraemon"
       className={cn(
-        "fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 select-none transition-all duration-350 ease-out",
+        "fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 select-none transition-[opacity,transform] duration-350 ease-out will-change-[opacity,transform]",
         phase === "dissolve" ? "pointer-events-none scale-[1.015] opacity-0" : "opacity-100"
       )}
       style={{
@@ -77,7 +85,7 @@ export function DoraemonEntrance({ onComplete }: { onComplete: () => void }) {
         {/* Beat 1: Iconic Crimson Collar & Ringing Golden Bell */}
         <div
           className={cn(
-            "absolute inset-0 flex items-center justify-center transition-all duration-300 ease-out",
+            "absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-300 ease-out",
             phase === "chime"
               ? "scale-100 opacity-100"
               : "pointer-events-none scale-75 opacity-0"
@@ -130,7 +138,7 @@ export function DoraemonEntrance({ onComplete }: { onComplete: () => void }) {
         {/* Beat 2: Exact Beloved Sitting Doraemon Waving Hello */}
         <div
           className={cn(
-            "transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "transition-[opacity,transform] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]",
             phase === "chime"
               ? "translate-y-3 scale-90 opacity-0"
               : "translate-y-0 scale-100 opacity-100"
