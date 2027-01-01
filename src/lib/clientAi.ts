@@ -326,7 +326,7 @@ async function* streamOpenAiDirect(opts: {
     });
   } catch (e) {
     if ((e as Error)?.name === "AbortError") throw e;
-    throw new Error(formatProviderError(opts.provider.name, opts.model, 0, String(e)));
+    throw new Error(`REAL ERROR [${opts.provider.name} / ${opts.model}]: ${e instanceof Error ? e.message : JSON.stringify(e)}`);
   }
 
   if (!res.ok) {
