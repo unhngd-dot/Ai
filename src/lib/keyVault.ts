@@ -67,6 +67,19 @@ export function extractLegacyKeys(rawBlob: string | null | undefined): Record<st
   }
 }
 
+/** Returns the legacy workspace blob JSON with any plaintext `keys` field removed, or null if unchanged. */
+export function scrubLegacyKeysJson(rawBlob: string | null | undefined): string | null {
+  if (!rawBlob) return null;
+  try {
+    const parsed = JSON.parse(rawBlob) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || !("keys" in parsed)) return null;
+    delete parsed.keys;
+    return JSON.stringify(parsed);
+  } catch {
+    return null;
+  }
+}
+
 export async function encryptKeys(
   keys: Record<string, string>,
   cryptoKey: CryptoKey,

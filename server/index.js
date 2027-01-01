@@ -110,6 +110,13 @@ const authLimiter = createRateLimiter({
 });
 const guardAuth = (req, res, next) => authLimiter(req, res, next);
 
+const ttsLimiter = createRateLimiter({
+  windowMs: Number(process.env.TTS_RATE_WINDOW_MS || 5 * 60 * 1000),
+  max: Number(process.env.TTS_RATE_LIMIT || 60),
+  key: (req) => String(req.user?.id || req.ip || "unknown"),
+  message: "Too many voice requests. Wait a moment and try again.",
+});
+
 app.get("/api/health", (req, res) => {
   const googleClientId = process.env.GOOGLE_CLIENT_ID || "";
   res.json({
@@ -119,6 +126,7 @@ app.get("/api/health", (req, res) => {
     googleOAuth: Boolean(googleClientId && process.env.GOOGLE_CLIENT_SECRET),
     googleClientId: googleClientId || null,
     serverProviders: configuredProviderIds(),
+    voiceProxy: Boolean(String(process.env.FISH_API_KEY || "").trim()),
   });
 });
 
@@ -690,6 +698,47 @@ app.post("/api/images/generate", asyncRoute(async (req, res) => {
     session = saveSession(req.user.id, current);
   }
   res.json({ ...visual, providerId, session });
+}));
+
+const TTS_FORMATS = new Map([
+  ["mp3", "audio/mpeg"],
+  ["wav", "audio/wav"],
+  ["opus", "audio/ogg"],
+]);
+const DEFAULT_VOICE_ID = "83db483434e2412099047e34c58fc53c";
+
+app.post("/api/tts", ttsLimiter, asyncRoute(async (req, res) => {
+  const fishKey = String(process.env.FISH_API_KEY || "").trim();
+  if (!fishKey) throw httpError(503, "Voice synthesis is not configured on this server.");
+
+  const text = String(req.body?.text || "").trim();
+  if (!text) throw httpError(400, "Text is required for voice synthesis.");
+  if (text.length > 1000) throw httpError(400, "Voice text must be 1000 characters or fewer.");
+
+  const requestedFormat = String(req.body?.format || "mp3").trim().toLowerCase();
+  const contentType = TTS_FORMATS.get(requestedFormat);
+  if (!contentType) throw httpError(400, "Unsupported audio format.");
+
+  const rawRef = String(req.body?.reference_id || DEFAULT_VOICE_ID).trim();
+  if (!/^[A-Za-z0-9_-]{1,120}$/.test(rawRef)) throw httpError(400, "Invalid voice reference ID.");
+
+  const upstream = await fetch("https://api.fish.audio/v1/tts", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${fishKey}`,
+      "Content-Type": "application/json",
+      model: "s2.1-pro-free",
+    },
+    body: JSON.stringify({ text, reference_id: rawRef, format: requestedFormat }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!upstream.ok) {
+    throw new ProviderError(`Voice provider error (${upstream.status}).`, 502);
+  }
+  const audio = Buffer.from(await upstream.arrayBuffer());
+  res.setHeader("Content-Type", contentType);
+  res.send(audio);
 }));
 
 // When deployed together, serve the production frontend from the same origin.

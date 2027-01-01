@@ -1,9 +1,34 @@
 import { CapacitorHttp } from "@capacitor/core";
 import { splitForSpeech, toSpeechText } from "../lib/speechText";
+import { getProviderApiKey, hydrateBrowserKeys } from "../lib/storage";
 
-const FISH_API_KEY = import.meta.env.VITE_FISH_API_KEY;
 const DORAEMON_VOICE_ID = "83db483434e2412099047e34c58fc53c";
-const TTS_ENDPOINT = "https://" + "api." + "fish.audio/v1/tts";
+const TTS_ENDPOINT = "https://api.fish.audio/v1/tts";
+
+function getConfiguredServerUrl(): string {
+  return String(import.meta.env.VITE_SERVER_URL || "").trim().replace(/\/+$/, "");
+}
+
+function getStoredAuthToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.sessionStorage?.getItem("fp_token")?.trim() || window.localStorage?.getItem("fp_token")?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+
+export function resolveVoiceTransport():
+  | { kind: "proxy"; url: string; token: string }
+  | { kind: "direct"; apiKey: string }
+  | { kind: "none" } {
+  const userFishKey = getProviderApiKey("fish");
+  if (userFishKey) return { kind: "direct", apiKey: userFishKey };
+  const serverUrl = getConfiguredServerUrl();
+  const token = getStoredAuthToken();
+  if (serverUrl && token) return { kind: "proxy", url: `${serverUrl}/api/tts`, token };
+  return { kind: "none" };
+}
 
 // Short chunks keep every request quick and stay under the browser voice's
 // per-utterance limit (long utterances get cut off on some platforms).
@@ -72,14 +97,25 @@ async function blobToBase64(blob: Blob): Promise<string> {
 }
 
 async function fetchSpeechChunk(text: string): Promise<string> {
-  if (!FISH_API_KEY) throw new Error("Missing VITE_FISH_API_KEY");
+  await hydrateBrowserKeys();
+  const transport = resolveVoiceTransport();
+  if (transport.kind === "none") throw new Error("Voice proxy not configured");
+
+  const isProxy = transport.kind === "proxy";
+  const headers: Record<string, string> = isProxy
+    ? {
+        Authorization: `Bearer ${transport.token}`,
+        "Content-Type": "application/json",
+      }
+    : {
+        Authorization: `Bearer ${transport.apiKey}`,
+        "Content-Type": "application/json",
+        model: "s2.1-pro-free",
+      };
+
   const response = await CapacitorHttp.post({
-    url: TTS_ENDPOINT,
-    headers: {
-      "Authorization": `Bearer ${FISH_API_KEY}`,
-      "Content-Type": "application/json",
-      "model": "s2.1-pro-free",
-    },
+    url: isProxy ? transport.url : TTS_ENDPOINT,
+    headers,
     data: {
       text,
       reference_id: DORAEMON_VOICE_ID,
@@ -168,7 +204,9 @@ export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
   }
 
   setSpeaking(true);
-  let next: Promise<Fetched> | null = FISH_API_KEY ? prefetch(chunks[0]) : null;
+  await hydrateBrowserKeys();
+  if (!live()) return;
+  let next: Promise<Fetched> | null = resolveVoiceTransport().kind !== "none" ? prefetch(chunks[0]) : null;
 
   for (let i = 0; i < chunks.length && live(); i++) {
     let played = false;

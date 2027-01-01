@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { AI_PROVIDERS, getProvider } from "@/lib/providers";
 import { fetchLiveProviderModels } from "@/lib/clientAi";
-import { getProviderApiKey, saveLocalFetchedModels } from "@/lib/storage";
+import { flushBrowserKeySaves, getProviderApiKey, hydrateBrowserKeys, saveLocalFetchedModels } from "@/lib/storage";
 import type { WorkspaceSettings } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -121,6 +121,7 @@ export function ModelPickerModal({
     setStatusNote(null);
     setFetching(true);
     try {
+      await hydrateBrowserKeys();
       const typedKey = apiKeyInput.trim();
       const storedKey = getProviderApiKey(provider.id);
       const activeKey = typedKey || storedKey;
@@ -140,6 +141,10 @@ export function ModelPickerModal({
         selectedModelId,
         customBaseUrl: provider.id === "custom" ? customUrlInput.trim() : undefined,
       });
+
+      if (saveTypedKey && typedKey) {
+        await flushBrowserKeySaves();
+      }
 
       onSettingsUpdated(nextSettings);
 
@@ -211,6 +216,10 @@ export function ModelPickerModal({
         ...(provider.id === "custom" ? { customBaseUrl: customUrlInput.trim() } : {}),
         ...(trimmedKey ? { setApiKey: { providerId: provider.id, apiKey: trimmedKey } } : {}),
       });
+
+      if (trimmedKey) {
+        await flushBrowserKeySaves();
+      }
 
       setApiKeyInput("");
       onReady?.();
@@ -492,10 +501,12 @@ export function ModelPickerModal({
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
                   <KeyRound size={13.5} style={{ color: "var(--dora-blue)" }} />
-                  <span>
+                  <span
+                    title="Encrypted with AES-256-GCM in IndexedDB (never stored as plaintext in localStorage). Direct browser calls still decrypt in memory on this device."
+                  >
                     {provider.needsKey
                       ? hasSavedKey
-                        ? `${provider.shortName} Key Saved Locally (${providerStatus?.masked || "Saved"})`
+                        ? `${provider.shortName} Key Encrypted Locally (${providerStatus?.masked || "Saved"})`
                         : `Enter ${provider.shortName} API Key for ${selectedModelId}`
                       : "Optional Bearer Token"}
                   </span>

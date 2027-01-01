@@ -40,6 +40,7 @@ import {
   exportWorkspaceBackup,
   getLocalStudyDetail,
   getProviderApiKey,
+  hydrateBrowserKeys,
   importWorkspaceBackup,
   loadLocalWorkspace,
   recordUserTurnInStudy,
@@ -202,6 +203,16 @@ export function DoraemonApp() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void hydrateBrowserKeys().then(() => {
+      if (active) syncFromStorage();
+    });
+    return () => {
+      active = false;
+    };
+  }, [syncFromStorage]);
+
+  useEffect(() => {
     const el = scrollerRef.current;
     if (el && atBottom) {
       el.scrollTop = el.scrollHeight;
@@ -360,7 +371,8 @@ export function DoraemonApp() {
 
       if ((!text && attachments.length === 0 && !isRegenerate) || streaming) return;
 
-      // Read freshest settings & key directly from localStorage so post-modal auto-send always sees newly saved keys
+      // Ensure encrypted key vault is hydrated so post-modal auto-send or early sends always see saved keys
+      await hydrateBrowserKeys();
       const latestWorkspace = loadLocalWorkspace();
       const currentSettings = latestWorkspace.settings;
       const provider = getProvider(currentSettings.providerId);

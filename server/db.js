@@ -336,11 +336,14 @@ export function deleteStoredKey(userId, providerId) {
 
 let ephemeralEncryptionKey;
 function encryptionKey() {
-  const configured = process.env.KEY_ENCRYPTION_KEY || process.env.AUTH_SECRET;
+  const configured = String(process.env.KEY_ENCRYPTION_KEY || process.env.AUTH_SECRET || "").trim();
   if (configured) {
     const base64 = Buffer.from(configured, "base64");
     if (base64.length === 32 && /^[A-Za-z0-9+/=]+$/.test(configured)) return base64;
     return crypto.createHash("sha256").update(configured).digest();
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("KEY_ENCRYPTION_KEY or AUTH_SECRET must be set in production to encrypt stored API keys.");
   }
   if (!ephemeralEncryptionKey) {
     ephemeralEncryptionKey = crypto.randomBytes(32);
@@ -358,11 +361,17 @@ export function encryptApiKey(plaintext) {
 
 export function decryptApiKey(encoded) {
   try {
-    const [iv64, tag64, data64] = String(encoded).split(".");
-    const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv64, "base64"));
-    decipher.setAuthTag(Buffer.from(tag64, "base64"));
+    const parts = String(encoded).split(".");
+    if (parts.length !== 3) throw new Error("malformed");
+    const [iv64, tag64, data64] = parts;
+    const iv = Buffer.from(iv64, "base64");
+    const tag = Buffer.from(tag64, "base64");
+    if (iv.length !== 12 || tag.length !== 16) throw new Error("invalid-length");
+    const decipher = crypto.createDecipheriv("aes-256-gcm", encryptionKey(), iv);
+    decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(Buffer.from(data64, "base64")), decipher.final()]).toString("utf8");
-  } catch {
+  } catch (error) {
+    if (error?.message?.includes("must be set in production")) throw error;
     throw httpError(503, "The saved key could not be decrypted. Set the same KEY_ENCRYPTION_KEY on this server and save the key again.");
   }
 }

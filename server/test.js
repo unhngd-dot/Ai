@@ -53,7 +53,9 @@ test("email/password auth and the study API work together", async (t) => {
     assert.equal(health.headers.get("x-content-type-options"), "nosniff");
     assert.equal(health.headers.get("x-frame-options"), "DENY");
     assert.equal(health.headers.get("cache-control"), "no-store");
+    assert.equal(health.body.voiceProxy, false);
     assert.equal((await request("/api/sessions")).status, 401);
+    assert.equal((await request("/api/tts", { method: "POST", body: { text: "Hello" } })).status, 401);
   });
 
   await t.test("registration imports a workspace and creates a session", async () => {
@@ -206,6 +208,11 @@ test("email/password auth and the study API work together", async (t) => {
     } finally {
       await new Promise((resolve) => mock.close(resolve));
     }
+  });
+
+  await t.test("authenticated tts proxy returns 503 when FISH_API_KEY is unset", async () => {
+    const res = await request("/api/tts", { method: "POST", token, body: { text: "Hello Doraemon" } });
+    assert.equal(res.status, 503, res.text);
   });
 
   await t.test("logout revokes the token", async () => {

@@ -1,4 +1,11 @@
 import { uid } from "./cn";
+import {
+  clearBrowserKeys,
+  extractLegacyKeys,
+  loadBrowserKeys,
+  saveBrowserKeys,
+  scrubLegacyKeysJson,
+} from "./keyVault";
 import { AI_PROVIDERS, getProvider } from "./providers";
 import type {
   AttachmentItem,
@@ -15,7 +22,7 @@ import type {
 } from "./types";
 
 const WORKSPACE_STORAGE_KEY = "doraemon.workspace.v2";
-const KEYS_STORAGE_KEY = "doraemon.keys.v2";
+const LEGACY_KEYS_STORAGE_KEY = "doraemon.keys.v2";
 const LEGACY_WORKSPACE_KEY = "first-principles-v1";
 
 interface PersistedWorkspaceData {
@@ -73,10 +80,7 @@ function defaultWorkspaceData(): PersistedWorkspaceData {
 }
 
 /** Migrate legacy `first-principles-v1` studies & memory if upgrading an existing install. */
-function tryMigrateLegacyData(storage: Storage): {
-  data: PersistedWorkspaceData;
-  migratedKeys: Record<string, string>;
-} | null {
+function tryMigrateLegacyData(storage: Storage): PersistedWorkspaceData | null {
   try {
     const raw = storage.getItem(LEGACY_WORKSPACE_KEY);
     if (!raw) return null;
@@ -84,15 +88,6 @@ function tryMigrateLegacyData(storage: Storage): {
     if (!parsed || typeof parsed !== "object") return null;
 
     const base = defaultWorkspaceData();
-    const migratedKeys: Record<string, string> = {};
-
-    if (parsed.keys && typeof parsed.keys === "object") {
-      for (const [k, v] of Object.entries(parsed.keys as Record<string, unknown>)) {
-        if (typeof v === "string" && v.trim()) {
-          migratedKeys[k] = v.trim();
-        }
-      }
-    }
 
     const legacySessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
     const migratedStudies: StudyDetail[] = [];
@@ -184,20 +179,25 @@ function tryMigrateLegacyData(storage: Storage): {
 
     base.studies = migratedStudies;
     base.memory = migratedMemory;
-    return { data: base, migratedKeys };
+    return base;
   } catch {
     return null;
   }
 }
 
-function readRawKeys(): Record<string, string> {
-  const storage = getStorage();
-  if (!storage) return {};
+/* ---------------- Encrypted API key cache (backed by keyVault) ---------------- */
+
+let cachedKeys: Record<string, string> = {};
+let hydrationPromise: Promise<Record<string, string>> | null = null;
+let keysHydrated = false;
+let pendingKeySave: Promise<void> = Promise.resolve();
+const pendingKeyEdits = new Map<string, string | null>();
+
+function parseLegacyKeyMap(raw: string | null): Record<string, string> {
+  if (!raw) return {};
   try {
-    const raw = storage.getItem(KEYS_STORAGE_KEY);
-    if (!raw) return {};
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
       if (typeof v === "string" && v.trim()) {
@@ -210,14 +210,126 @@ function readRawKeys(): Record<string, string> {
   }
 }
 
-function writeRawKeys(keys: Record<string, string>): void {
-  const storage = getStorage();
-  if (!storage) return;
-  try {
-    storage.setItem(KEYS_STORAGE_KEY, JSON.stringify(keys));
-  } catch {
-    // ignore quota errors
+function readRawKeys(): Record<string, string> {
+  return { ...cachedKeys };
+}
+
+function queueKeySave(keys: Record<string, string>): Promise<void> {
+  const snapshot = { ...keys };
+  pendingKeySave = pendingKeySave
+    .catch(() => {})
+    .then(async () => {
+      await saveBrowserKeys(snapshot);
+    });
+  return pendingKeySave;
+}
+
+function applyKeyEdit(providerId: string, apiKey: string): void {
+  const clean = apiKey.trim();
+  if (!clean) {
+    delete cachedKeys[providerId];
+    if (!keysHydrated) pendingKeyEdits.set(providerId, null);
+  } else {
+    cachedKeys[providerId] = clean;
+    if (!keysHydrated) pendingKeyEdits.set(providerId, clean);
   }
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.removeItem(LEGACY_KEYS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  void queueKeySave(cachedKeys);
+}
+
+/** Wait for any in-flight encrypted key write to settle. */
+export function flushBrowserKeySaves(): Promise<void> {
+  return pendingKeySave;
+}
+
+/**
+ * Decrypts browser API keys from the IndexedDB AES-256-GCM vault into memory,
+ * migrating and scrubbing any legacy plaintext keys found in localStorage.
+ */
+export function hydrateBrowserKeys(): Promise<Record<string, string>> {
+  if (hydrationPromise) return hydrationPromise;
+  hydrationPromise = (async () => {
+    const storage = getStorage();
+    const rawV2 = (() => {
+      try {
+        return storage?.getItem(LEGACY_KEYS_STORAGE_KEY) ?? null;
+      } catch {
+        return null;
+      }
+    })();
+    const rawV1 = (() => {
+      try {
+        return storage?.getItem(LEGACY_WORKSPACE_KEY) ?? null;
+      } catch {
+        return null;
+      }
+    })();
+
+    const v2Keys = parseLegacyKeyMap(rawV2);
+    const v1Keys = extractLegacyKeys(rawV1);
+    const vaultKeys = await loadBrowserKeys(null);
+
+    const hasLegacyV2 = rawV2 !== null;
+    const scrubbedV1 = scrubLegacyKeysJson(rawV1);
+    const hasLegacyKeys = Object.keys(v2Keys).length > 0 || Object.keys(v1Keys).length > 0;
+
+    const merged: Record<string, string> = {
+      ...v1Keys,
+      ...v2Keys,
+      ...vaultKeys,
+    };
+
+    // Preserve edits the user made while hydration was still in flight.
+    const hadPendingEdits = pendingKeyEdits.size > 0;
+    for (const [providerId, value] of pendingKeyEdits.entries()) {
+      if (value === null) delete merged[providerId];
+      else merged[providerId] = value;
+    }
+    pendingKeyEdits.clear();
+
+    cachedKeys = merged;
+    keysHydrated = true;
+
+    if (hasLegacyKeys || hadPendingEdits) {
+      await queueKeySave(merged);
+    }
+
+    if (storage) {
+      try {
+        if (hasLegacyV2) storage.removeItem(LEGACY_KEYS_STORAGE_KEY);
+        if (scrubbedV1 !== null) storage.setItem(LEGACY_WORKSPACE_KEY, scrubbedV1);
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    return { ...cachedKeys };
+  })();
+  return hydrationPromise;
+}
+
+/** Removes all encrypted and legacy local API keys from memory and device storage. */
+export async function clearAllBrowserApiKeys(): Promise<void> {
+  cachedKeys = {};
+  pendingKeyEdits.clear();
+  const storage = getStorage();
+  if (storage) {
+    try {
+      storage.removeItem(LEGACY_KEYS_STORAGE_KEY);
+      const scrubbedV1 = scrubLegacyKeysJson(storage.getItem(LEGACY_WORKSPACE_KEY));
+      if (scrubbedV1 !== null) storage.setItem(LEGACY_WORKSPACE_KEY, scrubbedV1);
+    } catch {
+      // ignore
+    }
+  }
+  await clearBrowserKeys();
 }
 
 function readRawWorkspace(): PersistedWorkspaceData {
@@ -229,11 +341,8 @@ function readRawWorkspace(): PersistedWorkspaceData {
     if (!raw) {
       const migrated = tryMigrateLegacyData(storage);
       if (migrated) {
-        writeRawWorkspace(migrated.data);
-        if (Object.keys(migrated.migratedKeys).length > 0) {
-          writeRawKeys({ ...migrated.migratedKeys, ...readRawKeys() });
-        }
-        return migrated.data;
+        writeRawWorkspace(migrated);
+        return migrated;
       }
       return defaultWorkspaceData();
     }
@@ -366,17 +475,11 @@ export function loadLocalWorkspace(): {
 
 export function saveLocalSettings(patch: Record<string, unknown>): WorkspaceSettings {
   const data = readRawWorkspace();
-  const keys = readRawKeys();
 
   if (patch.setApiKey && typeof patch.setApiKey === "object") {
     const { providerId, apiKey } = patch.setApiKey as { providerId: string; apiKey: string };
     if (providerId) {
-      if (!apiKey || !apiKey.trim()) {
-        delete keys[providerId];
-      } else {
-        keys[providerId] = apiKey.trim();
-      }
-      writeRawKeys(keys);
+      applyKeyEdit(providerId, typeof apiKey === "string" ? apiKey : "");
     }
   }
 
@@ -388,7 +491,7 @@ export function saveLocalSettings(patch: Record<string, unknown>): WorkspaceSett
   if (typeof patch.customBaseUrl === "string") data.customBaseUrl = patch.customBaseUrl.trim();
 
   writeRawWorkspace(data);
-  return buildWorkspaceSettings(data, keys);
+  return buildWorkspaceSettings(data, readRawKeys());
 }
 
 export function saveLocalFetchedModels(opts: {
@@ -401,7 +504,6 @@ export function saveLocalFetchedModels(opts: {
   customBaseUrl?: string;
 }): WorkspaceSettings {
   const data = readRawWorkspace();
-  const keys = readRawKeys();
 
   data.fetchedModels = {
     ...(data.fetchedModels ?? {}),
@@ -409,8 +511,7 @@ export function saveLocalFetchedModels(opts: {
   };
 
   if (opts.saveKey && opts.apiKey?.trim()) {
-    keys[opts.providerId] = opts.apiKey.trim();
-    writeRawKeys(keys);
+    applyKeyEdit(opts.providerId, opts.apiKey);
   }
 
   if (opts.customBaseUrl?.trim() && opts.providerId === "custom") {
@@ -425,7 +526,7 @@ export function saveLocalFetchedModels(opts: {
   }
 
   writeRawWorkspace(data);
-  return buildWorkspaceSettings(data, keys);
+  return buildWorkspaceSettings(data, readRawKeys());
 }
 
 export function getLocalStudyDetail(studyId: string): StudyDetail | null {

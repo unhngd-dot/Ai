@@ -5,6 +5,7 @@ import {
   decodeBase64,
   encryptKeys,
   extractLegacyKeys,
+  scrubLegacyKeysJson,
 } from "./keyVault";
 
 async function testKey(): Promise<CryptoKey> {
@@ -22,6 +23,22 @@ describe("extractLegacyKeys", () => {
     expect(extractLegacyKeys(undefined)).toEqual({});
     expect(extractLegacyKeys("not json")).toEqual({});
     expect(extractLegacyKeys(JSON.stringify({ sessions: [] }))).toEqual({});
+  });
+});
+
+describe("scrubLegacyKeysJson", () => {
+  it("removes plaintext keys while keeping the rest of the blob intact", () => {
+    const blob = JSON.stringify({ sessions: [{ id: "s1" }], keys: { openai: "sk-secret" } });
+    const scrubbed = scrubLegacyKeysJson(blob);
+    expect(scrubbed).not.toBeNull();
+    expect(scrubbed).not.toContain("sk-secret");
+    expect(JSON.parse(scrubbed!)).toEqual({ sessions: [{ id: "s1" }] });
+  });
+
+  it("returns null when no keys field exists or input is malformed", () => {
+    expect(scrubLegacyKeysJson(null)).toBeNull();
+    expect(scrubLegacyKeysJson("not json")).toBeNull();
+    expect(scrubLegacyKeysJson(JSON.stringify({ sessions: [] }))).toBeNull();
   });
 });
 
