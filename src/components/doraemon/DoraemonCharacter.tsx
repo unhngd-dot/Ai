@@ -1,18 +1,6 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import type { DoraemonMood } from "@/lib/types";
 import { cn } from "@/lib/cn";
-
-/** Squash-and-stretch pet bounce, played via Web Animations API so every
- *  touch restarts it cleanly — even mid-bounce (the old CSS-class trigger
- *  froze at its final frame when clicked rapidly). */
-const PET_BOUNCE_KEYFRAMES: Keyframe[] = [
-  { transform: "translateY(0px) scale(1, 1)" },
-  { transform: "translateY(2px) scale(1.07, 0.9)", offset: 0.18 },
-  { transform: "translateY(-7px) scale(0.96, 1.06)", offset: 0.38 },
-  { transform: "translateY(1px) scale(1.03, 0.97)", offset: 0.56 },
-  { transform: "translateY(-2px) scale(0.99, 1.01)", offset: 0.74 },
-  { transform: "translateY(0px) scale(1, 1)" },
-];
 
 export interface DoraemonCharacterProps {
   mood?: DoraemonMood;
@@ -20,8 +8,6 @@ export interface DoraemonCharacterProps {
   avatarOnly?: boolean;
   trackCursor?: boolean;
   typingFocus?: boolean;
-  interactive?: boolean;
-  onPet?: () => void;
   className?: string;
 }
 
@@ -31,37 +17,20 @@ export function DoraemonCharacter({
   avatarOnly = false,
   trackCursor = false,
   typingFocus = false,
-  interactive = false,
-  onPet,
   className,
 }: DoraemonCharacterProps) {
   const uidPrefix = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const [petPhase, setPetPhase] = useState<"off" | "on" | "leaving">("off");
-  const [petTick, setPetTick] = useState(0);
-  const petTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const petAnimRef = useRef<Animation | null>(null);
-  const rigWrapRef = useRef<HTMLDivElement>(null);
-  const petted = petPhase !== "off";
   const pupilRef = useRef<SVGGElement>(null);
   const mouseRef = useRef({ x: 0, y: 0, active: false });
   const pupilPosRef = useRef({ x: 0, y: 0 });
 
-  const effectiveMood: DoraemonMood = petted ? "celebrate" : mood;
+  const effectiveMood: DoraemonMood = mood;
 
   // Latest props for the rAF pupil loop (read without re-renders)
   const liveRef = useRef({ mood: effectiveMood, typingFocus, trackCursor });
   liveRef.current = { mood: effectiveMood, typingFocus, trackCursor };
-
-  // Clear pending pet timers/animation on unmount
-  useEffect(
-    () => () => {
-      petTimersRef.current.forEach(clearTimeout);
-      petAnimRef.current?.cancel();
-    },
-    [],
-  );
 
   // Natural gaze: pointer input + one rAF loop that lerps the pupil group
   // toward its target (cursor, typing, thinking, writing) and writes the
@@ -117,31 +86,6 @@ export function DoraemonCharacter({
       window.removeEventListener("pointermove", onPointerMove);
     };
   }, [avatarOnly]);
-
-  const handleClick = () => {
-    if (!interactive) return;
-    onPet?.();
-    setPetTick((t) => t + 1);
-    setPetPhase("on");
-    // Restart the bounce on EVERY touch (rapid pets keep him jiggling
-    // happily instead of freezing on the finished final frame).
-    const wrap = rigWrapRef.current;
-    if (wrap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      petAnimRef.current?.cancel();
-      petAnimRef.current = wrap.animate(PET_BOUNCE_KEYFRAMES, {
-        duration: 950,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "backwards",
-      });
-    }
-    // Celebrate until 1.15s after the LAST touch, then fade the arm out
-    // (280ms) before dropping the mood — no instant snap-back.
-    petTimersRef.current.forEach(clearTimeout);
-    petTimersRef.current = [
-      setTimeout(() => setPetPhase("leaving"), 1150),
-      setTimeout(() => setPetPhase("off"), 1480),
-    ];
-  };
 
   const ink = "#141c24";
   const doraBlue = "#009ee6";
@@ -245,29 +189,16 @@ export function DoraemonCharacter({
   return (
     <div
       ref={containerRef}
-      onClick={handleClick}
-      role={interactive ? "button" : "img"}
-      tabIndex={interactive ? 0 : undefined}
-      onKeyDown={
-        interactive
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleClick();
-              }
-            }
-          : undefined
-      }
+      role="img"
       aria-label="Doraemon"
       className={cn(
         "relative inline-flex select-none items-center justify-center",
-        interactive && "cursor-pointer",
         `dora-mood-${effectiveMood}`,
         className
       )}
       style={{ width: size, height: Math.round(size * 1.06) }}
     >
-      <div ref={rigWrapRef} className="dora-rig-wrap h-full w-full">
+      <div className="dora-rig-wrap h-full w-full">
       <svg viewBox="0 0 300 325" width="100%" height="100%" className="overflow-visible">
         <defs>
           <radialGradient id={noseGradId} cx="36%" cy="32%" r="68%">
@@ -360,7 +291,7 @@ export function DoraemonCharacter({
 
           {/* 4. Plump Full-Thickness Seated Waving Arm (33px wide sleeve + r=22.5 White Ball Hand) */}
           {(effectiveMood === "waving" || effectiveMood === "celebrate") && (
-            <g className={petPhase === "leaving" && mood !== "celebrate" && mood !== "waving" ? "dora-arm-out" : "dora-arm-in"} style={{ transformOrigin: "84px 188px" }}>
+            <g className="dora-arm-in" style={{ transformOrigin: "84px 188px" }}>
             <g className="dora-wave-arm" style={{ transformOrigin: "84px 188px" }}>
               <path
                 d="M 102 164 L 86 164 C 70 152, 57 140, 46 129 L 23 154 C 40 174, 61 194, 83 210 L 102 210 Z"
@@ -587,35 +518,6 @@ export function DoraemonCharacter({
         </g>
       </svg>
       </div>
-      {petted && (
-        <div
-          key={petTick}
-          aria-hidden
-          className="pointer-events-none absolute inset-0 overflow-visible"
-        >
-          <span className="dora-bell-ring" style={{ left: "40.7%", top: "64%" }} />
-          <span className="dora-bell-ring dora-bell-ring-late" style={{ left: "40.7%", top: "64%" }} />
-          {[
-            { left: "15%", top: "3%", size: 22, delay: "0s", fill: "#f5b800" },
-            { left: "77%", top: "-1%", size: 16, delay: "0.12s", fill: "#38bdf8" },
-            { left: "87%", top: "21%", size: 13, delay: "0.24s", fill: "#f5b800" },
-          ].map((sp, i) => (
-            <svg
-              key={i}
-              className="dora-sparkle"
-              viewBox="0 0 24 24"
-              width={sp.size}
-              height={sp.size}
-              style={{ left: sp.left, top: sp.top, animationDelay: sp.delay }}
-            >
-              <path
-                d="M12 1.5 L14.6 9.4 L22.5 12 L14.6 14.6 L12 22.5 L9.4 14.6 L1.5 12 L9.4 9.4 Z"
-                fill={sp.fill}
-              />
-            </svg>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
