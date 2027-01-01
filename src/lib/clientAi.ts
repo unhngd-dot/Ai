@@ -290,7 +290,7 @@ async function* streamOpenAiDirect(opts: {
 
   let res: Response;
   try {
-    res = await fetch(`${opts.baseUrl.replace(/\/$/, "")}/chat/completions`, {
+    res = await nativeAwareFetch(`${opts.baseUrl.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers,
       signal: opts.signal,
