@@ -1030,6 +1030,41 @@ textarea {
   opacity: 1;
 }
 
+/* Long prompts read as a paragraph preview; open them when you want the whole thing. */
+.prompt-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: 13.5em;
+}
+
+.prompt-fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2.5rem;
+  border-bottom-right-radius: 14px;
+  border-bottom-left-radius: 14px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bubble-user) 72%);
+}
+
+.user-prompt-toggle {
+  color: var(--accent-text);
+  transition: background-color 0.14s ease;
+}
+
+.user-prompt-toggle:hover {
+  background: color-mix(in srgb, var(--dora-blue) 10%, transparent);
+}
+
+/* The expanded editor: same surface, more room to think. */
+.composer-surface-expanded {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-composer), 0 0 0 3px var(--dora-blue-soft);
+}
+
 /* Your prompt's own actions: always reachable, never shouting. */
 .user-message-actions {
   opacity: 0.45;

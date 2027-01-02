@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
-import { ArrowUp, BookOpen, DoorOpen, FileText, Paperclip, Square, X, Zap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, BookOpen, DoorOpen, FileText, Maximize2, Minimize2, Paperclip, Square, X, Zap } from "lucide-react";
 import type { AttachmentItem, StudyMode } from "@/lib/types";
 import { cn, uid } from "@/lib/cn";
+import { isMacPlatform, isSendShortcut, sendShortcutLabel } from "@/lib/composerKeys";
 
 const ANYWHERE_DOOR_PROMPTS = [
   "Why is the daytime sky blue, and why does it turn crimson at sunset?",
@@ -41,14 +42,30 @@ export function Composer({
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  // Long prompts stay compact by default: the editor scrolls instead of eating
+  // the conversation, and the expand control opens a proper writing desk.
+  const collapsedMax = compact ? 104 : 132;
+  const expandedMax = expanded
+    ? Math.round((typeof window === "undefined" ? 640 : window.innerHeight) * 0.55)
+    : 0;
+  const maxHeight = expanded ? Math.max(collapsedMax + 120, expandedMax) : collapsedMax;
+  const isOverflowing = value.split("\n").length > 4 || value.length > 220;
 
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    const nextHeight = Math.min(200, Math.max(compact ? 46 : 54, el.scrollHeight));
+    const nextHeight = Math.min(maxHeight, Math.max(compact ? 46 : 54, el.scrollHeight));
     el.style.height = `${nextHeight}px`;
-  }, [value, compact]);
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [value, compact, maxHeight]);
+
+  // Collapse the writing desk again once the prompt is short.
+  useEffect(() => {
+    if (expanded && value.trim().length === 0) setExpanded(false);
+  }, [value, expanded]);
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -102,7 +119,7 @@ export function Composer({
   return (
     <div className="composer-shell mx-auto w-full max-w-[52rem]">
       <div
-        className="composer-surface group relative border"
+        className={cn("composer-surface group relative border", expanded && "composer-surface-expanded")}
       >
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-5">
@@ -153,7 +170,16 @@ export function Composer({
             onBlur={() => onFocusChange?.(false)}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              // Enter writes a new line; ⌘/Ctrl + Enter is the deliberate send.
+              if (
+                isSendShortcut({
+                  key: e.key,
+                  metaKey: e.nativeEvent.metaKey,
+                  ctrlKey: e.nativeEvent.ctrlKey,
+                  altKey: e.nativeEvent.altKey,
+                  isComposing: e.nativeEvent.isComposing,
+                })
+              ) {
                 e.preventDefault();
                 if (canSend) onSend();
               }
@@ -252,6 +278,20 @@ export function Composer({
             </button>
           </div>
 
+          <div className="flex shrink-0 items-center gap-1.5">
+            {(isOverflowing || expanded) && (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                title={expanded ? "Collapse the editor" : "Expand the editor"}
+                aria-label={expanded ? "Collapse the editor" : "Expand the editor"}
+                aria-pressed={expanded}
+                className="icon-btn h-9 w-9 rounded-xl"
+              >
+                {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              </button>
+            )}
+
           {streaming ? (
             <button
               type="button"
@@ -288,13 +328,22 @@ export function Composer({
               <ArrowUp size={18} strokeWidth={2.4} />
             </button>
           )}
+          </div>
         </div>
       </div>
       <p
-        className="composer-hint mt-2.5 hidden text-center sm:block"
+        className="composer-hint mt-2.5 hidden items-center justify-center gap-3 text-center sm:flex"
         style={{ color: "var(--text-muted)" }}
       >
-        Enter to send · Shift + Enter for a new line
+        <span>Enter for a new line</span>
+        <span aria-hidden="true">·</span>
+        <span>{sendShortcutLabel(isMacPlatform(typeof navigator === "undefined" ? "" : navigator.userAgent))}</span>
+        {value.length > 0 && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{value.length} chars</span>
+          </>
+        )}
       </p>
     </div>
   );
