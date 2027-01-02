@@ -221,6 +221,70 @@ function ensureViewBox(svg: string): string {
   return svg.replace(/<svg/i, `<svg viewBox="0 0 ${w} ${h}"`);
 }
 
+const INK_SKIP_TAGS = new Set(["marker", "defs", "lineargradient", "radialgradient", "stop", "clippath", "mask"]);
+const TEXT_TAGS = new Set(["text", "tspan", "textpath", "title", "desc", "foreignobject"]);
+
+const isLiteralColour = (value: string) => {
+  const v = value.trim().toLowerCase();
+  if (!v) return false;
+  if (["none", "transparent", "currentcolor", "inherit", "context-fill", "context-stroke"].includes(v)) return false;
+  if (v.startsWith("url(") || v.startsWith("var(")) return false;
+  return true;
+};
+
+/**
+ * A model-drawn SVG is supposed to be ink on a drafting board: line work in the
+ * theme's text colour, at most one accent through `<g class="hl">`. Models drift
+ * and ship opaque fills (`fill="#808080"` for a galaxy disc), which read as muddy
+ * grey slabs in every theme. Instead of rejecting the drawing, wash any literal
+ * fill down to a faint currentColor tint and pull literal strokes back to ink,
+ * so the figure always obeys the theme. Markers, gradients and text keep their
+ * own paint (text just follows the ink colour so it stays legible in dark mode).
+ */
+export function normalizeSvgInk(svg: string): string {
+  // Paint inside these blocks is functional (gradients, masks, arrowheads),
+  // so wash the tree in two passes and hand these blocks back untouched.
+  const vaults: string[] = [];
+  const vaulted = svg.replace(
+    /<(marker|defs|clipPath|mask)\b[\s\S]*?<\/\1>/gi,
+    (block) => {
+      vaults.push(block);
+      return `\u0000ink${vaults.length - 1}\u0000`;
+    },
+  );
+
+  const washed = washedTags(vaulted);
+  return washed.replace(/\u0000ink(\d+)\u0000/g, (_m, i: string) => vaults[Number(i)] ?? "");
+}
+
+function washedTags(svg: string): string {
+  return svg.replace(/<([a-zA-Z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))*)\s*(\/?)>/g, (match, rawTag: string, rawAttrs: string, selfClose: string) => {
+    const tag = rawTag.toLowerCase();
+    if (INK_SKIP_TAGS.has(tag)) return match;
+
+    const isText = TEXT_TAGS.has(tag);
+    let attrs = rawAttrs;
+    let touched = false;
+
+    attrs = attrs.replace(/(\s)(fill|stroke)\s*=\s*("([^"]*)"|'([^']*)')/gi, (attrMatch, space: string, name: string, _quoted: string, dq?: string, sq?: string) => {
+      const value = dq ?? sq ?? "";
+      if (!isLiteralColour(value)) return attrMatch;
+      touched = true;
+      return `${space}${name}="currentColor"`;
+    });
+
+    if (isText || !touched) return `<${rawTag}${attrs}${selfClose ? " /" : ""}>`;
+
+    // Fills only get a wash — the geometry is carried by the stroke.
+    attrs = attrs.replace(/(\s)fill\s*=\s*"currentColor"/i, ' fill="currentColor"');
+    const hasOpacity = /\sfill-opacity\s*=/i.test(attrs);
+    const withWash = hasOpacity
+      ? attrs
+      : attrs.replace(/(\s)fill\s*=\s*"currentColor"/i, '$1fill="currentColor" fill-opacity="0.12"');
+    return `<${rawTag}${withWash}${selfClose ? " /" : ""}>`;
+  });
+}
+
 export function sanitizeModelSvg(raw: string): string {
   if (typeof window === "undefined") return "";
   const match = /<svg[\s\S]*?<\/svg>/i.exec(raw || "");
@@ -229,5 +293,5 @@ export function sanitizeModelSvg(raw: string): string {
     USE_PROFILES: { svg: true, svgFilters: true },
     FORBID_TAGS: [...FORBIDDEN_TAGS, "style", "foreignObject"],
   });
-  return clean.trim();
+  return normalizeSvgInk(clean.trim());
 }
