@@ -81,9 +81,9 @@ export function Sidebar({
       <div
         key={study.id}
         className={cn(
-          "group relative flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-[13px] transition-all",
+          "conversation-row group relative flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[13.5px] transition-all",
           isActive
-            ? "border-[var(--border-strong)] font-semibold shadow-[var(--shadow-card)]"
+            ? "conversation-row-active border-[var(--border-strong)] font-semibold"
             : "border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]"
         )}
         style={{
@@ -100,7 +100,7 @@ export function Sidebar({
         )}
         <span
           className={cn(
-            "ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg",
+            "ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
             isActive ? "bg-[var(--bg-elevated)]" : "bg-[var(--bg-subtle)]"
           )}
           title={study.mode === "understanding" ? "Deep concepts" : "Direct answers"}
@@ -154,7 +154,7 @@ export function Sidebar({
                 onClose();
               }
             }}
-            className="min-w-0 flex-1 truncate py-0.5 text-left"
+            className="min-w-0 flex-1 truncate py-1 text-left"
           >
             {study.title || "Untitled Study"}
           </button>
@@ -217,24 +217,24 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "glass fixed inset-y-0 left-0 z-40 flex w-[280px] shrink-0 flex-col border-r transition-all duration-300 ease-out lg:static",
+          "app-sidebar glass fixed inset-y-0 left-0 z-40 flex w-[min(88vw,320px)] shrink-0 flex-col border-r transition-all duration-300 ease-out lg:static lg:w-[292px]",
           open ? "translate-x-0" : "-translate-x-full lg:hidden"
         )}
         style={{
-          background: "color-mix(in srgb, var(--bg-sidebar) 88%, transparent)",
+          background: "var(--bg-sidebar)",
           borderColor: "var(--border-subtle)",
           paddingTop: "var(--safe-top)",
           paddingLeft: "var(--safe-left)",
         }}
       >
-        <div className="flex h-[72px] shrink-0 items-center justify-between px-4">
+        <div className="sidebar-brand flex shrink-0 items-center justify-between px-4">
           <button
             type="button"
             onClick={onNewChat}
-            className="flex min-w-0 items-center gap-2.5 rounded-2xl px-1 py-1 text-left transition-opacity hover:opacity-90"
+            className="flex min-w-0 items-center gap-3 rounded-xl px-1 py-1 text-left transition-opacity hover:opacity-90"
           >
             <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl p-[2px] shadow-[var(--shadow-card)]"
+              className="sidebar-brand-avatar flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] p-[2px]"
               style={{ background: "var(--avatar-ring)" }}
             >
               <span
@@ -246,13 +246,13 @@ export function Sidebar({
             </span>
             <span className="min-w-0">
               <span
-                className="block truncate text-[15px] font-extrabold tracking-tight"
+                className="block truncate text-[16px] font-bold tracking-tight"
                 style={{ color: "var(--text-primary)" }}
               >
                 Doraemon
               </span>
               <span
-                className="block truncate text-[10px] font-medium tracking-wide"
+                className="block truncate text-[11px] font-medium tracking-wide"
                 style={{ color: "var(--text-muted)" }}
               >
                 Your learning companion
@@ -271,7 +271,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <div className="space-y-2.5 px-3 pb-3">
+        <div className="sidebar-actions space-y-3 px-4 pb-4">
           <button
             type="button"
             onClick={() => {
@@ -280,22 +280,22 @@ export function Sidebar({
                 onClose();
               }
             }}
-            className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-[13px] font-bold text-white shadow-[0_8px_20px_-8px_var(--glow)] transition-all hover:-translate-y-px hover:brightness-105 active:translate-y-0"
-            style={{ background: "var(--btn-gradient)" }}
+            className="new-chat-button flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-[13.5px] font-semibold transition-all hover:-translate-y-px active:translate-y-0"
+            style={{ background: "var(--primary-button-bg)", color: "var(--primary-button-text)" }}
           >
             <span className="inline-flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-xl bg-white/20">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-xl">
                 <Plus size={14} strokeWidth={2.6} />
               </span>
               <span>New chat</span>
             </span>
-            <kbd className="rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white/80">
+            <kbd className="new-chat-shortcut rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium">
               ⌘N
             </kbd>
           </button>
 
           <div
-            className="flex items-center gap-2 rounded-2xl border px-3 py-2 transition-colors focus-within:border-[var(--border-strong)]"
+            className="sidebar-search flex items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors focus-within:border-[var(--border-strong)]"
             style={{
               background: "var(--bg-subtle)",
               borderColor: "var(--border-subtle)",
@@ -307,7 +307,7 @@ export function Sidebar({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search conversations…"
               aria-label="Search conversations"
-              className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
+              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-[var(--text-muted)]"
               style={{ color: "var(--text-primary)" }}
             />
             {query && (
@@ -323,11 +323,11 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+        <div className="sidebar-conversations flex-1 space-y-6 overflow-y-auto px-4 py-3">
           {pinnedStudies.length > 0 && (
             <section>
               <div
-                className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.16em]"
+                className="ui-section-label mb-2 px-1"
                 style={{ color: "var(--text-muted)" }}
               >
                 Pinned
@@ -338,7 +338,7 @@ export function Sidebar({
 
           <section>
             <div
-              className="mb-2 flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-[0.16em]"
+              className="ui-section-label mb-2 flex items-center justify-between px-1"
               style={{ color: "var(--text-muted)" }}
             >
               <span>{pinnedStudies.length > 0 ? "Recent" : "Conversations"}</span>
@@ -346,12 +346,20 @@ export function Sidebar({
             </div>
             {recentStudies.length === 0 ? (
               <div
-                className="mx-1 rounded-2xl border border-dashed px-3 py-5 text-center"
-                style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+                className="sidebar-empty mx-0 px-4 py-6 text-center"
+                style={{ color: "var(--text-muted)" }}
               >
-                <MessageSquareText size={18} className="mx-auto mb-2 opacity-60" />
-                <p className="text-[12px] leading-relaxed">
+                <span
+                  className="mx-auto mb-2 inline-flex h-9 w-9 items-center justify-center rounded-xl"
+                  style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
+                >
+                  <MessageSquareText size={17} />
+                </span>
+                <p className="text-[12.5px] font-medium leading-relaxed">
                   {query ? "No matching conversations." : "Your next idea starts here."}
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed">
+                  {query ? "Try another search." : "Start a conversation or choose a question."}
                 </p>
               </div>
             ) : (
@@ -361,18 +369,18 @@ export function Sidebar({
         </div>
 
         <div
-          className="shrink-0 space-y-2.5 border-t px-3 pt-3"
+          className="sidebar-footer shrink-0 space-y-3 border-t px-4 pt-4"
           style={{
             borderColor: "var(--border-subtle)",
             paddingBottom: "max(0.75rem, calc(var(--safe-bottom) + 0.6rem))",
           }}
         >
           <div
-            className="flex items-center justify-between rounded-2xl border px-3 py-2.5"
+            className="atmosphere-card flex items-center justify-between rounded-xl border px-3 py-3"
             style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
           >
             <span
-              className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold"
+              className="inline-flex items-center gap-1.5 text-[12px] font-semibold"
               style={{ color: "var(--text-secondary)" }}
             >
               {theme === "starlight-dark" ? <Moon size={13} /> : <Sun size={13} />}
@@ -391,7 +399,7 @@ export function Sidebar({
                     aria-pressed={selected}
                     onClick={() => onChangeTheme(tId)}
                     className={cn(
-                      "h-5 w-5 rounded-full border-2 transition-transform hover:scale-110",
+                      "theme-swatch rounded-full border-2 transition-transform hover:scale-110",
                       selected && "scale-110 ring-2 ring-[var(--ring)] ring-offset-2 ring-offset-[var(--bg-subtle)]"
                     )}
                     style={{
@@ -407,7 +415,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenModelPicker}
-            className="flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-left transition-all hover:-translate-y-px hover:shadow-[var(--shadow-card)]"
+            className="model-dock flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left transition-all hover:-translate-y-px hover:shadow-[var(--shadow-card)]"
             style={{
               background: hasActiveKey ? "var(--bg-elevated)" : "var(--dora-blue-soft)",
               borderColor: hasActiveKey ? "var(--border-subtle)" : "var(--border-strong)",
@@ -421,17 +429,17 @@ export function Sidebar({
                 )}
               />
               <span className="min-w-0">
-                <span className="block truncate text-[11.5px] font-semibold" style={{ color: "var(--text-primary)" }}>
+                <span className="block truncate text-[12.5px] font-semibold" style={{ color: "var(--text-primary)" }}>
                   {activeModelLabel}
                 </span>
-                <span className="block text-[10px]" style={{ color: "var(--text-muted)" }}>
+                <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
                   {hasActiveKey ? "Ready to learn" : "Setup required"}
                 </span>
               </span>
             </span>
             <span
-              className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold"
-              style={{ color: "var(--dora-blue)" }}
+              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold"
+              style={{ color: "var(--accent-text)" }}
             >
               <KeyRound size={12} />
               <span>{hasActiveKey ? "Model" : "Set up"}</span>

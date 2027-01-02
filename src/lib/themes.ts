@@ -23,6 +23,11 @@ export interface DoraemonTheme {
     "--dora-red": string;
     "--dora-bell": string;
     "--dora-door": string;
+    "--accent-text": string;
+    "--door-text": string;
+    "--bell-text": string;
+    "--primary-button-bg": string;
+    "--primary-button-text": string;
     "--shadow-composer": string;
     "--shadow-card": string;
     /* Ambient art direction */
@@ -60,14 +65,19 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--border-strong": "rgba(0, 159, 232, 0.28)",
       "--text-primary": "#0f2233",
       "--text-secondary": "#3e566d",
-      "--text-muted": "#72899e",
+      "--text-muted": "#5f6f82",
       "--dora-blue": "#009fe8",
       "--dora-blue-soft": "rgba(0, 159, 232, 0.12)",
       "--dora-red": "#e60012",
       "--dora-bell": "#f5b800",
       "--dora-door": "#f06292",
-      "--shadow-composer": "0 10px 34px -8px rgba(12, 52, 88, 0.10), 0 2px 6px rgba(12, 52, 88, 0.04)",
-      "--shadow-card": "0 4px 16px -4px rgba(12, 52, 88, 0.06)",
+      "--accent-text": "#0069a6",
+      "--door-text": "#be185d",
+      "--bell-text": "#a16207",
+      "--primary-button-bg": "#007cae",
+      "--primary-button-text": "#ffffff",
+      "--shadow-composer": "0 1px 2px rgba(15, 45, 74, 0.04), 0 12px 30px -20px rgba(15, 45, 74, 0.20)",
+      "--shadow-card": "0 1px 2px rgba(15, 45, 74, 0.04), 0 8px 20px -16px rgba(15, 45, 74, 0.16)",
       "--bg-aurora":
         "radial-gradient(58rem 38rem at 10% -12%, rgba(0, 159, 232, 0.10), transparent 62%), radial-gradient(48rem 34rem at 92% 4%, rgba(245, 184, 0, 0.10), transparent 58%), radial-gradient(44rem 40rem at 50% 118%, rgba(240, 98, 146, 0.08), transparent 62%)",
       "--dot-grid": "rgba(15, 45, 74, 0.055)",
@@ -76,10 +86,10 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--accent-2": "#f5b800",
       "--ring": "rgba(0, 159, 232, 0.35)",
       "--shadow-float":
-        "0 20px 55px -14px rgba(12, 52, 88, 0.18), 0 4px 14px rgba(12, 52, 88, 0.06)",
+        "0 18px 50px -24px rgba(15, 45, 74, 0.24), 0 2px 8px rgba(15, 45, 74, 0.06)",
       "--surface-hi": "rgba(255, 255, 255, 0.72)",
       "--glow": "rgba(0, 159, 232, 0.16)",
-      "--bubble-user": "linear-gradient(135deg, #009fe8 0%, #4cc3f7 100%)",
+      "--bubble-user": "var(--primary-button-bg)",
       "--avatar-ring": "linear-gradient(135deg, #f5b800, #009fe8)",
       "--btn-gradient": "linear-gradient(135deg, #009fe8, #2fc4f0)",
       "--header-line":
@@ -103,14 +113,19 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--border-strong": "rgba(0, 150, 224, 0.32)",
       "--text-primary": "#1b222a",
       "--text-secondary": "#4c5561",
-      "--text-muted": "#7d8590",
+      "--text-muted": "#626772",
       "--dora-blue": "#0093d8",
       "--dora-blue-soft": "rgba(0, 147, 216, 0.12)",
       "--dora-red": "#e01e37",
       "--dora-bell": "#eba800",
       "--dora-door": "#e85d88",
-      "--shadow-composer": "0 10px 32px -8px rgba(34, 28, 18, 0.09), 0 2px 6px rgba(34, 28, 18, 0.04)",
-      "--shadow-card": "0 4px 16px -4px rgba(34, 28, 18, 0.06)",
+      "--accent-text": "#0069a6",
+      "--door-text": "#be185d",
+      "--bell-text": "#a16207",
+      "--primary-button-bg": "#007cae",
+      "--primary-button-text": "#ffffff",
+      "--shadow-composer": "0 1px 2px rgba(34, 28, 18, 0.04), 0 12px 30px -20px rgba(34, 28, 18, 0.18)",
+      "--shadow-card": "0 1px 2px rgba(34, 28, 18, 0.04), 0 8px 20px -16px rgba(34, 28, 18, 0.15)",
       "--bg-aurora":
         "radial-gradient(58rem 38rem at 12% -12%, rgba(234, 182, 84, 0.12), transparent 60%), radial-gradient(46rem 34rem at 90% 6%, rgba(224, 30, 55, 0.06), transparent 58%), radial-gradient(44rem 40rem at 55% 118%, rgba(0, 150, 224, 0.07), transparent 62%)",
       "--dot-grid": "rgba(32, 30, 24, 0.06)",
@@ -119,10 +134,10 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--accent-2": "#eba800",
       "--ring": "rgba(0, 147, 216, 0.35)",
       "--shadow-float":
-        "0 20px 55px -14px rgba(34, 28, 18, 0.18), 0 4px 14px rgba(34, 28, 18, 0.06)",
+        "0 18px 50px -24px rgba(34, 28, 18, 0.22), 0 2px 8px rgba(34, 28, 18, 0.06)",
       "--surface-hi": "rgba(255, 255, 255, 0.7)",
       "--glow": "rgba(0, 147, 216, 0.16)",
-      "--bubble-user": "linear-gradient(135deg, #0093d8 0%, #4cb8e8 100%)",
+      "--bubble-user": "var(--primary-button-bg)",
       "--avatar-ring": "linear-gradient(135deg, #eba800, #0093d8)",
       "--btn-gradient": "linear-gradient(135deg, #0093d8, #38b6e8)",
       "--header-line":
@@ -146,14 +161,19 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--border-strong": "rgba(240, 98, 146, 0.34)",
       "--text-primary": "#231824",
       "--text-secondary": "#574355",
-      "--text-muted": "#8c7489",
+      "--text-muted": "#765f74",
       "--dora-blue": "#009fe8",
       "--dora-blue-soft": "rgba(0, 159, 232, 0.12)",
       "--dora-red": "#e60012",
       "--dora-bell": "#f5b800",
       "--dora-door": "#ec4899",
-      "--shadow-composer": "0 10px 34px -8px rgba(88, 20, 56, 0.09), 0 2px 6px rgba(88, 20, 56, 0.04)",
-      "--shadow-card": "0 4px 16px -4px rgba(88, 20, 56, 0.06)",
+      "--accent-text": "#0069a6",
+      "--door-text": "#be185d",
+      "--bell-text": "#a16207",
+      "--primary-button-bg": "#007cae",
+      "--primary-button-text": "#ffffff",
+      "--shadow-composer": "0 1px 2px rgba(88, 20, 56, 0.04), 0 12px 30px -20px rgba(88, 20, 56, 0.18)",
+      "--shadow-card": "0 1px 2px rgba(88, 20, 56, 0.04), 0 8px 20px -16px rgba(88, 20, 56, 0.15)",
       "--bg-aurora":
         "radial-gradient(56rem 36rem at 12% -10%, rgba(240, 98, 146, 0.12), transparent 60%), radial-gradient(48rem 34rem at 90% 6%, rgba(0, 159, 232, 0.09), transparent 58%), radial-gradient(42rem 40rem at 55% 118%, rgba(245, 184, 0, 0.08), transparent 62%)",
       "--dot-grid": "rgba(74, 24, 48, 0.05)",
@@ -162,10 +182,10 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--accent-2": "#ec4899",
       "--ring": "rgba(0, 159, 232, 0.35)",
       "--shadow-float":
-        "0 20px 55px -14px rgba(88, 20, 56, 0.18), 0 4px 14px rgba(88, 20, 56, 0.06)",
+        "0 18px 50px -24px rgba(88, 20, 56, 0.22), 0 2px 8px rgba(88, 20, 56, 0.06)",
       "--surface-hi": "rgba(255, 255, 255, 0.72)",
       "--glow": "rgba(240, 98, 146, 0.16)",
-      "--bubble-user": "linear-gradient(135deg, #009fe8 0%, #f06ba4 100%)",
+      "--bubble-user": "var(--primary-button-bg)",
       "--avatar-ring": "linear-gradient(135deg, #f5b800, #ec4899)",
       "--btn-gradient": "linear-gradient(135deg, #009fe8, #f06ba4)",
       "--header-line":
@@ -189,14 +209,19 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--border-strong": "rgba(41, 182, 246, 0.38)",
       "--text-primary": "#edf4fc",
       "--text-secondary": "#a9bcd1",
-      "--text-muted": "#6e839b",
+      "--text-muted": "#91a3b8",
       "--dora-blue": "#29b6f6",
       "--dora-blue-soft": "rgba(41, 182, 246, 0.15)",
       "--dora-red": "#ff4d5a",
       "--dora-bell": "#ffd54f",
       "--dora-door": "#f472b6",
-      "--shadow-composer": "0 14px 40px -8px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.35)",
-      "--shadow-card": "0 6px 20px -4px rgba(0, 0, 0, 0.38)",
+      "--accent-text": "#29b6f6",
+      "--door-text": "#f472b6",
+      "--bell-text": "#ffd54f",
+      "--primary-button-bg": "#29b6f6",
+      "--primary-button-text": "#11161f",
+      "--shadow-composer": "0 1px 2px rgba(0, 0, 0, 0.25), 0 14px 34px -20px rgba(0, 0, 0, 0.55)",
+      "--shadow-card": "0 1px 2px rgba(0, 0, 0, 0.22), 0 8px 20px -16px rgba(0, 0, 0, 0.45)",
       "--bg-aurora":
         "radial-gradient(60rem 40rem at 12% -12%, rgba(41, 182, 246, 0.14), transparent 60%), radial-gradient(48rem 36rem at 90% 6%, rgba(244, 114, 182, 0.10), transparent 58%), radial-gradient(46rem 42rem at 55% 118%, rgba(255, 213, 79, 0.06), transparent 62%)",
       "--dot-grid": "rgba(226, 238, 255, 0.055)",
@@ -205,10 +230,10 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--accent-2": "#ffd54f",
       "--ring": "rgba(41, 182, 246, 0.45)",
       "--shadow-float":
-        "0 22px 60px -14px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35)",
+        "0 20px 55px -24px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.25)",
       "--surface-hi": "rgba(255, 255, 255, 0.08)",
       "--glow": "rgba(41, 182, 246, 0.2)",
-      "--bubble-user": "linear-gradient(135deg, #0e8fd0 0%, #29b6f6 100%)",
+      "--bubble-user": "var(--primary-button-bg)",
       "--avatar-ring": "linear-gradient(135deg, #ffd54f, #29b6f6)",
       "--btn-gradient": "linear-gradient(135deg, #0e8fd0, #29b6f6)",
       "--header-line":

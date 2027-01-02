@@ -100,11 +100,11 @@ export function Composer({
   const canSend = (value.trim().length > 0 || attachments.length > 0) && !streaming;
 
   return (
-    <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem]">
+    <div className="composer-shell mx-auto w-full max-w-[52rem]">
       <div
         className={cn(
-          "group relative rounded-[26px] border transition-all duration-300",
-          "focus-within:-translate-y-px focus-within:border-[var(--border-strong)] focus-within:shadow-[var(--shadow-float)]"
+          "composer-surface group relative rounded-[20px] border transition-all duration-300",
+          "focus-within:-translate-y-px focus-within:border-[var(--border-strong)] focus-within:shadow-[var(--shadow-card)]"
         )}
         style={{
           background: "var(--bg-composer)",
@@ -112,18 +112,12 @@ export function Composer({
           boxShadow: "var(--shadow-composer)",
         }}
       >
-        <div
-          className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-70"
-          style={{ background: "var(--header-line, var(--border-strong))" }}
-          aria-hidden="true"
-        />
-
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-5">
             {attachments.map((att) => (
               <div
                 key={att.id}
-                className="inline-flex max-w-full items-center gap-2 rounded-2xl border px-2.5 py-1.5 text-[12px] shadow-[var(--shadow-card)]"
+                className="inline-flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[12px] shadow-[var(--shadow-card)]"
                 style={{
                   background: "var(--bg-subtle)",
                   borderColor: "var(--border-subtle)",
@@ -136,7 +130,7 @@ export function Composer({
                 ) : (
                   <span
                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg"
-                    style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                    style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                   >
                     <FileText size={14} />
                   </span>
@@ -156,7 +150,7 @@ export function Composer({
           </div>
         )}
 
-        <div className="px-4 pt-4 pb-1 sm:px-5">
+        <div className="px-4 pt-4 pb-2 sm:px-5">
           <textarea
             ref={textareaRef}
             value={value}
@@ -172,13 +166,13 @@ export function Composer({
                 if (canSend) onSend();
               }
             }}
-            className="w-full resize-none bg-transparent text-[16px] leading-[1.55] outline-none placeholder:text-[var(--text-muted)] sm:text-[15.5px]"
+            className="w-full resize-none bg-transparent text-[16px] leading-[1.6] outline-none placeholder:text-[var(--text-muted)]"
             style={{ color: "var(--text-primary)" }}
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-3 pb-3 sm:px-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <div className="composer-controls flex items-center justify-between gap-2 px-3 pb-3 sm:px-4">
+          <div className="composer-tool-group flex min-w-0 flex-wrap items-center gap-1.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -202,7 +196,7 @@ export function Composer({
             </button>
 
             <div
-              className="inline-flex shrink-0 items-center rounded-2xl border p-1"
+              className="composer-mode-switch inline-flex shrink-0 items-center rounded-xl border p-1"
               style={{
                 background: "var(--bg-subtle)",
                 borderColor: "var(--border-subtle)",
@@ -215,7 +209,7 @@ export function Composer({
                 onClick={() => onModeChange("chat")}
                 aria-pressed={mode === "chat"}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]",
+                  "composer-mode-button inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-[11.5px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-3 sm:text-[12px]",
                   mode === "chat" ? "shadow-[var(--shadow-card)]" : "opacity-65 hover:opacity-100"
                 )}
                 style={
@@ -234,7 +228,7 @@ export function Composer({
                 onClick={() => onModeChange("understanding")}
                 aria-pressed={mode === "understanding"}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]",
+                  "composer-mode-button inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-2 text-[11.5px] font-semibold whitespace-nowrap transition-all sm:gap-1.5 sm:px-3 sm:text-[12px]",
                   mode === "understanding" ? "shadow-[var(--shadow-card)]" : "opacity-65 hover:opacity-100"
                 )}
                 style={
@@ -257,8 +251,8 @@ export function Composer({
               onClick={triggerAnywhereDoor}
               title="Anywhere Door — jump to a fascinating question"
               aria-label="Anywhere Door — jump to a fascinating question"
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-hover)] sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]"
-              style={{ color: "var(--dora-door)" }}
+              className="composer-door-button inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold whitespace-nowrap transition-colors hover:bg-[var(--bg-hover)] sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]"
+              style={{ color: "var(--door-text)" }}
             >
               <DoorOpen size={14} />
               <span className="hidden sm:inline">Anywhere Door</span>
@@ -272,7 +266,7 @@ export function Composer({
               onClick={onStop}
               aria-label="Stop generating"
               title="Stop generating (Esc)"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-[var(--shadow-card)] transition-transform hover:scale-105 active:scale-95"
+              className="composer-send-button inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-[var(--shadow-card)] transition-transform hover:scale-105 active:scale-95"
               style={{ background: "var(--dora-red)" }}
             >
               <Square size={13} fill="currentColor" />
@@ -284,7 +278,7 @@ export function Composer({
               disabled={!canSend}
               aria-label="Send message"
               className={cn(
-                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all active:scale-95",
+                "composer-send-button inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all active:scale-95",
                 canSend
                   ? "btn-primary hover:scale-105"
                   : "cursor-not-allowed border opacity-45"
@@ -305,7 +299,7 @@ export function Composer({
         </div>
       </div>
       <p
-        className="mt-2 hidden text-center text-[10.5px] tracking-wide sm:block"
+        className="composer-hint mt-2.5 hidden text-center sm:block"
         style={{ color: "var(--text-muted)" }}
       >
         Enter to send · Shift + Enter for a new line

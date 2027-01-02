@@ -213,7 +213,12 @@ export function DoraemonApp() {
 
   useEffect(() => {
     const el = scrollerRef.current;
-    if (el && atBottom) {
+    if (!el) return;
+    if (messages.length === 0) {
+      el.scrollTop = 0;
+      return;
+    }
+    if (atBottom) {
       el.scrollTop = el.scrollHeight;
     }
   }, [messages, atBottom]);
@@ -632,7 +637,7 @@ export function DoraemonApp() {
       {/* Ambient aurora art direction — fixed behind the whole app */}
       <div className="aurora-backdrop animate-aurora-drift" aria-hidden="true" />
       <div
-        className="relative z-10 flex h-full w-full overflow-hidden"
+        className="app-workspace relative z-10 flex h-full w-full overflow-hidden"
         style={{
           color: "var(--text-primary)",
         }}
@@ -670,10 +675,10 @@ export function DoraemonApp() {
         />
 
         {/* Main Center Full-Screen Workspace */}
-        <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="app-stage relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Top Bar — frosted glass with a gradient hairline */}
           <header
-            className="glass relative z-20 shrink-0 border-b"
+            className="app-header glass relative z-20 shrink-0 border-b"
             style={{
               borderColor: "var(--border-subtle)",
               paddingTop: "var(--safe-top)",
@@ -681,12 +686,7 @@ export function DoraemonApp() {
               paddingRight: pocketOpen ? undefined : "var(--safe-right)",
             }}
           >
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
-              style={{ background: "var(--header-line)", opacity: 0.7 }}
-              aria-hidden="true"
-            />
-            <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-5">
+            <div className="app-header-inner flex items-center justify-between gap-2 px-3 sm:px-5">
               <div className="flex min-w-0 items-center gap-1.5">
                 {!sidebarOpen && (
                   <button
@@ -694,7 +694,7 @@ export function DoraemonApp() {
                     onClick={() => setSidebarOpen(true)}
                     title="Open sidebar (⌘B)"
                     aria-label="Open sidebar"
-                    className="icon-btn h-9 w-9 rounded-xl"
+                    className="app-icon-button icon-btn h-9 w-9 rounded-xl"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <PanelLeft size={18} />
@@ -708,10 +708,10 @@ export function DoraemonApp() {
                     setModelPickerOpen(true);
                   }}
                   title="Switch AI model or configure API key (⌘K)"
-                  className="inline-flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-[12.5px] font-bold transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                  className="app-model-button inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
                   style={{
                     color: "var(--text-primary)",
-                    background: "color-mix(in srgb, var(--bg-elevated) 72%, transparent)",
+                    background: "var(--bg-elevated)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
@@ -727,7 +727,7 @@ export function DoraemonApp() {
                       className="hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
                       style={{
                         background: "var(--dora-blue-soft)",
-                        color: "var(--dora-blue)",
+                        color: "var(--accent-text)",
                       }}
                     >
                       <KeyRound size={10.5} />
@@ -748,7 +748,7 @@ export function DoraemonApp() {
               </div>
 
               {/* Right Controls: Fullscreen + Dark Mode + 4D Pocket */}
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="app-header-actions flex shrink-0 items-center gap-1.5">
                 {canFullscreen && (
                   <button
                     type="button"
@@ -771,7 +771,7 @@ export function DoraemonApp() {
                   }
                   title="Toggle Daylight / Night mode"
                   aria-label="Toggle dark mode"
-                  className="icon-btn inline-flex h-9 w-9 rounded-xl"
+                  className="app-icon-button icon-btn inline-flex h-9 w-9 rounded-xl"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {settings.theme === "starlight-dark" ? <Sun size={16} /> : <Moon size={16} />}
@@ -781,17 +781,17 @@ export function DoraemonApp() {
                   type="button"
                   onClick={() => setPocketOpen((v) => !v)}
                   title="4D Pocket: Memory & Course Notes (⌘J)"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border px-3 text-[11.5px] font-bold transition-all hover:-translate-y-px"
+                  className="app-pocket-button inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[12px] font-semibold transition-all hover:-translate-y-px"
                   style={
                     pocketOpen
                       ? {
-                          background: "var(--btn-gradient)",
+                          background: "var(--primary-button-bg)",
                           borderColor: "transparent",
-                          color: "#ffffff",
+                          color: "var(--primary-button-text)",
                           boxShadow: "0 8px 18px -8px var(--glow)",
                         }
                       : {
-                          background: "color-mix(in srgb, var(--bg-elevated) 72%, transparent)",
+                          background: "var(--bg-elevated)",
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }
@@ -813,8 +813,8 @@ export function DoraemonApp() {
                   <span>4D Pocket</span>
                   {(sources.length > 0 || memory.length > 0) && !pocketOpen && (
                     <span
-                      className="ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold text-white"
-                      style={{ background: "var(--dora-blue)" }}
+                      className="ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold"
+                      style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                     >
                       {sources.length + memory.length}
                     </span>
@@ -825,7 +825,7 @@ export function DoraemonApp() {
           </header>
 
           {/* Main Full-Bleed Stage */}
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="app-stage-body relative flex min-h-0 flex-1 flex-col">
             <div
               ref={scrollerRef}
               onScroll={() => {
@@ -834,7 +834,7 @@ export function DoraemonApp() {
                 const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
                 setAtBottom(nearEnd);
               }}
-              className="flex-1 overflow-y-auto"
+              className="app-scroller flex-1 overflow-y-auto"
               style={{
                 paddingLeft: sidebarOpen ? undefined : "var(--safe-left)",
                 paddingRight: pocketOpen ? undefined : "var(--safe-right)",
@@ -842,12 +842,11 @@ export function DoraemonApp() {
             >
               {isNewChat ? (
                 /* ==================== FULL-SCREEN NEW CHAT STAGE ==================== */
-                <div className="mx-auto flex min-h-full w-full max-w-[51rem] flex-col items-center justify-center px-4 py-4 sm:px-6 sm:py-6">
-                  <div className="relative flex flex-col items-center">
-                    {/* Soft halo behind the character */}
+                <div className="starter-stage mx-auto flex min-h-full w-full max-w-[58rem] flex-col items-center px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
+                  <div className="starter-character-stage relative flex flex-col items-center">
                     <div
-                      className="pointer-events-none absolute top-1/2 left-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-                      style={{ background: "var(--glow)", opacity: 0.5 }}
+                      className="starter-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                      style={{ background: "var(--glow)" }}
                       aria-hidden="true"
                     />
                     <div className="sm:hidden">
@@ -855,7 +854,7 @@ export function DoraemonApp() {
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        size={146}
+                        size={132}
                       />
                     </div>
                     <div className="hidden sm:block">
@@ -863,46 +862,38 @@ export function DoraemonApp() {
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        size={178}
+                        size={164}
                       />
                     </div>
                   </div>
 
-                  <div className="mt-2 mb-4 sm:mb-5 animate-[stageRise_0.45s_cubic-bezier(0.22,1,0.36,1)] text-center">
+                  <div className="starter-copy mb-5 mt-3 animate-[stageRise_0.45s_cubic-bezier(0.22,1,0.36,1)] text-center sm:mb-6">
+                    <p
+                      className="starter-kicker mb-2"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      Your learning companion
+                    </p>
                     <h1
-                      className="text-[26px] leading-[1.15] font-extrabold tracking-tight text-balance sm:text-[38px]"
+                      className="starter-title text-[30px] leading-[1.12] text-balance sm:text-[42px] lg:text-[46px]"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {settings.displayName ? (
                         <>
                           Hi {settings.displayName.split(" ")[0]},{" "}
-                          <span
-                            className="bg-clip-text text-transparent"
-                            style={{
-                              backgroundImage:
-                                "linear-gradient(100deg, var(--accent-1) 10%, var(--accent-2) 90%)",
-                            }}
-                          >
+                          <span className="starter-title-accent">
                             what shall we discover today?
                           </span>
                         </>
                       ) : (
                         <>
                           What shall we{" "}
-                          <span
-                            className="bg-clip-text text-transparent"
-                            style={{
-                              backgroundImage:
-                                "linear-gradient(100deg, var(--accent-1) 10%, var(--accent-2) 90%)",
-                            }}
-                          >
-                            discover today?
-                          </span>
+                          <span className="starter-title-accent">discover today?</span>
                         </>
                       )}
                     </h1>
                     <p
-                      className="mx-auto mt-2.5 max-w-md text-[13.5px] leading-relaxed text-pretty sm:text-[14.5px]"
+                      className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-pretty sm:text-[16px]"
                       style={{ color: "var(--text-muted)" }}
                     >
                       Ask anything — or drop your course notes and I&apos;ll teach from them.
@@ -910,7 +901,7 @@ export function DoraemonApp() {
                   </div>
 
                   {/* Desktop Centered Composer */}
-                  <div className="hidden md:block w-full animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
+                  <div className="starter-composer hidden md:block animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
                     <Composer
                       value={draft}
                       onChange={setDraft}
@@ -932,20 +923,29 @@ export function DoraemonApp() {
                         setModelPickerNotice(null);
                         setModelPickerOpen(true);
                       }}
-                      className="mt-2.5 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
+                      className="starter-setup mt-3 inline-flex max-w-full items-center gap-2 border px-3 py-2 text-[12px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
                       style={{
                         borderColor: "var(--border-subtle)",
                         color: "var(--text-secondary)",
                       }}
                     >
-                      <KeyRound size={12.5} style={{ color: "var(--dora-blue)" }} />
-                      <span className="truncate">
+                      <KeyRound size={13} style={{ color: "var(--accent-text)" }} />
+                      <span className="min-w-0 truncate">
                         Pick your AI model & connect an API key
                       </span>
                     </button>
                   )}
 
-                  <div className="mt-4 grid w-full max-w-[49rem] animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-1 gap-2 min-[480px]:grid-cols-2 sm:mt-5 sm:gap-2.5 xl:max-w-[51rem]">
+                  <div className="mt-5 flex w-full max-w-[56rem] items-center justify-between px-1">
+                    <span className="ui-section-label" style={{ color: "var(--text-muted)" }}>
+                      Start with a question
+                    </span>
+                    <span className="hidden text-[11px] sm:inline" style={{ color: "var(--text-muted)" }}>
+                      Choose your learning path
+                    </span>
+                  </div>
+
+                  <div className="starter-card-grid mt-2 grid w-full animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
                     {STARTER_CARDS.map((card) => (
                       <button
                         key={card.title}
@@ -954,27 +954,27 @@ export function DoraemonApp() {
                           setMode(card.mode);
                           void sendMessage(card.prompt, card.mode);
                         }}
-                        className="group flex items-start gap-2.5 sm:gap-3 rounded-[20px] border px-3 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-float)] active:translate-y-0 sm:px-4 sm:py-3"
+                        className="starter-card group flex items-start gap-2.5 rounded-[18px] border px-3 py-3 text-left transition-all duration-200 hover:border-[var(--border-strong)] active:translate-y-0 sm:gap-3 sm:px-4 sm:py-3.5"
                         style={{
                           background: "var(--bg-elevated)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
                         <span
-                          className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-[0_4px_12px_-2px_var(--glow)] transition-transform duration-200 group-hover:scale-110 sm:h-8 sm:w-8"
-                          style={{ background: "var(--btn-gradient)" }}
+                          className="starter-card-icon mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 sm:h-9 sm:w-9"
+                          style={{ background: "var(--primary-button-bg)", color: "var(--primary-button-text)" }}
                         >
                           {card.icon}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span
-                            className="block line-clamp-2 text-[12.5px] font-semibold leading-snug sm:text-[13.5px]"
+                            className="line-clamp-2 text-[12.5px] font-semibold leading-snug sm:text-[14px]"
                             style={{ color: "var(--text-primary)" }}
                           >
                             {card.title}
                           </span>
                           <span
-                            className="block truncate text-[11px] sm:text-[12px]"
+                            className="mt-1 line-clamp-2 text-[11px] leading-relaxed sm:text-[12px]"
                             style={{ color: "var(--text-muted)" }}
                           >
                             {card.subtitle}
@@ -986,7 +986,7 @@ export function DoraemonApp() {
                 </div>
               ) : (
                 /* ==================== ACTIVE CONVERSATION THREAD (ZERO LAYOUT SHIFT!) ==================== */
-                <div className="mx-auto w-full max-w-[49rem] xl:max-w-[51rem] space-y-8 px-4 pt-6 pb-10 sm:px-6">
+                <div className="app-thread mx-auto w-full space-y-7 px-4 pt-7 pb-12 sm:px-6">
                   {messages.map((m, idx) => {
                     const isUser = m.role === "user";
                     const isLastAssistant = !isUser && idx === messages.length - 1;
@@ -995,7 +995,7 @@ export function DoraemonApp() {
                       return (
                         <div key={m.id} className="group flex flex-col items-end animate-message-in">
                           <div
-                            className="max-w-[85%] rounded-[24px] rounded-br-md px-4 py-2.5 text-[15px] leading-[1.6] text-white shadow-[0_8px_20px_-8px_var(--glow)] select-text sm:max-w-[76%]"
+                            className="user-message-bubble max-w-[85%] px-4 py-3 text-[15px] leading-[1.65] select-text sm:max-w-[76%]"
                             style={{
                               background: "var(--bubble-user)",
                             }}
@@ -1035,18 +1035,21 @@ export function DoraemonApp() {
                     return (
                       <div key={m.id} className="group animate-message-in">
                         {/* Name-first header keeps the answer on the full chat width. */}
-                        <div className="mb-2 flex items-center gap-2">
-                          <span className="text-[13px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
+                        <div className="mb-3 flex items-center gap-2.5">
+                          <span className="assistant-avatar" aria-hidden="true">
+                            <DoraemonCharacter avatarOnly size={22} />
+                          </span>
+                          <span className="text-[14px] font-bold tracking-tight" style={{ color: "var(--text-primary)" }}>
                             Doraemon
                           </span>
                           <span
-                            className="rounded-full px-1.5 py-px text-[9.5px] font-bold tracking-wider uppercase"
-                            style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                            className="rounded-full px-2 py-0.5 text-[9.5px] font-bold tracking-wider uppercase"
+                            style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                           >
                             AI
                           </span>
                         </div>
-                        <div className="min-w-0 w-full">
+                        <div className="assistant-message-content">
                           {m.error ? (
                             <div
                               className="rounded-3xl border border-red-500/25 bg-red-500/[0.06] p-4 text-[13px] shadow-[var(--shadow-card)]"
@@ -1104,7 +1107,7 @@ export function DoraemonApp() {
 
                           {!m.streaming && m.content && (
                             <div
-                              className="mt-2 flex flex-wrap items-center gap-0.5 opacity-75 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0"
+                              className="message-actions mt-3 flex flex-wrap items-center gap-1 transition-opacity"
                               style={{ color: "var(--text-muted)" }}
                             >
                               <button
@@ -1131,7 +1134,7 @@ export function DoraemonApp() {
                                 title="Read aloud"
                                 aria-label="Read response aloud"
                                 className="icon-btn h-8 w-8 rounded-xl"
-                                style={speakingId === m.id ? { color: "var(--dora-blue)" } : undefined}
+                                style={speakingId === m.id ? { color: "var(--accent-text)" } : undefined}
                               >
                                 <Volume2 size={13} />
                               </button>
@@ -1168,7 +1171,7 @@ export function DoraemonApp() {
 
                               {m.stats && (
                                 <span
-                                  className="ml-1.5 rounded-full px-2 py-1 font-mono text-[10px]"
+                                  className="message-stats ml-1.5 px-2 py-1 font-mono text-[10.5px]"
                                   style={{ background: "var(--bg-subtle)", color: "var(--text-muted)" }}
                                 >
                                   {(m.stats.ms / 1000).toFixed(1)}s · {m.stats.tokens} tok
@@ -1210,7 +1213,7 @@ export function DoraemonApp() {
 
             {/* Bottom Safe-Area Composer Dock */}
             <div
-              className={cn("relative shrink-0 pt-1", isNewChat && "md:hidden")}
+              className={cn("composer-dock relative shrink-0 pt-1", isNewChat && "md:hidden")}
               style={{
                 paddingBottom: "max(0.85rem, calc(var(--safe-bottom) + 0.6rem))",
                 paddingLeft: sidebarOpen ? "0.75rem" : "max(0.75rem, var(--safe-left))",
@@ -1230,27 +1233,27 @@ export function DoraemonApp() {
               {/* Persistent Doraemon Study Companion Strip in Active Chat — NEVER disappears, ZERO layout shift! */}
               {!isNewChat && settings.companionEnabled && (
                 <div
-                  className="glass mx-auto mb-2 flex h-[62px] w-full max-w-[49rem] items-center gap-3 rounded-2xl border px-3 shadow-[var(--shadow-card)] xl:max-w-[51rem]"
+                  className="companion-strip glass mx-auto mb-2 flex w-full max-w-[52rem] items-center gap-3 border px-3"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
-                  <div className="flex h-[62px] w-[60px] shrink-0 items-center justify-center">
+                  <div className="companion-avatar flex shrink-0 items-center justify-center">
                     <DoraemonCharacter
                       mood={awaitingCheckpoint && liveMood === "sitting" ? "waving" : liveMood}
                       trackCursor
                       typingFocus={composerFocused && draft.length > 0}
-                      size={58}
+                      size={48}
                     />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p
-                      className="truncate text-[12.5px] font-semibold leading-tight"
+                      className="truncate text-[13px] font-semibold leading-tight"
                       style={{ color: "var(--text-primary)" }}
                       aria-live="polite"
                     >
                       {companionCopy.title}
                     </p>
                     <p
-                      className="truncate text-[11.5px] leading-tight"
+                      className="truncate text-[12px] leading-tight"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {companionCopy.subtitle}
@@ -1343,7 +1346,7 @@ export function DoraemonApp() {
           <div
             role="status"
             aria-live="polite"
-            className="animate-toast-in pointer-events-none fixed left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border px-4 py-2.5 text-center text-[12px] font-semibold shadow-[var(--shadow-float)] backdrop-blur-xl"
+            className="app-toast animate-toast-in pointer-events-none fixed left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border px-4 py-2.5 text-center text-[12.5px] font-semibold shadow-[var(--shadow-float)]"
             style={{
               top: "calc(var(--safe-top) + 4.75rem)",
               background: "color-mix(in srgb, var(--bg-elevated) 94%, transparent)",
