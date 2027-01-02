@@ -28,3 +28,20 @@ describe("doraemonVoice transport resolution", () => {
     expect(resolveVoiceTransport()).toEqual({ kind: "none" });
   });
 });
+
+describe("voice failure messages", () => {
+  it("explains a server sign-in problem", async () => {
+    const { describeVoiceFailure } = await import("./doraemonVoice");
+    expect(describeVoiceFailure(401, true)).toMatch(/Sign in again/);
+  });
+
+  it("explains a rejected Fish key", async () => {
+    const { describeVoiceFailure } = await import("./doraemonVoice");
+    expect(describeVoiceFailure(403, false)).toMatch(/Fish rejected your voice key/);
+  });
+
+  it("explains an unreachable voice service", async () => {
+    const { describeVoiceFailure } = await import("./doraemonVoice");
+    expect(describeVoiceFailure(0, true)).toMatch(/Couldn't reach/);
+  });
+});

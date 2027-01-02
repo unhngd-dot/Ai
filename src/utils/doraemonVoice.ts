@@ -84,7 +84,19 @@ export function stopDoraemonSpeech() {
   setSpeaking(false);
 }
 
-type Fetched = { ok: true; data: string } | { ok: false };
+type Fetched = { ok: true; data: string } | { ok: false; reason: string };
+
+/** Turns a voice HTTP failure into a sentence the user can act on. */
+export function describeVoiceFailure(status: number, isProxy: boolean): string {
+  if (status === 401 || status === 403) {
+    return isProxy
+      ? "Sign in again to use Doraemon's voice. Using your phone's voice instead."
+      : "Fish rejected your voice key. Check it in Settings. Using your phone's voice instead.";
+  }
+  if (status === 503) return "Doraemon's voice isn't set up on the server. Using your phone's voice instead.";
+  if (status === 0) return "Couldn't reach Doraemon's voice. Using your phone's voice instead.";
+  return `Doraemon's voice failed (${status}). Using your phone's voice instead.`;
+}
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -113,7 +125,9 @@ async function fetchSpeechChunk(text: string): Promise<string> {
         model: "s2.1-pro-free",
       };
 
-  const response = await CapacitorHttp.post({
+  let response: Awaited<ReturnType<typeof CapacitorHttp.post>>;
+  try {
+    response = await CapacitorHttp.post({
     url: isProxy ? transport.url : TTS_ENDPOINT,
     headers,
     data: {
@@ -122,10 +136,13 @@ async function fetchSpeechChunk(text: string): Promise<string> {
       format: "mp3",
     },
     responseType: "blob",
-  });
+    });
+  } catch {
+    throw new VoiceFailure(describeVoiceFailure(0, isProxy));
+  }
 
   if (response.status !== 200 || !response.data) {
-    throw new Error(`Voice error: ${response.status}`);
+    throw new VoiceFailure(describeVoiceFailure(response.status, isProxy));
   }
   const data: unknown = response.data;
   if (typeof data === "string") return data;
@@ -133,11 +150,16 @@ async function fetchSpeechChunk(text: string): Promise<string> {
   throw new Error("Unexpected voice response");
 }
 
+class VoiceFailure extends Error {}
+
 /** Start fetching a chunk now so it is ready the moment the previous one ends. */
 function prefetch(text: string): Promise<Fetched> {
   return fetchSpeechChunk(text).then(
     (data) => ({ ok: true as const, data }),
-    () => ({ ok: false as const }),
+    (err: unknown) => ({
+      ok: false as const,
+      reason: err instanceof VoiceFailure ? err.message : describeVoiceFailure(0, false),
+    }),
   );
 }
 
@@ -192,7 +214,11 @@ function speakWithBrowserVoice(text: string): Promise<void> {
  * the reply continues with the browser voice from that point, so nothing is
  * re-read and nothing is dropped.
  */
-export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
+export async function speakAsDoraemon(
+  rawText: string,
+  onEnd?: () => void,
+  onNotice?: (message: string) => void,
+) {
   stopDoraemonSpeech();
   const id = session;
   const live = () => id === session;
@@ -203,10 +229,23 @@ export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
     return;
   }
 
+  // Tell the user at most once per reply why Doraemon's own voice isn't used.
+  let noticed = false;
+  const notify = (message: string) => {
+    if (noticed || !live()) return;
+    noticed = true;
+    onNotice?.(message);
+  };
+
   setSpeaking(true);
   await hydrateBrowserKeys();
   if (!live()) return;
-  let next: Promise<Fetched> | null = resolveVoiceTransport().kind !== "none" ? prefetch(chunks[0]) : null;
+
+  const transport = resolveVoiceTransport();
+  if (transport.kind === "none") {
+    notify("Doraemon's voice needs a Fish key in Settings or a server. Using your phone's voice instead.");
+  }
+  let next: Promise<Fetched> | null = transport.kind !== "none" ? prefetch(chunks[0]) : null;
 
   for (let i = 0; i < chunks.length && live(); i++) {
     let played = false;
@@ -218,11 +257,17 @@ export async function speakAsDoraemon(rawText: string, onEnd?: () => void) {
       if (res.ok) {
         next = i + 1 < chunks.length ? prefetch(chunks[i + 1]) : null;
         played = await playChunk(res.data);
+      } else {
+        notify(res.reason);
       }
       // If the voice request failed, `next` stays null and the rest use the browser voice.
     }
 
     if (!played && live()) {
+      if (!browserSynth()) {
+        notify("This device has no read-aloud voice.");
+        break;
+      }
       await speakWithBrowserVoice(chunks[i]);
     }
   }
