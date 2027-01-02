@@ -198,6 +198,15 @@ button:not(:disabled) {
 }
 
 /* Highlight group <g class="hl"> inside drafting-board SVG figures */
+/* Drafting sheet: a barely-there dot grid so ink-only figures read as a plan. */
+.dora-svg-figure {
+  padding: 10px 8px;
+  border-radius: 10px;
+  background-image: radial-gradient(var(--dot-grid, rgba(15, 23, 42, 0.06)) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
+}
+
 .dora-svg-figure .hl,
 .dora-svg-figure .hl * {
   color: var(--dora-blue);
@@ -1259,6 +1268,31 @@ textarea {
 
 .figure-card-expanded .figure-card-body > * {
   width: 100%;
+}
+
+.figure-card-expanded .figure-card-body svg {
+  width: 100%;
+  height: 100%;
+  max-height: none !important;
+}
+
+.figure-card-expanded .dora-svg-figure,
+.figure-card-expanded .dora-mermaid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.figure-card-expanded .dora-svg-figure > div,
+.figure-card-expanded .dora-mermaid > div {
+  width: 100%;
+  height: 100%;
+}
+
+.figure-card-expanded .dora-svg-figure > div > svg,
+.figure-card-expanded .dora-mermaid > div > svg {
+  max-height: 100% !important;
 }
 
 /* Figures settle in rather than snapping into place mid-stream. */

@@ -703,6 +703,20 @@ function MermaidFigureBlock({ code }: { code: string }) {
 function DraftingSvgBlock({ code }: { code: string }) {
   const cleanSvg = useMemo(() => sanitizeModelSvg(code), [code]);
 
+  // `<desc>` is the drawing's caption — the app lifts it into the plate header
+  // instead of leaving every technical figure titled "Figure".
+  const caption = useMemo(() => {
+    const raw = /<desc[^>]*>([\s\S]*?)<\/desc>/i.exec(cleanSvg)?.[1] ?? "";
+    const text = raw
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text.length > 88 ? `${text.slice(0, 85).trim()}…` : text;
+  }, [cleanSvg]);
+
   if (!cleanSvg) {
     return <CopyableCodeBlock lang="svg" code={code} />;
   }
@@ -711,12 +725,13 @@ function DraftingSvgBlock({ code }: { code: string }) {
     <FigureCard
       kind="Figure"
       icon={<PenTool size={15} />}
+      title={caption || undefined}
       copyText={cleanSvg}
       onDownload={() => downloadTextFile("figure.svg", cleanSvg)}
     >
       <div className="dora-svg-figure overflow-x-auto" style={{ color: "var(--text-primary)" }}>
         <div
-          className="flex justify-center [&_svg]:max-h-[380px] [&_svg]:w-full"
+          className="flex justify-center [&_svg]:h-auto [&_svg]:w-full"
           dangerouslySetInnerHTML={{ __html: cleanSvg }}
         />
       </div>
