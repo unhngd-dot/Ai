@@ -90,9 +90,9 @@ export function PocketDrawer({
       />
 
       <aside
-        className="glass animate-slide-in-right fixed inset-y-0 right-0 z-40 flex w-[min(94vw,400px)] shrink-0 flex-col border-l shadow-[var(--shadow-float)] xl:static xl:z-10 xl:shadow-none"
+        className="pocket-drawer glass animate-slide-in-right fixed inset-y-0 right-0 z-40 flex w-[min(94vw,400px)] shrink-0 flex-col border-l shadow-[var(--shadow-float)] xl:static xl:z-10 xl:shadow-none"
         style={{
-          background: "color-mix(in srgb, var(--bg-sidebar) 90%, transparent)",
+          background: "var(--bg-sidebar)",
           borderColor: "var(--border-subtle)",
           paddingTop: "var(--safe-top)",
           paddingRight: "var(--safe-right)",
@@ -108,7 +108,7 @@ export function PocketDrawer({
               style={{
                 background: "var(--bg-elevated)",
                 borderColor: "var(--text-primary)",
-                color: "var(--dora-blue)",
+                color: "var(--accent-text)",
               }}
             >
               4D
@@ -130,8 +130,9 @@ export function PocketDrawer({
                 onClose();
                 onOpenModelPicker();
               }}
+              aria-label="API & Models"
               className="inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-bold transition-colors hover:bg-[var(--bg-hover)]"
-              style={{ color: "var(--dora-blue)" }}
+              style={{ color: "var(--accent-text)" }}
             >
               <KeyRound size={13} />
               <span className="hidden sm:inline">API & Models</span>
@@ -184,7 +185,7 @@ export function PocketDrawer({
                   {item.count > 0 && (
                     <span
                       className="rounded-full px-1.5 py-0.5 text-[9.5px] font-extrabold"
-                      style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                      style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                     >
                       {item.count}
                     </span>
@@ -204,7 +205,7 @@ export function PocketDrawer({
               >
                 <span
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-                  style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                  style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                 >
                   <User size={14} />
                 </span>
@@ -231,14 +232,14 @@ export function PocketDrawer({
               </div>
 
               <section
-                className="rounded-3xl border p-4 shadow-[var(--shadow-card)]"
+                className="ui-card rounded-3xl border p-4 shadow-[var(--shadow-card)]"
                 style={cardStyle}
                 aria-labelledby="add-memory-heading"
               >
                 <div className="flex items-start gap-2.5">
                   <span
                     className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                    style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                   >
                     <Plus size={14} />
                   </span>
@@ -263,11 +264,13 @@ export function PocketDrawer({
                         onClick={() => setMemKind(k)}
                         aria-pressed={active}
                         className="rounded-full px-2.5 py-1 text-[10.5px] font-bold transition-transform hover:scale-105"
-                        style={
-                          active
-                            ? { background: meta.dot, color: "#ffffff" }
-                            : { background: meta.badgeBg, color: meta.badgeText }
-                        }
+                        style={{
+                          background: meta.badgeBg,
+                          color: "var(--text-primary)",
+                          boxShadow: active
+                            ? `inset 0 0 0 1px ${meta.dot}`
+                            : "inset 0 0 0 1px transparent",
+                        }}
                       >
                         {meta.label}
                       </button>
@@ -315,7 +318,7 @@ export function PocketDrawer({
                 </div>
                 {memory.length === 0 ? (
                   <div
-                    className="rounded-3xl border border-dashed px-4 py-7 text-center"
+                    className="ui-card rounded-3xl border border-dashed px-4 py-7 text-center"
                     style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                   >
                     <Brain size={22} className="mx-auto mb-2 opacity-55" />
@@ -329,7 +332,7 @@ export function PocketDrawer({
                         <article
                           key={item.id}
                           className={cn(
-                            "rounded-3xl border p-3.5 transition-all hover:shadow-[var(--shadow-card)]",
+                            "ui-card rounded-3xl border p-3.5 transition-all hover:shadow-[var(--shadow-card)]",
                             item.settled && "opacity-75"
                           )}
                           style={cardStyle}
@@ -337,7 +340,11 @@ export function PocketDrawer({
                           <div className="mb-2 flex items-center justify-between gap-2">
                             <span
                               className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                              style={{ background: meta.badgeBg, color: meta.badgeText }}
+                              style={{
+                                background: meta.badgeBg,
+                                color: "var(--text-primary)",
+                                boxShadow: `inset 0 0 0 1px ${meta.dot}`,
+                              }}
                             >
                               {meta.label}
                             </span>
@@ -346,7 +353,7 @@ export function PocketDrawer({
                                 type="button"
                                 onClick={() => onPracticeMemory(item)}
                                 className="rounded-lg px-2 py-1 text-[10.5px] font-bold transition-colors hover:bg-[var(--bg-hover)]"
-                                style={{ color: "var(--dora-blue)" }}
+                                style={{ color: "var(--accent-text)" }}
                               >
                                 Quiz me
                               </button>
@@ -386,14 +393,14 @@ export function PocketDrawer({
           {tab === "notes" && (
             <div className="space-y-4">
               <section
-                className="space-y-3 rounded-3xl border p-4 shadow-[var(--shadow-card)]"
+                className="space-y-3 ui-card rounded-3xl border p-4 shadow-[var(--shadow-card)]"
                 style={cardStyle}
                 aria-labelledby="add-notes-heading"
               >
                 <div className="flex items-start gap-2.5">
                   <span
                     className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                    style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                   >
                     <FileText size={14} />
                   </span>
@@ -448,7 +455,7 @@ export function PocketDrawer({
                 </div>
                 {sources.length === 0 ? (
                   <div
-                    className="rounded-3xl border border-dashed px-4 py-7 text-center"
+                    className="ui-card rounded-3xl border border-dashed px-4 py-7 text-center"
                     style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                   >
                     <FileText size={22} className="mx-auto mb-2 opacity-55" />
@@ -457,12 +464,12 @@ export function PocketDrawer({
                 ) : (
                   <div className="space-y-2">
                     {sources.map((src) => (
-                      <article key={src.id} className="rounded-3xl border p-3.5 shadow-[var(--shadow-card)]" style={cardStyle}>
+                      <article key={src.id} className="ui-card rounded-3xl border p-3.5 shadow-[var(--shadow-card)]" style={cardStyle}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 items-start gap-2">
                             <span
                               className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
-                              style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
+                              style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                             >
                               <FileText size={13} />
                             </span>
@@ -543,7 +550,7 @@ export function PocketDrawer({
                 disabled={updates.checking}
                 onClick={() => void updates.checkForUpdates()}
                 className="inline-flex items-center gap-1 font-bold hover:underline"
-                style={{ color: "var(--dora-blue)" }}
+                style={{ color: "var(--accent-text)" }}
               >
                 <RefreshCw size={11} className={updates.checking ? "animate-spin" : ""} />
                 <span>{updates.checking ? "Checking…" : "Check for updates"}</span>

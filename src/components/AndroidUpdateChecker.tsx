@@ -274,7 +274,7 @@ export function AndroidUpdateModal() {
         role="dialog"
         aria-modal="true"
         aria-label="New Doraemon update ready"
-        className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border p-5 shadow-2xl"
+        className="ui-panel relative z-10 w-full max-w-md overflow-hidden rounded-3xl border p-5 shadow-[var(--shadow-float)]"
         style={{
           background: "var(--bg-elevated)",
           borderColor: "var(--border-subtle)",
@@ -283,7 +283,7 @@ export function AndroidUpdateModal() {
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles size={17} style={{ color: "var(--dora-bell)" }} />
+            <Sparkles size={17} style={{ color: "var(--bell-text)" }} />
             <h3 className="text-[15px] font-bold">New Doraemon Update Ready</h3>
           </div>
           <button
@@ -307,7 +307,7 @@ export function AndroidUpdateModal() {
           <div className="flex items-center gap-2 font-mono">
             <span style={{ color: "var(--text-muted)" }}>{formatAppVersion(currentVersion)}</span>
             <span style={{ color: "var(--text-muted)" }}>→</span>
-            <span className="font-bold" style={{ color: "var(--dora-blue)" }}>
+            <span className="font-bold" style={{ color: "var(--accent-text)" }}>
               {formatAppVersion(release.version)}
             </span>
           </div>
@@ -363,8 +363,8 @@ export function AndroidUpdateModal() {
             type="button"
             onClick={() => void downloadAndInstall()}
             disabled={downloading}
-            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-semibold text-white disabled:opacity-50"
-            style={{ background: "var(--dora-blue)" }}
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-semibold disabled:opacity-50"
+            style={{ background: "var(--primary-button-bg)", color: "var(--primary-button-text)" }}
           >
             {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             <span>{downloading ? "Installing…" : "Update now"}</span>
