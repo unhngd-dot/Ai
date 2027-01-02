@@ -909,8 +909,25 @@ export const MarkdownLesson = memo(function MarkdownLesson({
             }
             return <pre>{children}</pre>;
           },
-          blockquote({ children }) {
-            const rawText = extractText(children).trim();
+          blockquote({ node, children }) {
+            // ReactMarkdown has already run rehype-katex on `children`. Extracting
+            // text from those nodes would include MathML, the TeX annotation, and
+            // the visual HTML at once. Use the original source slice instead so
+            // callout bodies are parsed exactly once, including their math delimiters.
+            const start = node?.position?.start.offset;
+            const end = node?.position?.end.offset;
+            const sourceBlock =
+              typeof start === "number" && typeof end === "number"
+                ? normalized.slice(start, end)
+                : "";
+            const rawText = (
+              sourceBlock
+                ? sourceBlock
+                    .split("\n")
+                    .map((line) => line.replace(/^ {0,3}> ?/, ""))
+                    .join("\n")
+                : extractText(children)
+            ).trim();
             const match = /^\[!(\w+)\][ \t]*([^\n]*)\n?([\s\S]*)$/.exec(rawText);
             if (!match) {
               return (

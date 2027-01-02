@@ -157,6 +157,23 @@ button:not(:disabled) {
   white-space: nowrap;
 }
 
+/* KaTeX uses clip-path to hide its accessible MathML duplicate. Older
+   Android WebViews may not support clip-path, so retain the legacy clip
+   fallback as well; otherwise the raw annotation and visual formula show
+   together in chat and callouts. */
+.dora-markdown .katex .katex-mathml {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
 .dora-markdown .katex-display {
   margin: 1.1em 0;
   padding: 0.65em 0.85em;
