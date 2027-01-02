@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { Check, Copy, Download } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Check, Copy, Download, Maximize2, Minimize2 } from "lucide-react";
 
 /** Shared figure shell with a quiet, polished header and theme-aware body. */
 export function slugifyTitle(title: string, fallback = "figure"): string {
@@ -85,6 +86,7 @@ export function FigureCard({
   downloadLabel = "Download SVG",
   children,
   padBody = true,
+  expandable = true,
 }: {
   kind: string;
   icon: ReactNode;
@@ -95,8 +97,10 @@ export function FigureCard({
   downloadLabel?: string;
   children: ReactNode;
   padBody?: boolean;
+  expandable?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   const handleCopy = async () => {
     if (!copyText) return;
@@ -105,52 +109,106 @@ export function FigureCard({
     setTimeout(() => setCopied(false), 1500);
   };
 
-  return (
-    <figure className="figure-card">
-      <div className="figure-card-header">
-        <span
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
-          style={{ background: "var(--dora-blue-soft)", color: "var(--dora-blue)" }}
-        >
-          {icon}
-        </span>
-        <span className="figure-card-title" title={title || kind}>
-          {title || kind}
-        </span>
-        {title && (
-          <span
-            className="hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase sm:block"
-            style={{ background: "var(--bg-hover)", color: "var(--text-muted)" }}
-          >
-            {kind}
+  const close = useCallback(() => setExpanded(false), []);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [expanded, close]);
+
+  const scrim = expanded ? (
+    <div className="figure-scrim" onClick={close} aria-hidden="true" />
+  ) : null;
+
+  const card = (
+      <figure
+        className={expanded ? "figure-card figure-card-expanded" : "figure-card"}
+        role={expanded ? "dialog" : undefined}
+        aria-modal={expanded ? true : undefined}
+        aria-label={expanded ? title || kind : undefined}
+      >
+        <div className="figure-card-header">
+          <span className="figure-card-icon" aria-hidden="true">
+            {icon}
           </span>
-        )}
-        {copyText && (
-          <button
-            type="button"
-            onClick={handleCopy}
-            title={copied ? "Copied" : "Copy figure source"}
-            aria-label={copied ? "Copied figure source" : "Copy figure source"}
-            className="icon-btn h-7 w-7 shrink-0"
-          >
-            {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
-          </button>
-        )}
-        {onDownload && (
-          <button
-            type="button"
-            onClick={onDownload}
-            title={downloadLabel}
-            aria-label={downloadLabel}
-            className="icon-btn h-7 w-7 shrink-0"
-          >
-            <Download size={13} />
-          </button>
-        )}
-      </div>
-      <div className="figure-card-body" style={padBody ? undefined : { padding: 0 }}>
-        {children}
-      </div>
-    </figure>
+          <span className="figure-card-title" title={title || kind}>
+            {title || kind}
+          </span>
+          <span className="figure-card-kind">{kind}</span>
+
+          <span className="figure-card-tools">
+            {copyText && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                title={copied ? "Copied" : "Copy figure source"}
+                aria-label={copied ? "Copied figure source" : "Copy figure source"}
+                className="figure-tool-button"
+              >
+                {copied ? (
+                  <Check size={13} className="text-emerald-500" />
+                ) : (
+                  <Copy size={13} />
+                )}
+              </button>
+            )}
+            {onDownload && (
+              <button
+                type="button"
+                onClick={onDownload}
+                title={downloadLabel}
+                aria-label={downloadLabel}
+                className="figure-tool-button"
+              >
+                <Download size={13} />
+              </button>
+            )}
+            {expandable && (
+              <button
+                type="button"
+                onClick={() => (expanded ? close() : setExpanded(true))}
+                title={expanded ? "Close full screen (Esc)" : "View full screen"}
+                aria-label={expanded ? "Close full screen" : "View figure full screen"}
+                className="figure-tool-button"
+              >
+                {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+              </button>
+            )}
+          </span>
+        </div>
+        <div
+          className={padBody ? "figure-card-body" : "figure-card-body figure-card-body-flush"}
+        >
+          {children}
+        </div>
+      </figure>
+  );
+
+  // Portal keeps full screen truly full screen: message rows animate with a
+  // transform, which would otherwise become the containing block for `fixed`.
+  if (expanded && typeof document !== "undefined") {
+    return createPortal(
+      <>
+        {scrim}
+        {card}
+      </>,
+      document.body,
+    );
+  }
+
+  return (
+    <>
+      {scrim}
+      {card}
+    </>
   );
 }

@@ -69,10 +69,45 @@ export default function App() {
   if (isDiagramDemo()) {
     return (
       <div className="h-dvh w-full overflow-y-auto" style={{ background: "var(--bg-canvas)" }}>
-        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <header
+          className="sticky top-0 z-10 border-b"
+          style={{
+            borderColor: "var(--border-subtle)",
+            background: "color-mix(in srgb, var(--bg-canvas) 94%, transparent)",
+            backdropFilter: "blur(12px)",
+          }}
+        >
+          <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                style={{ borderColor: "var(--border-subtle)", background: "var(--bg-elevated)" }}
+              >
+                <DoraemonCharacter avatarOnly size={22} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[13.5px] font-semibold" style={{ color: "var(--text-primary)" }}>
+                  Figure gallery
+                </span>
+                <span className="block truncate text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  Every figure the tutor can draw, rendered natively
+                </span>
+              </span>
+            </div>
+            <a
+              href="/?demo=app"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--bg-hover)]"
+              style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+            >
+              Back to workspace
+            </a>
+          </div>
+        </header>
+        <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-12 sm:px-6">
           <MarkdownLesson content={DIAGRAM_DEMO_MARKDOWN} />
           <p className="mt-8 text-center text-[12px]" style={{ color: "var(--text-muted)" }}>
-            Diagram showcase · Doraemon renders every fence above natively — hover the charts, drag the 3D scenes.
+            Hover the charts for exact values, drag the 3D scenes to orbit, and expand any
+            figure to read it full screen.
           </p>
         </div>
       </div>

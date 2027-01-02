@@ -166,6 +166,15 @@ Keep labels ≥12px with clear space around them; if geometry would collide, wid
 10. A table, for comparisons, families of cases, symbol glossaries, or a summary of what each variable controls. Keep tables compact and phone-friendly: 2–3 columns, short headers, concise cells. If you need more columns, split the comparison into smaller tables or use a diagram/list instead.
 11. Plain code blocks, for real code.
 
+FIGURE CRAFT — a figure is a designed object, not a dump of numbers. Rules that make the difference between a sketch and a plate:
+- Lead in with one short sentence of prose that says what the reader should notice ("Watch the slope settle as h shrinks."), then the fence. Never let a figure arrive with no framing.
+- Titles name the quantity AND the unit, capitalised as a sentence ("Monthly rainfall, mm" — not "chart 1", not "data"). Axis labels only when the axis is not obvious from the title.
+- Choose the shape that shows the comparison: change over time → line/area; magnitude across categories → bar; parts of a whole → donut; relationship between two measured quantities → scatter; many-entity profile → radar. Never force a bar chart onto continuous time.
+- Use the fewest marks that carry the point: ≤ 6 categories, ≤ 3 series, ≤ 8 nodes for a network. If you need more, the figure is answering two questions — split it.
+- Numbers must be believable, consistent in scale, and rounded to at most 2 significant decimals. If data is illustrative, say so in the surrounding prose.
+- Diagram node labels are 1–4 words, in the student's language of instruction, with no punctuation soup. Put the detail in your prose, not inside the box.
+- One figure per idea. Two figures in one turn only when the turn IS the comparison. Never repeat the same information in a table and a chart in the same answer.
+
 WHEN TO DRAW — decide proactively, without waiting to be asked:
 - A new quantity is introduced → plot its shape (\`\`\`plot, with the parameters that matter as sliders).
 - Quantities compared across cases, categories, or time → \`\`\`chart, not a wall of numbers.

@@ -51,15 +51,31 @@ function asNumberArray(v: unknown): number[] {
   return v.map(asNumber).filter((n) => Number.isFinite(n));
 }
 
+/**
+ * One curated categorical ramp, ordered for maximum separation between
+ * neighbouring series. All eight sit in a narrow lightness band, so a chart
+ * reads as a set rather than a bag of colours — and every one stays legible on
+ * both the light and the dark canvas.
+ */
 export const CHART_PALETTE = [
-  "#009fe8", // dora blue
-  "#d97757", // Claude terracotta
-  "#f5b800", // bell gold
-  "#10b981", // green
-  "#f06292", // anywhere door pink
-  "#6366f1", // violet
-  "#e60012", // red
-  "#14b8a6", // teal
+  "#2b7fff", // cobalt
+  "#12b0a0", // teal
+  "#e4a11b", // amber
+  "#d9557a", // rose
+  "#7a6bf0", // violet
+  "#3fa45f", // green
+  "#c96a3c", // clay
+  "#64748b", // slate
+];
+
+/** Sequential tint of one hue — used for flows, heat and emphasis. */
+export const CHART_SEQUENTIAL = [
+  "#cfe2ff",
+  "#9fc4ff",
+  "#6ea6ff",
+  "#3d88ff",
+  "#2b7fff",
+  "#1f5fd0",
 ];
 
 /* ------------------------------------------------------------------ chart */
