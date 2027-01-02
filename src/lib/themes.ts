@@ -70,7 +70,9 @@ export const DORAEMON_THEMES: Record<ThemeId, DoraemonTheme> = {
       "--border-strong": "rgba(11, 131, 207, 0.30)",
       "--text-primary": "#141c2b",
       "--text-secondary": "#475569",
-      "--text-muted": "#6b788b",
+      /* 4.99:1 on the canvas — the previous #6b788b landed at 3.9:1, which
+         fails AA for the 11–12px metadata this token carries. */
+      "--text-muted": "#5f6d80",
       "--dora-blue": "#0b83cf",
       "--dora-blue-soft": "rgba(11, 131, 207, 0.09)",
       "--dora-red": "#dc2626",

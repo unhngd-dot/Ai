@@ -36,6 +36,31 @@
   --bubble-user: var(--bg-user-bubble);
   --shadow-composer: 0 1px 2px rgba(15, 45, 74, 0.04), 0 12px 30px -20px rgba(15, 45, 74, 0.20);
   --shadow-card: 0 1px 2px rgba(15, 45, 74, 0.04), 0 8px 20px -16px rgba(15, 45, 74, 0.16);
+
+  /* Fallbacks for every token the theme layer re-declares at runtime, so the
+     first painted frame (before React applies a theme) already has elevation,
+     focus and accent colour instead of silently dropping those declarations. */
+  --bg-aurora: radial-gradient(46rem 28rem at 18% -14%, rgba(11, 131, 207, 0.055), transparent 62%),
+    radial-gradient(40rem 26rem at 88% -8%, rgba(217, 154, 0, 0.035), transparent 60%);
+  --dot-grid: rgba(15, 45, 74, 0.03);
+  --grain-opacity: 0;
+  --accent-1: #009fe8;
+  --accent-2: #f5b800;
+  --ring: rgba(0, 159, 232, 0.25);
+  --surface-hi: rgba(255, 255, 255, 0.92);
+  --glow: rgba(0, 159, 232, 0.14);
+  --avatar-ring: rgba(0, 159, 232, 0.22);
+  --btn-gradient: #007cae;
+  --header-line: rgba(15, 45, 74, 0.1);
+  --shadow-float: 0 14px 36px -20px rgba(15, 45, 74, 0.28), 0 1px 3px rgba(15, 45, 74, 0.06);
+
+  /* Focus follows the theme accent at full strength — --ring is a 25% glow
+     colour and reads as invisible on a keyboard focus outline. */
+  --focus-ring: var(--accent-text);
+
+  /* One reading measure for the whole workspace so the thread, the composer
+     and the starter cards share a single column edge. */
+  --ui-measure: 46rem;
 }
 
 * {
@@ -545,10 +570,12 @@ textarea {
   font: inherit;
 }
 
+/* No border-radius here: an unlayered radius declaration overrides every
+   Tailwind rounded-* utility and visibly squares off a focused control.
+   The outline already traces the element's own radius. */
 :focus-visible {
-  outline: 2px solid var(--ring, var(--dora-blue));
+  outline: 2px solid var(--focus-ring, var(--accent-text));
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 .app-workspace {
@@ -659,6 +686,13 @@ textarea {
   -webkit-backdrop-filter: blur(12px);
 }
 
+/* Content passing under the bar is the only cue that it is a floating chrome
+   layer rather than a static strip, so the elevation arrives with the scroll.
+   Inherited from the theme so the shadow reads correctly in night mode too. */
+.app-header-scrolled {
+  box-shadow: var(--shadow-float);
+}
+
 .app-header-inner {
   height: 64px;
 }
@@ -724,8 +758,16 @@ textarea {
 /* ---------- Sidebar ---------- */
 .app-sidebar {
   width: min(88vw, 312px);
-  box-shadow: none;
   background: var(--bg-sidebar);
+  /* Below 1024px the sidebar floats over the workspace, so it needs real
+     elevation; at ≥1024px it is a static column and the hairline is enough. */
+  box-shadow: none;
+}
+
+@media (max-width: 1023px) {
+  .app-sidebar {
+    box-shadow: var(--shadow-float);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -734,10 +776,13 @@ textarea {
   }
 }
 
+/* The brand row shares the header's exact height and hairline, so one rule
+   runs unbroken from the left edge of the app straight across the top bar. */
 .sidebar-brand {
-  height: 68px;
+  height: 64px;
   padding-left: 16px;
   padding-right: 12px;
+  border-bottom: 1px solid var(--header-line);
 }
 
 .sidebar-brand-avatar {
@@ -797,8 +842,10 @@ textarea {
   background: var(--dora-blue-soft) !important;
 }
 
+/* Keep the mode dot legible: an accent-filled chip swallowed a same-hue dot.
+   The row already reads as active through its tint, hairline and accent bar. */
 .conversation-row-active > span:first-child {
-  background: var(--accent-text) !important;
+  background: var(--bg-elevated) !important;
 }
 
 .sidebar-footer {
@@ -884,7 +931,7 @@ textarea {
 .starter-composer,
 .composer-shell {
   width: 100%;
-  max-width: 44rem;
+  max-width: var(--ui-measure);
 }
 
 .starter-setup {
@@ -902,7 +949,7 @@ textarea {
 }
 
 .starter-card-grid {
-  max-width: 44rem;
+  max-width: var(--ui-measure);
   gap: 10px;
 }
 
@@ -995,10 +1042,15 @@ textarea {
 }
 
 /* ---------- Conversation thread ---------- */
+/* The thread carries its own 1.5rem gutters, so the text column lands on the
+   same edges as the composer dock and the companion strip — both of which are
+   measured at --ui-measure with no gutter of their own. */
 .app-thread {
-  max-width: 46rem;
+  max-width: calc(var(--ui-measure) + 3rem);
   padding-top: 30px;
   padding-bottom: 40px;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }
 
 .user-message-bubble {
@@ -1103,6 +1155,8 @@ textarea {
   border-radius: var(--ui-radius-sm);
   white-space: nowrap;
   font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .dora-markdown {
@@ -1423,10 +1477,18 @@ textarea {
 /* ---------- 4D Pocket drawer ---------- */
 .pocket-drawer {
   width: min(94vw, 380px);
+  /* Unlayered, so it also neutralises the JSX shadow-[…] utility — the drawer
+     only floats below xl, where it sits over the thread. */
   box-shadow: none;
   background: var(--bg-sidebar);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+@media (max-width: 1279px) {
+  .pocket-drawer {
+    box-shadow: var(--shadow-float);
+  }
 }
 
 .pocket-drawer .ui-card {
@@ -1618,6 +1680,11 @@ textarea {
     height: 58px;
   }
 
+  /* Same 58px brand row so the hairline still meets the header on phones. */
+  .sidebar-brand {
+    height: 58px;
+  }
+
   .app-model-button {
     flex: 1;
     width: 100%;
@@ -1647,7 +1714,9 @@ textarea {
 
   .starter-stage {
     justify-content: flex-start;
-    padding: 22px 16px 28px;
+    /* Same 1.5rem gutters as the thread so the composer keeps its exact width
+       when the first message turns the landing screen into a conversation. */
+    padding: 22px 1.5rem 28px;
   }
 
   .starter-character-stage {
@@ -1712,7 +1781,8 @@ textarea {
   }
 
   .app-thread {
-    padding: 20px 16px 28px;
+    /* Same 1.5rem gutters as the composer dock — the column must not jog. */
+    padding: 20px 1.5rem 28px;
   }
 
   .user-message-bubble {

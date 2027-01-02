@@ -201,6 +201,8 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const composerSurfaceRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
+  // The top bar only gains elevation once there is content scrolling under it.
+  const [scrolled, setScrolled] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -988,9 +990,14 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
         <main className="app-stage relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Top Bar — quiet, single-row navigation */}
           <header
-            className="app-header relative z-20 shrink-0 border-b"
+            className={cn(
+              "app-header relative z-20 shrink-0 border-b transition-shadow duration-200",
+              scrolled && "app-header-scrolled"
+            )}
             style={{
-              borderColor: "var(--border-subtle)",
+              /* Tinted hairline, matched to the sidebar brand rule so the two
+                 meet as one continuous line across the full app width. */
+              borderColor: "var(--header-line)",
               paddingTop: "var(--safe-top)",
               paddingLeft: sidebarOpen ? undefined : "var(--safe-left)",
               paddingRight: pocketOpen ? undefined : "var(--safe-right)",
@@ -1011,6 +1018,34 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                   </button>
                 )}
 
+                {/* Collapsed sidebar hands the product identity over to the top
+                    bar, so the workspace is never anonymous. */}
+                {!sidebarOpen && (
+                  <span
+                    className="hidden shrink-0 items-center gap-2 sm:inline-flex"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        background: "var(--bg-elevated)",
+                      }}
+                    >
+                      <DoraemonCharacter avatarOnly size={20} />
+                    </span>
+                    <span
+                      className="hidden border-l pl-3 text-[13.5px] font-bold tracking-tight lg:inline"
+                      style={{
+                        borderColor: "var(--header-line)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      Doraemon
+                    </span>
+                  </span>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -1018,7 +1053,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                     setModelPickerOpen(true);
                   }}
                   title="Switch AI model or configure API key (⌘K)"
-                  className="app-model-button inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+                  className="app-model-button inline-flex max-w-full min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-all hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
                   style={{
                     color: "var(--text-primary)",
                     background: "var(--bg-elevated)",
@@ -1166,6 +1201,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                 if (!el) return;
                 const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
                 setAtBottom(nearEnd);
+                setScrolled(el.scrollTop > 8);
               }}
               className="app-scroller flex-1 overflow-y-auto"
               style={{
@@ -1294,7 +1330,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                 </div>
               ) : (
                 /* ==================== ACTIVE CONVERSATION THREAD (ZERO LAYOUT SHIFT!) ==================== */
-                <div className="app-thread mx-auto w-full space-y-7 px-4 pt-7 pb-12 sm:px-6">
+                <div className="app-thread mx-auto w-full space-y-7">
                   {messages.map((m, idx) => {
                     const isUser = m.role === "user";
                     const isLastAssistant = !isUser && idx === messages.length - 1;
@@ -1621,8 +1657,10 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
               className={cn("composer-dock relative shrink-0 pt-1", isNewChat && "hidden")}
               style={{
                 paddingBottom: "max(0.85rem, calc(var(--safe-bottom) + 0.6rem))",
-                paddingLeft: sidebarOpen ? "0.75rem" : "max(0.75rem, var(--safe-left))",
-                paddingRight: pocketOpen ? "0.75rem" : "max(0.75rem, var(--safe-right))",
+                /* 1.5rem matches .app-thread's gutters, so the composer and the
+                   message column share identical left/right edges at any width. */
+                paddingLeft: sidebarOpen ? "1.5rem" : "max(1.5rem, var(--safe-left))",
+                paddingRight: pocketOpen ? "1.5rem" : "max(1.5rem, var(--safe-right))",
               }}
             >
               {!isNewChat && (
