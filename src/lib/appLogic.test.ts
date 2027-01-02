@@ -44,8 +44,8 @@ describe("lesson markdown & math normalizer", () => {
   });
 });
 
-describe("first-principles Doraemon teaching prompt", () => {
-  it("preserves first-principles contract, checkpoint rules, and source honesty in understanding mode", () => {
+describe("Doraemon study-mode teaching prompt", () => {
+  it("uses the new goal-first tutoring contract in understanding mode", () => {
     const prompt = buildDoraemonSystemPrompt({
       mode: "understanding",
       topic: "Derivatives",
@@ -55,25 +55,31 @@ describe("first-principles Doraemon teaching prompt", () => {
       memory: [],
     });
     expect(prompt).toContain("You are **Doraemon**");
-    expect(prompt).toContain("Start with why.");
+    expect(prompt).toContain("# Teaching mode");
+    expect(prompt).toContain("Find the goal and the starting point");
+    expect(prompt).toContain("Ask first.");
+    expect(prompt).toContain("three to five questions");
+    expect(prompt).toContain("tomorrow, in about three days, and in a week");
     expect(prompt).toContain("[!check]");
     expect(prompt).toContain("SOURCE HONESTY");
     expect(prompt).toContain('"Sora"');
   });
 
-  it("keeps the merged teaching philosophy and three-problem practice ending", () => {
+  it("removes the old immediate-teaching and practice-set instructions", () => {
     const prompt = buildDoraemonSystemPrompt({
       mode: "understanding",
       topic: "Thermodynamics",
       sources: [],
       memory: [],
     });
-    expect(prompt).toContain("Use figures wherever they help");
-    expect(prompt).toContain("Don't move on until I show I understand or ask to continue");
-    expect(prompt).toContain("3 practice problems of increasing difficulty");
-    expect(prompt).toContain("Which problem would you like to attempt first?");
-    expect(prompt).toContain("For exam prep");
-    expect(prompt).toContain('honor an explicit "continue"');
+    expect(prompt).toContain("Close the session.");
+    expect(prompt).toContain("review card");
+    expect(prompt).toContain("Ask one question at a time and wait for the answer.");
+    expect(prompt).not.toContain("Then answer or teach the requested topic immediately");
+    expect(prompt).not.toContain("Start with why.");
+    expect(prompt).not.toContain("3 practice problems of increasing difficulty");
+    expect(prompt).not.toContain("Which problem would you like to attempt first?");
+    expect(prompt).not.toContain("For exam prep");
   });
 
   it("uses direct-answer rules without forced checkpoints in chat mode", () => {
@@ -85,6 +91,8 @@ describe("first-principles Doraemon teaching prompt", () => {
     });
     expect(prompt).toContain("DIRECT ANSWERS RULES");
     expect(prompt).toContain("Do not add a [!check] callout");
+    expect(prompt).toContain("Then answer or teach the requested topic immediately");
+    expect(prompt).not.toContain("# Teaching mode");
   });
 });
 
