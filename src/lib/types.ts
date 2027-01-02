@@ -49,6 +49,8 @@ export interface ChatMessage {
   createdAt: string;
   streaming?: boolean;
   error?: string;
+  /** The app was closed mid-answer; the text above is what had arrived. */
+  interrupted?: boolean;
 }
 
 export interface SourceDocument {

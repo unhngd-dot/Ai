@@ -16,7 +16,9 @@ import {
   Moon,
   Orbit,
   PanelLeft,
+  Play,
   RefreshCw,
+  Repeat2,
   Sun,
   TrendingUp,
   Volume2,
@@ -31,6 +33,9 @@ import { ModelPickerModal } from "./ModelPickerModal";
 import { applyThemeToDocument, getTheme } from "@/lib/themes";
 import { buildDoraemonSystemPrompt, getProvider } from "@/lib/providers";
 import { streamDirectAiChat } from "@/lib/clientAi";
+import { acquireWakeLock, type WakeLockHandle } from "@/lib/keepAwake";
+import { onAppForeground } from "@/lib/lifecycle";
+import { beginStream, endStream, isRestorableStream, patchStream, readStream } from "@/lib/streamJournal";
 import {
   addLocalMemoryItem,
   addLocalSourceDoc,
@@ -183,6 +188,8 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
   const [streamingPhase, setStreamingPhase] = useState<"thinking" | "writing" | null>(null);
   const [justCelebrated, setJustCelebrated] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const streamBufferRef = useRef("");
+  const wakeLockRef = useRef<WakeLockHandle | null>(null);
   const pendingSendRef = useRef<{ prompt: string; mode: StudyMode } | null>(null);
 
   // Automatic Context-Driven Doraemon Companion State
@@ -191,6 +198,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
 
   // Scroll, Fullscreen & Toast State
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const composerSurfaceRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -240,6 +248,50 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
       active = false;
     };
   }, [syncFromStorage, demoMode]);
+
+  // Pick the answer back up after the OS closed or froze the WebView, and keep
+  // the on-screen text honest whenever the app comes back to the foreground.
+  const restoredPendingRef = useRef(false);
+  useEffect(() => {
+    if (demoMode || restoredPendingRef.current) return;
+    restoredPendingRef.current = true;
+
+    const journal = readStream();
+    if (journal && isRestorableStream(journal)) {
+      const detail = getLocalStudyDetail(journal.studyId);
+      if (detail) {
+        saveAssistantTurnInStudy({
+          studyId: journal.studyId,
+          content: journal.content.trim(),
+          modelId: journal.modelId,
+          stats: null,
+          interrupted: true,
+        });
+        const fresh = getLocalStudyDetail(journal.studyId);
+        setActiveStudyId(journal.studyId);
+        setMessages(fresh?.messages ?? []);
+        setSources(fresh?.sources ?? []);
+        setMode(journal.mode);
+        setStudies(loadLocalWorkspace().studies);
+        showToast("Picked up the answer where the app left off.");
+      }
+    }
+    if (journal) endStream();
+  }, [demoMode, showToast]);
+
+  useEffect(() => {
+    if (demoMode) return;
+    return onAppForeground(() => {
+      // A backgrounded page can drop React updates; repaint from the live buffer.
+      if (streamBufferRef.current) {
+        const snapshot = streamBufferRef.current;
+        setMessages((prev) =>
+          prev.map((m) => (m.streaming ? { ...m, content: snapshot } : m))
+        );
+      }
+      syncFromStorage();
+    });
+  }, [demoMode, syncFromStorage]);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -660,6 +712,27 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
       const controller = new AbortController();
       abortRef.current = controller;
       let streamedSoFar = "";
+      streamBufferRef.current = "";
+
+      // Survive the app being backgrounded or killed: journal every few
+      // hundred milliseconds, and hold a wake lock while the answer streams.
+      beginStream({
+        assistantId: tempAssistantId,
+        studyId: savedStudy.id,
+        modelId,
+        providerId: provider.id,
+        mode: effectiveMode,
+      });
+      let turnFinished = false;
+      void acquireWakeLock().then((handle) => {
+        if (!handle) return;
+        if (turnFinished) {
+          handle.release();
+          return;
+        }
+        wakeLockRef.current?.release();
+        wakeLockRef.current = handle;
+      });
 
       try {
         const result = await streamDirectAiChat({
@@ -672,6 +745,8 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
           signal: controller.signal,
           onDelta: (chunk) => {
             streamedSoFar += chunk;
+            streamBufferRef.current = streamedSoFar;
+            patchStream(streamedSoFar);
             setStreamingPhase("writing");
             setMessages((prev) =>
               prev.map((m) =>
@@ -726,6 +801,11 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
           );
         }
       } finally {
+        turnFinished = true;
+        endStream();
+        wakeLockRef.current?.release();
+        wakeLockRef.current = null;
+        streamBufferRef.current = "";
         setStreaming(false);
         setStreamingPhase(null);
       }
@@ -1255,6 +1335,39 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                               </div>
                             )}
                           </div>
+
+                          {/* Your own words are copyable too — and reusable as the next prompt. */}
+                          <div className="user-message-actions mt-1.5 flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(m.content).catch(() => {});
+                                setCopiedId(m.id);
+                                setTimeout(() => setCopiedId(null), 1500);
+                              }}
+                              title="Copy my prompt"
+                              aria-label="Copy my prompt"
+                              className="icon-btn h-7 w-7 rounded-lg"
+                            >
+                              {copiedId === m.id ? (
+                                <Check size={12.5} className="text-emerald-500" />
+                              ) : (
+                                <Copy size={12.5} />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraft(m.content);
+                                composerSurfaceRef.current?.querySelector("textarea")?.focus();
+                              }}
+                              title="Use this prompt again"
+                              aria-label="Use this prompt again"
+                              className="icon-btn h-7 w-7 rounded-lg"
+                            >
+                              <Repeat2 size={12.5} />
+                            </button>
+                          </div>
                         </div>
                       );
                     }
@@ -1330,6 +1443,28 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                               />
                               {m.streaming && <span className="stream-caret" aria-hidden="true" />}
                             </>
+                          )}
+
+                          {m.interrupted && (
+                            <div className="interrupted-note mt-3 flex flex-wrap items-center gap-2">
+                              <span className="interrupted-badge">
+                                <span className="interrupted-dot" aria-hidden="true" />
+                                Answer interrupted — the app was in the background
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void sendMessage(
+                                    "Continue from exactly where you stopped. Do not repeat anything I have already read.",
+                                    mode
+                                  )
+                                }
+                                className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1 text-[11.5px] font-semibold"
+                              >
+                                <Play size={11.5} />
+                                Continue
+                              </button>
+                            </div>
                           )}
 
                           {!m.streaming && m.content && (
@@ -1440,6 +1575,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
 
             {/* Bottom Safe-Area Composer Dock */}
             <div
+              ref={composerSurfaceRef}
               className={cn("composer-dock relative shrink-0 pt-1", isNewChat && "hidden")}
               style={{
                 paddingBottom: "max(0.85rem, calc(var(--safe-bottom) + 0.6rem))",
