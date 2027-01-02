@@ -15,7 +15,7 @@ export function AboutSection({ version, onOpenModelPicker }: AboutSectionProps) 
 
   return (
     <div className="space-y-4" aria-labelledby="about-doraemon-heading">
-      <section className="rounded-3xl border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
+      <section className="rounded-[14px] border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
         <div className="flex items-center gap-3">
           <span
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border"
@@ -64,7 +64,7 @@ export function AboutSection({ version, onOpenModelPicker }: AboutSectionProps) 
         </div>
       </section>
 
-      <section className="rounded-3xl border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
+      <section className="rounded-[14px] border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
         <div className="flex items-center gap-2">
           <KeyRound size={15} style={{ color: "var(--accent-text)" }} />
           <h4 className="text-[13px] font-extrabold" style={{ color: "var(--text-primary)" }}>
@@ -88,7 +88,7 @@ export function AboutSection({ version, onOpenModelPicker }: AboutSectionProps) 
         </button>
       </section>
 
-      <section className="rounded-3xl border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
+      <section className="rounded-[14px] border p-4 shadow-[var(--shadow-card)]" style={cardStyle}>
         <div className="flex items-center gap-2">
           <ShieldCheck size={15} style={{ color: "var(--accent-text)" }} />
           <h4 className="text-[13px] font-extrabold" style={{ color: "var(--text-primary)" }}>

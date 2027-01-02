@@ -13,6 +13,12 @@ function isDiagramDemo(): boolean {
   );
 }
 
+function isUiPreview(): boolean {
+  if (typeof window === "undefined") return false;
+  const demo = new URLSearchParams(window.location.search).get("demo");
+  return demo === "app" || demo === "doraemon-app" || window.location.hash === "#app";
+}
+
 const CHARACTER_MOODS: { mood: DoraemonMood; label: string }[] = [
   { mood: "sitting", label: "Sitting — idle breathing" },
   { mood: "waving", label: "Waving hello" },
@@ -75,8 +81,8 @@ export default function App() {
 
   return (
     <UpdateProvider>
-      <DoraemonApp />
-      <AndroidUpdateModal />
+      <DoraemonApp demoMode={isUiPreview()} />
+      {!isUiPreview() && <AndroidUpdateModal />}
     </UpdateProvider>
   );
 }

@@ -274,7 +274,7 @@ export function AndroidUpdateModal() {
         role="dialog"
         aria-modal="true"
         aria-label="New Doraemon update ready"
-        className="ui-panel relative z-10 w-full max-w-md overflow-hidden rounded-3xl border p-5 shadow-[var(--shadow-float)]"
+        className="ui-panel relative z-10 w-full max-w-md overflow-hidden rounded-[14px] border p-5 shadow-[var(--shadow-float)]"
         style={{
           background: "var(--bg-elevated)",
           borderColor: "var(--border-subtle)",
