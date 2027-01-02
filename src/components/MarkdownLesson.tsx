@@ -25,13 +25,13 @@ import {
   normalizeLessonMarkdown,
   sanitizeModelSvg,
 } from "@/lib/lessonFormat";
-import { parseChartSpec, parseNetworkSpec, parseSankeySpec, parseScene3dSpec } from "@/lib/diagramSpec";
+import { formatTick, niceTicks, parseChartSpec, parseNetworkSpec, parseSankeySpec, parseScene3dSpec } from "@/lib/diagramSpec";
 import { FigureCard, downloadTextFile, serializeSvg, slugifyTitle } from "@/components/diagrams/FigureCard";
 import { ChartFigure } from "@/components/diagrams/ChartFigure";
 import { NetworkFigure, SankeyFigure } from "@/components/diagrams/NetworkFigure";
 import { Scene3DFigure } from "@/components/diagrams/Scene3DFigure";
 
-const CURVE_COLORS = ["#009fe8", "#f59e0b", "#ec4899", "#10b981"];
+const CURVE_COLORS = ["#2b7fff", "#e4a11b", "#d9557a", "#12b0a0"];
 
 /* ============================================================================
    1. INTERACTIVE ALGEBRAIC PLOT WITH LIVE PARAMETER SLIDERS
@@ -142,6 +142,8 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
 
   const zeroY = yMin <= 0 && yMax >= 0 ? sy(0) : null;
   const zeroX = xMin <= 0 && xMax >= 0 ? sx(0) : null;
+  const xTicks = niceTicks(xMin, xMax, 5).ticks.filter((t) => t >= xMin && t <= xMax);
+  const yTicks = niceTicks(yMin, yMax, 5).ticks.filter((t) => t >= yMin && t <= yMax);
   const sliders = parsed.params.filter((p) => !p.fixed);
   const hoverX = hoverIdx !== null ? xValues[hoverIdx] : null;
 
@@ -173,8 +175,6 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
         }}
         onMouseLeave={() => setHoverIdx(null)}
       >
-        <rect x={padL} y={padT} width={plotW} height={plotH} rx="6" fill="var(--bg-subtle)" opacity="0.7" />
-
         {zeroY !== null && (
           <line x1={padL} y1={zeroY} x2={W - padR} y2={zeroY} stroke="var(--border-strong)" strokeDasharray="4 4" />
         )}
@@ -188,7 +188,7 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
             d={buildPath(s.pts)}
             fill="none"
             stroke={s.color}
-            strokeWidth={idx === 0 ? "2.7" : "2.2"}
+            strokeWidth={idx === 0 ? "2.3" : "1.9"}
             strokeDasharray={idx === 0 ? undefined : "6 4"}
             strokeLinecap="round"
           />
@@ -213,9 +213,9 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
                   key={s.name}
                   cx={sx(pt.x)}
                   cy={sy(pt.y)}
-                  r="4.5"
+                  r="4"
                   fill={s.color}
-                  stroke="#ffffff"
+                  stroke="var(--bg-elevated)"
                   strokeWidth="1.8"
                 />
               );
@@ -223,18 +223,59 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
           </g>
         )}
 
-        <text x={padL} y={H - 8} fontSize="10.5" fill="var(--text-muted)">
-          {xMin}
-        </text>
-        <text x={W - padR} y={H - 8} textAnchor="end" fontSize="10.5" fill="var(--text-muted)">
-          {xMax}
-        </text>
-        <text x={padL - 6} y={padT + 9} textAnchor="end" fontSize="10" fill="var(--text-muted)">
-          {yMax.toFixed(1)}
-        </text>
-        <text x={padL - 6} y={H - padB} textAnchor="end" fontSize="10" fill="var(--text-muted)">
-          {yMin.toFixed(1)}
-        </text>
+        {xTicks.map((t) => (
+          <g key={`xt-${t}`}>
+            <line
+              x1={sx(t)}
+              x2={sx(t)}
+              y1={padT}
+              y2={H - padB}
+              stroke="var(--border-subtle)"
+              strokeDasharray="3 6"
+            />
+            <text
+              x={sx(t)}
+              y={H - padB + 15}
+              textAnchor="middle"
+              fontSize="10.5"
+              fill="var(--text-muted)"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {formatTick(t)}
+            </text>
+          </g>
+        ))}
+        {yTicks.map((t) => (
+          <g key={`yt-${t}`}>
+            <line
+              x1={padL}
+              x2={W - padR}
+              y1={sy(t)}
+              y2={sy(t)}
+              stroke="var(--border-subtle)"
+              strokeDasharray="3 6"
+            />
+            <text
+              x={padL - 8}
+              y={sy(t) + 3.5}
+              textAnchor="end"
+              fontSize="10.5"
+              fill="var(--text-muted)"
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {formatTick(t)}
+            </text>
+          </g>
+        ))}
+        <line
+          x1={padL}
+          x2={W - padR}
+          y1={H - padB}
+          y2={H - padB}
+          stroke="var(--border-strong)"
+          strokeWidth="1"
+          opacity="0.7"
+        />
       </svg>
 
       {hoverIdx !== null && hoverX !== null && (
@@ -297,7 +338,7 @@ function InteractiveSliderPlot({ raw }: { raw: string }) {
                         [p.name]: parseFloat(e.target.value),
                       }))
                     }
-                    className="min-w-0 flex-1 accent-[#009fe8]"
+                    className="min-w-0 flex-1" style={{ accentColor: "var(--dora-blue)" }}
                   />
                 </label>
               );
@@ -591,8 +632,19 @@ function MermaidFigureBlock({ code }: { code: string }) {
             labelBoxBkgColor: cssVar("--bg-elevated", "#ffffff"),
             labelTextColor: cssVar("--text-primary", "#0f2233"),
           },
-          flowchart: { curve: "basis", padding: 12, nodeSpacing: 42, rankSpacing: 52 },
-          sequence: { actorMargin: 56, messageMargin: 34 },
+          flowchart: {
+            curve: "basis",
+            padding: 14,
+            nodeSpacing: 46,
+            rankSpacing: 58,
+            useMaxWidth: true,
+          },
+          sequence: { actorMargin: 62, messageMargin: 38, useMaxWidth: true },
+          er: { useMaxWidth: true },
+          class: { useMaxWidth: true },
+          state: { useMaxWidth: true },
+          gantt: { useMaxWidth: true, barHeight: 22, barGap: 5 },
+          pie: { useMaxWidth: true, textPosition: 0.62 },
         });
         const repaired = code
           .trim()

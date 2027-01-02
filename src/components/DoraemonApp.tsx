@@ -978,15 +978,25 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
               {/* Right Controls: Preview badge + Fullscreen + Theme + 4D Pocket */}
               <div className="app-header-actions flex shrink-0 items-center gap-1.5">
                 {demoMode && (
-                  <a
-                    href="/?demo=live"
-                    title="Exit the demo and open the real workspace"
-                    className="hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--bg-hover)] sm:inline-flex"
-                    style={{ borderColor: "var(--border-subtle)", color: "var(--accent-text)" }}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    UI Preview · Exit
-                  </a>
+                  <span className="hidden items-center gap-1.5 sm:inline-flex">
+                    <a
+                      href="/?demo=diagrams"
+                      title="Open the figure gallery — every diagram type, rendered"
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--bg-hover)]"
+                      style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+                    >
+                      Figure gallery
+                    </a>
+                    <a
+                      href="/?demo=live"
+                      title="Exit the demo and open the real workspace"
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--bg-hover)]"
+                      style={{ borderColor: "var(--border-subtle)", color: "var(--accent-text)" }}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      UI Preview · Exit
+                    </a>
+                  </span>
                 )}
                 {canFullscreen && (
                   <button

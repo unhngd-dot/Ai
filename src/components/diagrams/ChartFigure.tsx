@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useId, useMemo, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { CHART_PALETTE, formatTick, niceTicks, type ChartSpec } from "@/lib/diagramSpec";
 import { FigureCard, serializeSvg, slugifyTitle, downloadTextFile } from "./FigureCard";
@@ -16,11 +16,19 @@ const GRID = "var(--border-subtle)";
 function Legend({ spec }: { spec: ChartSpec }) {
   if (spec.type === "pie" || spec.type === "donut") return null;
   if (spec.series.length < 2) return null;
+  const isLine = spec.type === "line" || spec.type === "area";
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]" style={{ color: "var(--text-secondary)" }}>
+    <div
+      className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] font-medium"
+      style={{ color: "var(--text-secondary)" }}
+    >
       {spec.series.map((s) => (
         <span key={s.name} className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
+          <span
+            aria-hidden="true"
+            className={isLine ? "h-[2.5px] w-3.5 rounded-full" : "h-2.5 w-2.5 rounded-[3px]"}
+            style={{ background: s.color }}
+          />
           {s.name}
         </span>
       ))}
@@ -97,6 +105,27 @@ export function ChartFigure({ spec, raw }: { spec: ChartSpec; raw: string }) {
 
 /* ---------------------------------------------------------- cartesian */
 
+/** Catmull-Rom → cubic Bézier: smooth curves without the overshoot of a plain spline. */
+function smoothPath(points: readonly (readonly [number, number])[], tension = 0.32): string {
+  if (points.length === 0) return "";
+  if (points.length < 3) {
+    return points.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  }
+  let d = `M ${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1x = p1[0] + (p2[0] - p0[0]) * tension;
+    const c1y = p1[1] + (p2[1] - p0[1]) * tension;
+    const c2x = p2[0] - (p3[0] - p1[0]) * tension;
+    const c2y = p2[1] - (p3[1] - p1[1]) * tension;
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
 function CartesianChart({
   spec,
   setHover,
@@ -107,6 +136,8 @@ function CartesianChart({
   svgRef: React.RefObject<SVGSVGElement | null>;
 }) {
   const { type } = spec;
+  const [cursor, setCursor] = useState<number | null>(null);
+  const gradientSeed = useId().replace(/:/g, "");
   const W = 640;
   const H = 330;
   const padL = 54;
@@ -163,19 +194,75 @@ function CartesianChart({
   const hoverAt = (xPx: number, yPx: number, title: string, rows: HoverInfo["rows"]) =>
     setHover({ xFrac: xPx / W, yFrac: yPx / H, title, rows });
 
+  const isCartesianSeries = type === "line" || type === "area";
+
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full select-none" role="img" aria-label={spec.title || "Chart"}>
-      {/* plot backdrop */}
-      <rect x={padL} y={padT} width={plotW} height={plotH} rx="8" fill="var(--bg-subtle)" opacity="0.55" />
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${W} ${H}`}
+      className="w-full select-none"
+      role="img"
+      aria-label={spec.title || "Chart"}
+      onMouseMove={
+        isCartesianSeries
+          ? (e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const relX = ((e.clientX - rect.left) / rect.width) * W;
+              const idx = Math.round(((relX - padL) / plotW) * spec.labels.length - 0.5);
+              const clamped = Math.max(0, Math.min(spec.labels.length - 1, idx));
+              setCursor(clamped);
+              const first = spec.series[0]?.data[clamped];
+              const anchorY = Number.isFinite(first) ? sy(first as number) : padT + plotH / 2;
+              hoverAt(sx(clamped), anchorY, String(spec.labels[clamped] ?? clamped + 1), [
+                ...spec.series.map((sr) => ({
+                  name: sr.name,
+                  color: sr.color,
+                  value: fmt(sr.data[clamped] ?? 0),
+                })),
+              ]);
+            }
+          : undefined
+      }
+      onMouseLeave={() => {
+        setCursor(null);
+        setHover(null);
+      }}
+    >
       {/* y gridlines + ticks */}
-      {geom.yt.ticks.map((t) => (
+      {geom.yt.ticks.map((t, i) => (
         <g key={t}>
-          <line x1={padL} x2={W - padR} y1={sy(t)} y2={sy(t)} stroke={GRID} strokeWidth="1" />
-          <text x={padL - 8} y={sy(t) + 3.5} textAnchor="end" fontSize="10.5" fill={MUTED}>
+          <line
+            x1={padL}
+            x2={W - padR}
+            y1={sy(t)}
+            y2={sy(t)}
+            stroke={GRID}
+            strokeWidth="1"
+            strokeDasharray={i === 0 ? undefined : "3 6"}
+            opacity={i === 0 ? 1 : 0.9}
+          />
+          <text
+            x={padL - 10}
+            y={sy(t) + 3.5}
+            textAnchor="end"
+            fontSize="10.5"
+            fill={MUTED}
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
             {formatTick(t)}
           </text>
         </g>
       ))}
+      {/* x baseline */}
+      <line
+        x1={padL}
+        x2={W - padR}
+        y1={padT + plotH}
+        y2={padT + plotH}
+        stroke="var(--border-strong)"
+        strokeWidth="1"
+        opacity="0.7"
+      />
       {type === "scatter" &&
         geom.xt?.ticks.map((t) => (
           <text key={`x${t}`} x={sxScatter(t)} y={H - padB + 18} textAnchor="middle" fontSize="10.5" fill={MUTED}>
@@ -184,7 +271,46 @@ function CartesianChart({
         ))}
       {/* zero line */}
       {geom.yMin < 0 && geom.yMax > 0 && (
-        <line x1={padL} x2={W - padR} y1={sy(0)} y2={sy(0)} stroke="var(--border-strong)" strokeWidth="1.2" />
+        <line
+          x1={padL}
+          x2={W - padR}
+          y1={sy(0)}
+          y2={sy(0)}
+          stroke="var(--border-strong)"
+          strokeWidth="1.2"
+          strokeDasharray="4 4"
+        />
+      )}
+
+      {/* crosshair: one guide, every series read at the same x */}
+      {isCartesianSeries && cursor !== null && (
+        <g pointerEvents="none">
+          <line
+            x1={sx(cursor)}
+            x2={sx(cursor)}
+            y1={padT}
+            y2={padT + plotH}
+            stroke="var(--text-muted)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+            opacity="0.55"
+          />
+          {spec.series.map((sr) => {
+            const v = sr.data[cursor];
+            if (!Number.isFinite(v) || v < geom.yMin || v > geom.yMax) return null;
+            return (
+              <circle
+                key={`x-${sr.name}`}
+                cx={sx(cursor)}
+                cy={sy(v)}
+                r="3.6"
+                fill={sr.color}
+                stroke="var(--bg-elevated)"
+                strokeWidth="1.6"
+              />
+            );
+          })}
+        </g>
       )}
 
       {type === "bar" && (
@@ -231,9 +357,8 @@ function CartesianChart({
                         y={Math.min(y0, y1)}
                         width={Math.max(2, groupW - (spec.stacked ? 0 : 3))}
                         height={h}
-                        rx={Math.min(4, h / 2)}
+                        rx={Math.min(3, h / 2)}
                         fill={s.color}
-                        opacity="0.92"
                         onMouseEnter={() =>
                           hoverAt(x + groupW / 2, Math.min(y0, y1), label, [{ name: s.name, color: s.color, value: fmt(v) }])
                         }
@@ -263,15 +388,33 @@ function CartesianChart({
         <g>
           {spec.series.map((s, si) => {
             const pts = s.data.map((v, i) => [sx(i), sy(v)] as const);
-            const line = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+            const line = smoothPath(pts);
             const areaPath =
               pts.length > 1
                 ? `${line} L ${pts[pts.length - 1][0].toFixed(1)} ${sy(Math.max(0, geom.yMin)).toFixed(1)} L ${pts[0][0].toFixed(1)} ${sy(Math.max(0, geom.yMin)).toFixed(1)} Z`
                 : "";
+            const gradientId = `area-${gradientSeed}-${si}`;
             return (
               <g key={s.name}>
-                {type === "area" && <path d={areaPath} fill={s.color} opacity="0.16" stroke="none" />}
-                <path d={line} fill="none" stroke={s.color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                {type === "area" && (
+                  <>
+                    <defs>
+                      <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={s.color} stopOpacity="0.30" />
+                        <stop offset="100%" stopColor={s.color} stopOpacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <path d={areaPath} fill={`url(#${gradientId})`} stroke="none" />
+                  </>
+                )}
+                <path
+                  d={line}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
                 {pts.map(([x, y], i) =>
                   pts.length <= 14 ? (
                     <circle
