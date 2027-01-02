@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   FileText,
+  Info,
   KeyRound,
   Plus,
   RefreshCw,
@@ -20,10 +21,11 @@ import {
   type WorkspaceSettings,
 } from "@/lib/types";
 import { useAppUpdates } from "./AndroidUpdateChecker";
+import { AboutSection } from "./AboutSection";
 import { formatAppVersion } from "@/lib/version";
 import { cn } from "@/lib/cn";
 
-export type PocketTab = "memory" | "notes";
+export type PocketTab = "memory" | "notes" | "about";
 
 export interface PocketDrawerProps {
   open: boolean;
@@ -147,7 +149,7 @@ export function PocketDrawer({
 
         <div className="shrink-0 px-4 pt-3">
           <div
-            className="grid grid-cols-2 rounded-2xl border p-1"
+            className="grid grid-cols-3 gap-1 rounded-2xl border p-1"
             style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
             role="tablist"
             aria-label="4D Pocket sections"
@@ -155,7 +157,8 @@ export function PocketDrawer({
             {(
               [
                 { id: "memory", label: "Memory", icon: <Brain size={14} />, count: memory.length },
-                { id: "notes", label: "Course Notes", icon: <FileText size={14} />, count: sources.length },
+                { id: "notes", label: "Notes", icon: <FileText size={14} />, count: sources.length },
+                { id: "about", label: "About", icon: <Info size={14} />, count: 0 },
               ] as const
             ).map((item) => {
               const active = tab === item.id;
@@ -164,10 +167,11 @@ export function PocketDrawer({
                   key={item.id}
                   type="button"
                   role="tab"
+                  aria-label={item.id === "notes" ? "Course Notes" : item.label}
                   aria-selected={active}
                   onClick={() => onTabChange(item.id)}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[12px] font-bold transition-all",
+                    "flex items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[11.5px] font-bold transition-all",
                     active ? "shadow-[var(--shadow-card)]" : "opacity-60 hover:opacity-100"
                   )}
                   style={{
@@ -487,6 +491,9 @@ export function PocketDrawer({
                 )}
               </section>
             </div>
+          )}
+          {tab === "about" && (
+            <AboutSection version={updates.currentVersion} onOpenModelPicker={onOpenModelPicker} />
           )}
         </div>
 
