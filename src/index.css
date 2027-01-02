@@ -1030,6 +1030,40 @@ textarea {
   opacity: 1;
 }
 
+/* Your prompt's own actions: always reachable, never shouting. */
+.user-message-actions {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+.group:hover .user-message-actions,
+.user-message-actions:focus-within {
+  opacity: 1;
+}
+
+.interrupted-note {
+  padding: 8px 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--ui-radius-md);
+  background: var(--bg-subtle);
+}
+
+.interrupted-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.interrupted-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dora-bell);
+}
+
 .message-stats {
   border-radius: var(--ui-radius-sm);
   white-space: nowrap;

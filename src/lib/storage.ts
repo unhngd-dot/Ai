@@ -687,6 +687,7 @@ export function saveAssistantTurnInStudy(opts: {
   content: string;
   modelId: string;
   stats: ChatMessage["stats"];
+  interrupted?: boolean;
 }): ChatMessage {
   const data = readRawWorkspace();
   const now = new Date().toISOString();
@@ -701,6 +702,7 @@ export function saveAssistantTurnInStudy(opts: {
     attachments: [],
     stats: opts.stats,
     createdAt: now,
+    ...(opts.interrupted ? { interrupted: true } : {}),
   };
 
   if (study) {
