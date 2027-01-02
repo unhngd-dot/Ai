@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,7 +18,11 @@ const base = process.env.VITE_BASE || "/";
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), {
+  // One self-contained index.html: the preview serves that file on its own, so
+  // any external /assets/*.js would never arrive. It also matches the Android
+  // requirement above (one entry chunk) — mermaid/three/pdf dynamic imports are
+  // folded into it instead of split out.
+  plugins: [react(), tailwindcss(), viteSingleFile(), {
     name: "doraemon-preview-entry",
     configureServer(server) {
       // Opt-in local preview only; normal dev and production routes are unchanged.

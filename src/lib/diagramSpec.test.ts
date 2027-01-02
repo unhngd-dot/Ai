@@ -59,6 +59,43 @@ describe("Claude-style declarative diagram specs", () => {
     expect(classifyFigureFence("plot", "f(x) = x^2")).toBe("plot");
   });
 
+  it("aligns categories with the longest series", () => {
+    // Too few labels: the extra values must not fall off the axis.
+    const short = parseChartSpec('{"type":"bar","labels":["Jan","Feb"],"series":[{"name":"s","data":[1,2,3]}]}');
+    expect(short!.labels).toEqual(["Jan", "Feb", "3"]);
+
+    // Too many labels: an empty category would render as a phantom bar.
+    const long = parseChartSpec('{"type":"line","labels":["a","b","c"],"series":[{"name":"s","data":[1,2]}]}');
+    expect(long!.labels).toEqual(["a", "b"]);
+
+    // A bad value keeps its slot instead of shifting the rest of the row.
+    const ragged = parseChartSpec('{"type":"bar","labels":["a","b","c"],"series":[{"name":"s","data":[1,null,3]}]}');
+    expect(ragged!.series[0].data).toHaveLength(3);
+    expect(ragged!.series[0].data[2]).toBe(3);
+  });
+
+  it("keeps network specs readable and sankey specs acyclic", () => {
+    const net = parseNetworkSpec(
+      '{"nodes":[{"id":"a"},{"id":"b"}],"links":[{"source":"a","target":"b"},{"source":"a","target":"b"},{"source":"a","target":"a"}]}',
+    );
+    expect(net!.links).toHaveLength(1);
+
+    const loops = parseSankeySpec(
+      '{"nodes":[{"id":"in"},{"id":"mid"},{"id":"out"}],"links":[{"source":"in","target":"mid","value":5},{"source":"mid","target":"mid","value":2},{"source":"mid","target":"out","value":0}]}',
+    );
+    expect(loops).not.toBeNull();
+    expect(loops!.links).toHaveLength(1);
+    expect(loops!.nodes.map((n) => n.id)).toEqual(["in", "mid"]);
+  });
+
+  it("rejects a 3D expression that will not evaluate", () => {
+    expect(parseScene3dSpec('{"surface":{"fn":"sin(x)*cos(y)"}}')).not.toBeNull();
+    expect(parseScene3dSpec('{"surface":{"fn":"window.location = x"}}')).toBeNull();
+    expect(parseScene3dSpec('{"surface":{"fn":"fetch(x)"}}')).toBeNull();
+    expect(parseScene3dSpec('{"curve":{"x":"cos(t)","y":"sin(t)","z":"t/3"}}')).not.toBeNull();
+    expect(parseScene3dSpec('{"curve":{"x":"notAFunc(t)"}}')).toBeNull();
+  });
+
   it("holds chart/3d fences while streaming, exactly like plots", () => {
     const streaming = normalizeLessonMarkdown('Intro\n```chart\n{"type":"bar"', true);
     expect(streaming).toContain("```figureloading");
