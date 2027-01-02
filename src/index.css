@@ -1250,3 +1250,592 @@ textarea {
 .app-toast {
   border-radius: var(--ui-radius-control);
 }
+
+/* ============================================================================
+   Premium workspace refinement
+   Quiet surfaces, deliberate hierarchy, and a little more breathing room make
+   the Doraemon identity feel at home in a modern AI workspace.
+   ========================================================================== */
+
+:root {
+  --ui-radius-control: 12px;
+  --ui-radius-card: 16px;
+  --ui-radius-panel: 20px;
+}
+
+body {
+  font-size: 15px;
+}
+
+.app-header {
+  background: color-mix(in srgb, var(--bg-canvas) 96%, transparent);
+}
+
+.app-header-inner {
+  height: 68px;
+}
+
+.app-header-model {
+  flex: 1 1 auto;
+}
+
+.app-model-button,
+.app-pocket-button {
+  border-radius: 11px;
+}
+
+.app-model-button {
+  min-width: 0;
+}
+
+.app-model-label {
+  min-width: 0;
+}
+
+.app-model-status {
+  flex-shrink: 0;
+}
+
+.app-header-actions {
+  gap: 4px;
+}
+
+.app-icon-button {
+  border-radius: 10px;
+}
+
+.app-sidebar {
+  border-right-color: var(--border-subtle);
+}
+
+.sidebar-brand {
+  height: 72px;
+  padding-left: 18px;
+  padding-right: 14px;
+}
+
+.sidebar-brand-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.sidebar-actions {
+  padding-top: 4px;
+}
+
+.new-chat-button {
+  min-height: 44px;
+  border-radius: 11px;
+}
+
+.new-chat-button:hover {
+  transform: none;
+  filter: brightness(0.97);
+}
+
+.sidebar-search,
+.conversation-row,
+.atmosphere-card,
+.model-dock {
+  border-radius: 11px;
+}
+
+.conversation-row {
+  min-height: 42px;
+}
+
+.conversation-row-active {
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  padding-top: 14px;
+}
+
+/* Landing page: one clear focal point, with a readable prompt and suggestions. */
+.starter-stage {
+  justify-content: flex-start;
+  padding: 28px 24px 36px;
+}
+
+.starter-character-stage {
+  margin-bottom: 2px;
+}
+
+.starter-character-stage .starter-halo {
+  opacity: 0.2;
+}
+
+.starter-copy {
+  margin-top: 12px;
+  margin-bottom: 22px;
+}
+
+.starter-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+}
+
+.starter-kicker::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--dora-blue);
+}
+
+.starter-title {
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+.starter-copy > p:last-child {
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.starter-composer,
+.composer-shell {
+  max-width: 50rem;
+}
+
+.composer-surface {
+  border-radius: 18px;
+}
+
+.composer-surface:focus-within {
+  border-color: var(--border-strong);
+}
+
+.composer-controls {
+  padding-bottom: 12px;
+}
+
+.composer-mode-switch {
+  border-radius: 11px;
+}
+
+.composer-mode-button {
+  border-radius: 8px;
+}
+
+.composer-send-button {
+  border-radius: 11px;
+}
+
+.composer-hint {
+  font-size: 11px;
+}
+
+.starter-card-grid {
+  max-width: 50rem;
+  gap: 12px;
+}
+
+.starter-card {
+  min-height: 78px;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.starter-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong) !important;
+  box-shadow: var(--shadow-card);
+}
+
+.starter-card-icon {
+  border-radius: 10px;
+}
+
+.starter-card-arrow {
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.starter-card:hover .starter-card-arrow,
+.starter-card:focus-visible .starter-card-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.starter-setup {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.starter-setup:hover {
+  background: var(--bg-hover) !important;
+}
+
+/* Conversation: comfortable reading measure and quieter secondary actions. */
+.app-thread {
+  max-width: 50rem;
+  padding-top: 28px;
+  padding-bottom: 40px;
+}
+
+.user-message-bubble {
+  padding: 12px 16px;
+  border-radius: 16px 16px 5px 16px;
+  font-size: 14.5px;
+}
+
+.assistant-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+.message-actions {
+  margin-top: 10px;
+  opacity: 0.45;
+}
+
+.companion-strip {
+  height: 52px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  box-shadow: none;
+}
+
+.companion-avatar {
+  width: 44px;
+  height: 44px;
+}
+
+/* Secondary panels use the same restrained geometry as the main workspace. */
+.pocket-drawer .ui-card {
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.pocket-drawer input,
+.pocket-drawer textarea,
+.ui-panel input,
+.ui-panel textarea,
+.ui-select-row {
+  border-radius: 10px;
+}
+
+.ui-panel {
+  border-radius: 20px;
+}
+
+.app-toast {
+  border-radius: 11px;
+}
+
+@media (max-width: 767px) {
+  .app-header-inner {
+    height: 60px;
+  }
+
+  .app-header-model {
+    flex: 1 1 auto;
+  }
+
+  .app-model-button {
+    flex: 1;
+    width: 100%;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .app-header-actions {
+    gap: 2px;
+  }
+
+  .app-theme-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-pocket-button {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+
+  .app-pocket-label,
+  .app-pocket-count {
+    display: none;
+  }
+
+  .starter-stage {
+    padding: 20px 16px 24px;
+  }
+
+  .starter-copy {
+    margin-top: 8px;
+    margin-bottom: 18px;
+  }
+
+  .starter-kicker {
+    padding: 4px 8px;
+    font-size: 9px;
+  }
+
+  .starter-title {
+    font-size: 30px;
+  }
+
+  .starter-copy > p:last-child {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+
+  .starter-card-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+
+  .starter-card {
+    min-height: 64px;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .starter-card-subtitle {
+    -webkit-line-clamp: 1;
+  }
+
+  .starter-card-arrow {
+    opacity: 0.45;
+    transform: none;
+  }
+
+  .composer-hint {
+    display: none;
+  }
+
+  .composer-surface {
+    border-radius: 16px;
+  }
+
+  .composer-controls {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-bottom: 10px;
+  }
+
+  .composer-tool-group {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .composer-door-button {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .composer-door-button span {
+    display: none;
+  }
+
+  .composer-mode-button {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .app-thread {
+    padding: 20px 16px 28px;
+  }
+
+  .user-message-bubble {
+    font-size: 14px;
+  }
+
+  .companion-strip {
+    height: 48px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .companion-copy-subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-model-button {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .app-model-status {
+    display: none;
+  }
+
+  .app-theme-button {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Model picker: readable rows and a calm, app-like settings sheet. */
+.model-picker-dialog {
+  max-width: 900px;
+}
+
+.model-picker-header {
+  padding: 20px 22px;
+}
+
+.model-picker-header h2 {
+  font-size: 17px;
+}
+
+.model-picker-header p {
+  font-size: 12px;
+}
+
+.model-provider-nav {
+  gap: 6px;
+  padding: 12px;
+}
+
+.model-provider-button {
+  padding: 10px 12px;
+}
+
+.model-provider-button > span:nth-child(2) {
+  font-size: 13px;
+}
+
+.model-provider-header {
+  padding: 18px 20px;
+}
+
+.model-provider-header h3 {
+  font-size: 15px;
+}
+
+.model-provider-header p {
+  font-size: 12px;
+}
+
+.model-search {
+  padding: 10px 12px;
+}
+
+.model-search input {
+  font-size: 13px;
+}
+
+.model-list {
+  padding: 12px;
+}
+
+.model-row {
+  padding: 10px 12px;
+}
+
+.model-row-label > span:first-child {
+  font-size: 13px;
+}
+
+.model-row-id {
+  font-size: 11px;
+}
+
+.model-picker-footer {
+  padding: 16px 20px;
+}
+
+.model-picker-footer .btn-primary {
+  min-height: 42px;
+}
+
+@media (max-width: 767px) {
+  .model-picker-header {
+    padding: 16px;
+  }
+
+  .model-picker-header h2 {
+    font-size: 16px;
+  }
+
+  .model-provider-nav {
+    padding: 10px;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .model-provider-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .model-provider-button {
+    padding: 8px 10px;
+    scroll-snap-align: start;
+  }
+
+  .model-provider-header {
+    padding: 14px 16px;
+  }
+
+  .model-provider-header h3 {
+    font-size: 14px;
+  }
+
+  .model-provider-header p {
+    font-size: 11px;
+  }
+
+  .model-search input {
+    font-size: 12px;
+  }
+
+  .model-list {
+    padding: 10px;
+  }
+
+  .model-row {
+    padding: 10px;
+  }
+
+  .model-row-label > span:first-child {
+    font-size: 12.5px;
+  }
+
+  .model-picker-footer {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .model-picker-header {
+    gap: 8px;
+    padding: 14px 12px;
+  }
+
+  .model-picker-header-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+
+  .model-picker-header h2 {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .model-picker-header p {
+    display: none;
+  }
+}

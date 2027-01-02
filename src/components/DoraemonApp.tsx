@@ -2,6 +2,7 @@ import { speakAsDoraemon, stopDoraemonSpeech } from "../utils/doraemonVoice";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
+  ArrowUpRight,
   BookmarkPlus,
   Check,
   ChevronDown,
@@ -687,7 +688,7 @@ export function DoraemonApp() {
             }}
           >
             <div className="app-header-inner flex items-center justify-between gap-2 px-3 sm:px-5">
-              <div className="flex min-w-0 items-center gap-1.5">
+              <div className="app-header-model flex min-w-0 items-center gap-1.5">
                 {!sidebarOpen && (
                   <button
                     type="button"
@@ -721,10 +722,10 @@ export function DoraemonApp() {
                       hasActiveKey ? "bg-emerald-500" : "bg-amber-500"
                     )}
                   />
-                  <span className="truncate">{activeModelLabel}</span>
+                  <span className="app-model-label truncate">{activeModelLabel}</span>
                   {!hasActiveKey && (
                     <span
-                      className="hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
+                      className="app-model-status hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold"
                       style={{
                         background: "var(--dora-blue-soft)",
                         color: "var(--accent-text)",
@@ -771,7 +772,7 @@ export function DoraemonApp() {
                   }
                   title="Toggle Daylight / Night mode"
                   aria-label="Toggle dark mode"
-                  className="app-icon-button icon-btn inline-flex h-9 w-9 rounded-xl"
+                  className="app-icon-button app-theme-button icon-btn inline-flex h-9 w-9 rounded-xl"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {settings.theme === "starlight-dark" ? <Sun size={16} /> : <Moon size={16} />}
@@ -781,7 +782,9 @@ export function DoraemonApp() {
                   type="button"
                   onClick={() => setPocketOpen((v) => !v)}
                   title="4D Pocket: Memory & Course Notes (⌘J)"
-                  className="app-pocket-button inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[12px] font-semibold transition-all hover:-translate-y-px"
+                  aria-label="4D Pocket"
+                  aria-expanded={pocketOpen}
+                  className="app-pocket-button inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-[12px] font-semibold transition-all hover:-translate-y-px"
                   style={
                     pocketOpen
                       ? {
@@ -810,10 +813,10 @@ export function DoraemonApp() {
                   >
                     <path d="M 3 8 H 21 A 9 9 0 0 1 3 8 Z" />
                   </svg>
-                  <span>4D Pocket</span>
+                  <span className="app-pocket-label">4D Pocket</span>
                   {(sources.length > 0 || memory.length > 0) && !pocketOpen && (
                     <span
-                      className="ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold"
+                      className="app-pocket-count ml-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold"
                       style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                     >
                       {sources.length + memory.length}
@@ -854,7 +857,7 @@ export function DoraemonApp() {
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        size={132}
+                        size={112}
                       />
                     </div>
                     <div className="hidden sm:block">
@@ -862,7 +865,7 @@ export function DoraemonApp() {
                         mood={liveMood}
                         trackCursor
                         typingFocus={composerFocused && draft.length > 0}
-                        size={164}
+                        size={144}
                       />
                     </div>
                   </div>
@@ -900,8 +903,8 @@ export function DoraemonApp() {
                     </p>
                   </div>
 
-                  {/* Desktop Centered Composer */}
-                  <div className="starter-composer hidden md:block animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
+                  {/* Landing Composer */}
+                  <div className="starter-composer block animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
                     <Composer
                       value={draft}
                       onChange={setDraft}
@@ -931,7 +934,7 @@ export function DoraemonApp() {
                     >
                       <KeyRound size={13} style={{ color: "var(--accent-text)" }} />
                       <span className="min-w-0 truncate">
-                        Pick your AI model & connect an API key
+                        Set up your AI model
                       </span>
                     </button>
                   )}
@@ -961,25 +964,31 @@ export function DoraemonApp() {
                         }}
                       >
                         <span
-                          className="starter-card-icon mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 sm:h-9 sm:w-9"
-                          style={{ background: "var(--primary-button-bg)", color: "var(--primary-button-text)" }}
+                          className="starter-card-icon mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
+                          style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
                         >
                           {card.icon}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span
-                            className="line-clamp-2 text-[12.5px] font-semibold leading-snug sm:text-[14px]"
+                            className="line-clamp-2 text-[13px] font-semibold leading-snug sm:text-[14px]"
                             style={{ color: "var(--text-primary)" }}
                           >
                             {card.title}
                           </span>
                           <span
-                            className="mt-1 line-clamp-2 text-[11px] leading-relaxed sm:text-[12px]"
+                            className="starter-card-subtitle mt-1 line-clamp-2 text-[11.5px] leading-relaxed sm:text-[12px]"
                             style={{ color: "var(--text-muted)" }}
                           >
                             {card.subtitle}
                           </span>
                         </span>
+                        <ArrowUpRight
+                          size={14}
+                          className="starter-card-arrow mt-1 shrink-0"
+                          style={{ color: "var(--text-muted)" }}
+                          aria-hidden="true"
+                        />
                       </button>
                     ))}
                   </div>
@@ -1213,7 +1222,7 @@ export function DoraemonApp() {
 
             {/* Bottom Safe-Area Composer Dock */}
             <div
-              className={cn("composer-dock relative shrink-0 pt-1", isNewChat && "md:hidden")}
+              className={cn("composer-dock relative shrink-0 pt-1", isNewChat && "hidden")}
               style={{
                 paddingBottom: "max(0.85rem, calc(var(--safe-bottom) + 0.6rem))",
                 paddingLeft: sidebarOpen ? "0.75rem" : "max(0.75rem, var(--safe-left))",
@@ -1253,7 +1262,7 @@ export function DoraemonApp() {
                       {companionCopy.title}
                     </p>
                     <p
-                      className="truncate text-[12px] leading-tight"
+                      className="companion-copy-subtitle truncate text-[12px] leading-tight"
                       style={{ color: "var(--text-muted)" }}
                     >
                       {companionCopy.subtitle}
@@ -1276,7 +1285,7 @@ export function DoraemonApp() {
                 onFocusChange={setComposerFocused}
                 placeholder={
                   isNewChat
-                    ? "Ask Doraemon anything, or drop your course notes…"
+                    ? "Ask anything, or add your notes…"
                     : awaitingCheckpoint
                     ? "Answer Doraemon's check above, or say 'continue'…"
                     : "Reply to Doraemon or ask a follow-up…"

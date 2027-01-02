@@ -305,7 +305,7 @@ export function ModelPickerModal({
         role="dialog"
         aria-modal="true"
         aria-label="Choose AI model"
-        className="ui-panel animate-scale-in relative z-10 flex w-full max-w-[880px] flex-col overflow-hidden rounded-[24px] border shadow-[var(--shadow-float)]"
+        className="ui-panel model-picker-dialog animate-scale-in relative z-10 flex w-full max-w-[880px] flex-col overflow-hidden rounded-[24px] border shadow-[var(--shadow-float)]"
         style={{
           maxHeight: "calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem)",
           background: "var(--bg-elevated)",
@@ -313,11 +313,11 @@ export function ModelPickerModal({
           color: "var(--text-primary)",
         }}
       >
-        <div className="relative flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4" style={{ borderColor: "var(--border-subtle)" }}>
+        <div className="model-picker-header relative flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4" style={{ borderColor: "var(--border-subtle)" }}>
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px" style={{ background: "var(--header-line)" }} aria-hidden="true" />
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+              className="model-picker-header-icon inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
               style={{ background: "var(--primary-button-bg)", color: "var(--primary-button-text)" }}
             >
               <Bot size={19} />
@@ -336,7 +336,7 @@ export function ModelPickerModal({
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div
-            className="flex shrink-0 gap-2 overflow-x-auto border-b p-3 md:w-[218px] md:flex-col md:overflow-y-auto md:border-r md:border-b-0"
+            className="model-provider-nav flex shrink-0 gap-2 overflow-x-auto border-b p-3 md:w-[218px] md:flex-col md:overflow-y-auto md:border-r md:border-b-0"
             style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
             aria-label="AI providers"
           >
@@ -349,7 +349,7 @@ export function ModelPickerModal({
                   type="button"
                   onClick={() => switchProviderTab(p.id)}
                   className={cn(
-                    "ui-select-row flex shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all md:w-full",
+                    "ui-select-row model-provider-button flex shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all md:w-full",
                     active
                       ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[var(--shadow-card)]"
                       : "border-transparent hover:bg-[var(--bg-hover)]",
@@ -375,7 +375,7 @@ export function ModelPickerModal({
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="shrink-0 space-y-3 border-b px-4 py-4" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="model-provider-header shrink-0 space-y-3 border-b px-4 py-4" style={{ borderColor: "var(--border-subtle)" }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -434,7 +434,7 @@ export function ModelPickerModal({
                 </label>
               )}
 
-              <div className="flex items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors focus-within:border-[var(--border-strong)]" style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}>
+              <div className="model-search flex items-center gap-2 rounded-xl border px-3 py-2.5 transition-colors focus-within:border-[var(--border-strong)]" style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}>
                 <Search size={15} style={{ color: "var(--text-muted)" }} />
                 <input
                   value={modelSearch}
@@ -457,7 +457,7 @@ export function ModelPickerModal({
               </div>
             </div>
 
-            <div className="min-h-[170px] flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
+            <div className="model-list min-h-[170px] flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
               {!exactMatchExists && modelSearch.trim() && (
                 <button
                   type="button"
@@ -482,7 +482,7 @@ export function ModelPickerModal({
                     type="button"
                     onClick={() => handleSelectModel(m.id)}
                     className={cn(
-                      "ui-select-row flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all",
+                      "ui-select-row model-row flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all",
                       isSelected ? "border-[var(--border-strong)] bg-[var(--dora-blue-soft)] shadow-[var(--shadow-card)]" : "border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]",
                     )}
                     aria-pressed={isSelected}
@@ -494,11 +494,11 @@ export function ModelPickerModal({
                       <Bot size={15} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
+                      <span className="model-row-label flex items-center gap-1.5">
                         <span className="truncate text-[12.5px] font-semibold">{m.label}</span>
                         {isCurrent && <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ background: "var(--bg-elevated)", color: "var(--accent-text)" }}>Current</span>}
                       </span>
-                      {m.label !== m.id && <span className="block truncate font-mono text-[10.5px]" style={{ color: "var(--text-muted)" }}>{m.id}</span>}
+                      {m.label !== m.id && <span className="model-row-id block truncate font-mono text-[10.5px]" style={{ color: "var(--text-muted)" }}>{m.id}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       {m.badge && <span className="hidden rounded-full px-2 py-0.5 text-[9.5px] font-medium sm:inline" style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}>{m.badge}</span>}
@@ -528,7 +528,7 @@ export function ModelPickerModal({
               )}
             </div>
 
-            <div className="shrink-0 space-y-3 border-t px-4 py-4" style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}>
+            <div className="model-picker-footer shrink-0 space-y-3 border-t px-4 py-4" style={{ background: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span
                   className="inline-flex min-w-0 items-center gap-1.5 font-semibold"
