@@ -23,7 +23,7 @@ import { parsePlotSpec, tryCompileMath } from "@/lib/math";
 import {
   classifyFigureFence,
   normalizeLessonMarkdown,
-  sanitizeModelSvg,
+  prepareModelSvg,
 } from "@/lib/lessonFormat";
 import { formatTick, niceTicks, parseChartSpec, parseNetworkSpec, parseSankeySpec, parseScene3dSpec } from "@/lib/diagramSpec";
 import { FigureCard, downloadTextFile, serializeSvg, slugifyTitle } from "@/components/diagrams/FigureCard";
@@ -701,38 +701,32 @@ function MermaidFigureBlock({ code }: { code: string }) {
    4. DRAFTING-BOARD SVG FIGURE BLOCK (```svg) WITH .hl ACCENT HIGHLIGHT
    ============================================================================ */
 function DraftingSvgBlock({ code }: { code: string }) {
-  const cleanSvg = useMemo(() => sanitizeModelSvg(code), [code]);
+  // One pass: repair the markup, drop anything unsafe, re-map the paint into the
+  // theme, and lift `<desc>` into the plate title.
+  const prepared = useMemo(() => prepareModelSvg(code), [code]);
 
-  // `<desc>` is the drawing's caption — the app lifts it into the plate header
-  // instead of leaving every technical figure titled "Figure".
-  const caption = useMemo(() => {
-    const raw = /<desc[^>]*>([\s\S]*?)<\/desc>/i.exec(cleanSvg)?.[1] ?? "";
-    const text = raw
-      .replace(/<[^>]*>/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/\s+/g, " ")
-      .trim();
-    return text.length > 88 ? `${text.slice(0, 85).trim()}…` : text;
-  }, [cleanSvg]);
-
-  if (!cleanSvg) {
+  if (!prepared) {
     return <CopyableCodeBlock lang="svg" code={code} />;
   }
+
+  const { svg, caption } = prepared;
 
   return (
     <FigureCard
       kind="Figure"
       icon={<PenTool size={15} />}
-      title={caption || undefined}
-      copyText={cleanSvg}
-      onDownload={() => downloadTextFile("figure.svg", cleanSvg)}
+      title={caption || "Drawing"}
+      copyText={svg}
+      onDownload={() => downloadTextFile(`${slugifyTitle(caption, "figure")}.svg`, svg)}
     >
       <div className="dora-svg-figure overflow-x-auto" style={{ color: "var(--text-primary)" }}>
         <div
-          className="flex justify-center [&_svg]:h-auto [&_svg]:w-full"
-          dangerouslySetInnerHTML={{ __html: cleanSvg }}
+          role="img"
+          aria-label={caption || "Model-drawn figure"}
+          // Never let a drawing shrink its labels into illegibility on a phone:
+          // the plate scrolls sideways instead of scaling the type down.
+          className="flex min-w-[440px] justify-center [&_svg]:h-auto [&_svg]:max-h-[62vh] [&_svg]:w-full"
+          dangerouslySetInnerHTML={{ __html: svg }}
         />
       </div>
     </FigureCard>

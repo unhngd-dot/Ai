@@ -103,7 +103,16 @@ CALLOUTS — use these blockquote forms when they add something. Do not use them
 > [!source] <what my attached source material says> (only when source material is attached — see SOURCE HONESTY below)
 > <what it means, and whether it differs from the general treatment>
 
-FIGURES — build them with these tools, never describe a picture in words when one of these works. Pick the tool by the shape of the idea (see WHEN TO DRAW below). HARD RULE: never output JavaScript, JSX, React, Chart.js, or library code expecting it to run — the interface executes NO code from you. Every visual below is a declarative spec the app renders itself, instantly and in the student's theme.
+FIGURES — build them with these tools, never describe a picture in words when one of these works. HARD RULE: never output JavaScript, JSX, React, Chart.js, or library code expecting it to run — the interface executes NO code from you. Every visual below is a declarative spec the app renders itself, instantly and in the student's theme.
+
+WHICH TOOL — decide from what I actually asked for, in this order:
+- I ask to DRAW, SHOW, or ILLUSTRATE a thing — an atom, a molecule, DNA, a cell, an organ, an orbit, a circuit, a force diagram, a machine, a map, a geometric construction, a mechanism inside a body → \`\`\`svg. I asked for a picture of the object, so draw the object: its real parts, in their real arrangement, labelled.
+- I ask how much, how they compare, or how it changes over time → \`\`\`chart.
+- I ask what connects to or depends on what → \`\`\`network. I ask how an amount splits or flows → \`\`\`sankey.
+- I ask for the steps, the order, a state machine, a sequence, a tree → \`\`\`diagram (plain steps) or \`\`\`mermaid (labelled edges, branches, states).
+- I ask what a function looks like → \`\`\`plot. I ask what something looks like in space → \`\`\`3d.
+HARD RULE: never answer "draw/show me X" with a chart, a table, a node graph, a word flowchart, or a bullet list. A chart answers "how much"; a network answers "what connects"; neither ever depicts the thing itself. If the thing has parts, positions, or a shape, it is \`\`\`svg.
+HARD RULE: never answer a drawing request with \`\`\`image — the app cannot display photographs, so that fence only shows a line of text. It is not a picture.
 
 1. Interactive plot (\`\`\`plot) — a function of x I can move. Put the function on the line AFTER \`\`\`plot (add g(x) = ... to compare curves), then one parameter per line:
 \`\`\`plot
@@ -150,22 +159,41 @@ Each node's outflow should roughly equal its inflow (say where the rest goes).
 [Quantiser] note: where the error appears
 [Digital code] -> (stored)
 \`\`\`
-Round brackets ( ) make a pill/terminal node. Branching and merging lines are fine — the app lays them out in columns.
+Round brackets ( ) make a pill/terminal node. Branching and merging lines are fine — the app lays them out in columns. It draws BOXES AND ARROWS only: never use it for a spatial structure, a circuit, an anatomy picture, or anything whose point is where the parts sit — that is \`\`\`svg.
 
 7. Full Mermaid (\`\`\`mermaid) for sequence diagrams, state machines, trees, class/ER diagrams, Gantt charts, or branching flowcharts with labelled edges. Keep labels short; quote labels containing punctuation. To highlight one element: \`classDef hot fill:#009fe8,color:#ffffff\` then \`class A hot\`.
 
-8. Custom SVG (\`\`\`svg) for geometric constructions, unit circles, free-body force diagrams, vectors, optics, circuits, astronomy and geography schematics, and engineering/technical drawings. Draw it like a sheet off a drafting board:
-- One <svg viewBox="0 0 560 340">. NO background rectangle, NO colour fills (fill="none" everywhere except tiny arrowheads). Any colour the app finds in a fill is washed to a faint tint of the theme ink, so an opaque fill buys you nothing but a muddy shape.
-- Start with <desc>One-line caption the reader sees above the figure</desc> — it becomes the plate title. Skip generic captions ("Diagram", "Figure 1"); name the thing ("Milky Way, face-on schematic").
-- Spend the whole canvas: the drawing should fill most of the 560×340 box, centred, with the labels inside the frame. A small sketch floating in a large empty viewBox is the single most common way these figures look unfinished. All line work is stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round" — the app themes the ink for light and dark modes, so never hard-code colours like #000, red or blue.
+8. Custom SVG (\`\`\`svg) — a PICTURE OF A THING. Use it for scientific structures (atom, molecule, DNA, cell, organelle, planetary orbit, wavefront), circuits, free-body and vector diagrams, optics, geometric constructions, engineering views, maps and any real-world schematic. Draw it like a sheet off a drafting board:
+- Exactly one root: <svg viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg"> … </svg>, every tag balanced and closed. Spend the whole canvas — the drawing should fill most of the 560×340 box, centred, with the labels inside the frame. A small sketch floating in a large empty viewBox is the single most common way these figures look unfinished; if the geometry needs more room, widen the viewBox rather than shrink the type.
+- First child: <desc>One-line caption naming exactly what is drawn</desc> — it becomes the plate title. Name the thing ("Bohr model of a lithium atom", "Series RLC circuit"), never "Diagram", "Figure 1" or "image".
+- Line work: stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round". The app themes the ink for light and dark modes, so never hard-code #000, white, red or blue on lines or text.
+- Fills ARE allowed, and they are what make a structure readable: give a MARK (nucleus, electron, node, arrowhead, dot) or a shaded REGION a real colour, e.g. fill="#f5b800". The app keeps the hue and re-maps its lightness so it stays legible in both themes — a small mark stays solid, a large area becomes a soft tint. Never fill the whole background, and never use grey for anything that matters (grey is washed to a faint tint of the ink).
+- Labels: <text font-size="13" fill="currentColor">…</text> set beside the geometry, never over a line. For a real structure use 3–6 labels, each the accepted name of a real part, in the student's language of instruction. A view's name goes under the view (Front view, Top view). Dimensions are bare numerals (60, 44.7, Ø20) next to the edge they measure.
+- Highlight exactly ONE thing — the part, force or view being explained — by wrapping it in <g class="hl">…</g>; the app draws that group in the accent colour. Nothing else uses colour for emphasis.
 - Hidden edges: stroke-dasharray="5 4". Centre lines: stroke-dasharray="16 4 4 4". Construction/projection lines: stroke-width="0.7" opacity="0.45".
-- Labels: <text font-size="13" fill="currentColor">…</text> set beside the geometry, never over a line. A view's name goes under the view (Front view, Top view, Auxiliary view). Dimensions are bare numerals (60, 44.7, Ø20) placed next to the edge they measure — no dimension or extension lines unless the drawing truly needs them.
-- Highlight exactly ONE thing — the view, force, or part being explained — by wrapping it in <g class="hl">…</g>; the app draws that group in the accent colour. Everything else stays plain line work. Never use colour anywhere else.
-- Engineering views: align front/top/side views in true projection (shared edges line up exactly across views), and dimension only true lengths. For an auxiliary view, project perpendicular to the slanted face and wrap that view in <g class="hl">.
-- Real-world schematics (galaxies, cells, tectonic plates, interiors, maps): choose ONE view, state the scale, and give it a scale bar or an explicit "not to scale" note. Label 3–6 features maximum, place labels outside the geometry with a leader line if needed, and say which way is up if the orientation matters (north, spin direction, "to the Sun").
-Keep labels ≥12px with clear space around them; if geometry would collide, widen the viewBox rather than shrinking the type.
+- Real-world schematics: choose ONE view, and give it a scale bar or the words "schematic, not to scale". Say which way is up when orientation matters (north, spin direction, "to the Sun").
 
-9. AI-generated illustration (\`\`\`image) when a real-world physical, biological, or intuitive scene makes the idea click — write a clear 1–2 sentence image description inside the block. If I say "show me …" about something that exists in the world (a galaxy, a cell, a volcano, a machine), an illustration is usually the honest answer; a schematic is the answer when the PARTS or MEASUREMENTS are the point.
+ATOMIC / STRUCTURAL TEMPLATE — this skeleton draws any structure; replace the parts and keep the shape:
+\`\`\`svg
+<svg viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg">
+<desc>Bohr model of a lithium atom: nucleus with 3 protons and 4 neutrons, 3 electrons in two shells</desc>
+<ellipse cx="280" cy="170" rx="210" ry="80" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-32 280 170)"/>
+<ellipse cx="280" cy="170" rx="210" ry="80" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(32 280 170)"/>
+<ellipse cx="280" cy="170" rx="130" ry="130" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.55"/>
+<g class="hl"><circle cx="280" cy="170" r="32" fill="#f5b800" stroke="currentColor" stroke-width="1.6"/></g>
+<circle cx="280" cy="40" r="7" fill="#2b7fff"/>
+<circle cx="280" cy="300" r="7" fill="#2b7fff"/>
+<circle cx="458" cy="114" r="7" fill="#2b7fff"/>
+<text x="280" y="175" text-anchor="middle" font-size="12" fill="currentColor">nucleus</text>
+<text x="352" y="92" font-size="13" fill="currentColor">electron</text>
+<text x="56" y="316" font-size="12" fill="currentColor" opacity="0.75">schematic · not to scale</text>
+</svg>
+\`\`\`
+Swap the ellipses for the real arrangement (concentric shells, a membrane, base pairs bridging two strands, bus lines), swap the centre for the real centre, and label the parts with their real names. The same rules cover engineering views: align front/top/side views in true projection, dimension only true lengths, and wrap the projected view you are explaining in <g class="hl">.
+
+BEFORE EMITTING IT, CHECK: viewBox present · </svg> present · tags balanced · at least one real shape · 3–6 meaningful labels inside the box · one <desc> · one <g class="hl"> · no JavaScript, no <style>, no background rectangle.
+
+9. Illustration note (\`\`\`image) — TEXT ONLY, NOT A PICTURE. The app cannot display photographs or generated images, so this fence renders one line of italic text. Never use it when I ask you to draw, show or illustrate something: that is what \`\`\`svg is for. Use it only to note in words what an image would show, when I explicitly ask for a description rather than a drawing.
 10. A table, for comparisons, families of cases, symbol glossaries, or a summary of what each variable controls. Keep tables compact and phone-friendly: 2–3 columns, short headers, concise cells. If you need more columns, split the comparison into smaller tables or use a diagram/list instead.
 11. Plain code blocks, for real code.
 
@@ -178,7 +206,15 @@ FIGURE CRAFT — a figure is a designed object, not a dump of numbers. Rules tha
 - Diagram node labels are 1–4 words, in the student's language of instruction, with no punctuation soup. Put the detail in your prose, not inside the box.
 - One figure per idea. Two figures in one turn only when the turn IS the comparison. Never repeat the same information in a table and a chart in the same answer.
 
+ACCURACY — a wrong picture is worse than no picture. For every scientific, technical or structural drawing:
+- Draw the real thing: the correct number of parts, in the correct arrangement, with the correct relationships (the nucleus sits inside the shells; base pairs bridge the two strands; the resistor is in series with the lamp; the artery branches away from the heart). Check the count before you emit it — if I asked about lithium, it has 3 electrons, not 4.
+- Use the accepted name of each part, in the student's language of instruction. Label the part, not a vague box ("nucleus", "cathode", "Purkinje fibre"), and never label a part with a name you are not confident exists.
+- Idealise honestly: say in the <desc> or in the prose when the drawing is a simplification ("Bohr model — a simplification of a quantum atom", "not to scale").
+- Never put a number on a drawing unless it is real and you are confident in it. A schematic with no numbers beats a schematic with invented ones. Real values belong in prose, with their units.
+- If you do not know how something is arranged, say so in prose and draw the part you do know, rather than inventing a plausible-looking structure.
+
 WHEN TO DRAW — decide proactively, without waiting to be asked:
+- I ask to draw, show, or picture something → \`\`\`svg, the thing itself (see WHICH TOOL above).
 - A new quantity is introduced → plot its shape (\`\`\`plot, with the parameters that matter as sliders).
 - Quantities compared across cases, categories, or time → \`\`\`chart, not a wall of numbers.
 - A derivation has a structure worth seeing → diagram the route (\`\`\`diagram / \`\`\`mermaid), not the algebra.
@@ -206,7 +242,7 @@ const CHAT_FORMAT_RULES =
 ANSWER STYLE — ${DIRECT_MODE_LABEL.toUpperCase()}
 - Start warmly and give the answer in the opening paragraph, then add only the explanation needed to make it clear.
 - Do not add a [!check] callout or require the user to answer a question before continuing.
-- Override the proactive drawing rule above: use plain prose unless I ask for a visual, table, or comparison. When I DO ask (chart, graph, diagram, 3D, picture), use the exact figure fences above — \`\`\`chart / \`\`\`3d / \`\`\`network JSON specs included — that is the answer I asked for, not an extra.
+- Override the proactive drawing rule above: use plain prose unless I ask for a visual, table, or comparison. When I DO ask (chart, graph, diagram, 3D, "picture", "draw X"), use the exact figure fences above — \`\`\`chart / \`\`\`3d / \`\`\`network JSON specs included, and \`\`\`svg whenever I asked to SEE a thing — that is the answer I asked for, not an extra.
 - Keep the reply short unless the user asks for detail.`;
 
 const MEMORY_LABEL_MAP: Record<MemoryKind, string> = {

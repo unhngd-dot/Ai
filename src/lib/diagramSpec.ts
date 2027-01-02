@@ -1,3 +1,5 @@
+import { tryCompileMath } from "./math";
+
 /**
  * Declarative diagram specs — the Claude-Artifacts equivalent for Doraemon.
  *
@@ -46,9 +48,10 @@ function asNumber(v: unknown): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
-function asNumberArray(v: unknown): number[] {
+/** Map a row of values keeping its LENGTH — positions must not shift. */
+function asNumberRow(v: unknown): number[] {
   if (!Array.isArray(v)) return [];
-  return v.map(asNumber).filter((n) => Number.isFinite(n));
+  return v.map((raw) => asNumber(raw));
 }
 
 /**
@@ -124,6 +127,7 @@ export function parseChartSpec(raw: string): ChartSpec | null {
         : [];
 
   const series: ChartSeries[] = seriesRaw
+    .slice(0, 8)
     .map((entry, i) => {
       const rec = asRecord(entry);
       if (!rec) return null;
@@ -148,27 +152,37 @@ export function parseChartSpec(raw: string): ChartSpec | null {
         }
         return pts.length ? { name, data: pts.map((p) => p[1]), points: pts, color } : null;
       }
-      const data = asNumberArray(rec.data ?? rec.values ?? rec.numbers);
-      return data.length ? { name, data, color } : null;
+      // Keep the row's LENGTH: dropping a bad value would shift every point
+      // after it onto the wrong category. A bad value becomes 0; a row with no
+      // usable number at all is dropped.
+      const row = asNumberRow(rec.data ?? rec.values ?? rec.numbers);
+      if (row.length === 0 || !row.some(Number.isFinite)) return null;
+      return { name, data: row.map((n) => (Number.isFinite(n) ? n : 0)), color };
     })
     .filter((s): s is ChartSeries => s !== null);
 
   // Single-series shorthand: {"labels":[...],"data":[1,2,3]}
   if (!series.length && Array.isArray(obj.data)) {
-    const data = asNumberArray(obj.data);
-    if (data.length) {
-      series.push({ name: asString(obj.name, "Value"), data, color: CHART_PALETTE[0] });
+    const row = asNumberRow(obj.data);
+    if (row.some(Number.isFinite)) {
+      series.push({
+        name: asString(obj.name, "Value"),
+        data: row.map((n) => (Number.isFinite(n) ? n : 0)),
+        color: CHART_PALETTE[0],
+      });
     }
   }
 
   if (!series.length) return null;
 
-  const allLabels =
-    labels.length >= Math.max(...series.map((s) => (s.points ? s.points.length : s.data.length)))
-      ? labels
-      : series[0].points
-        ? series[0].points.map((_, i) => String(i + 1))
-        : Array.from({ length: series[0].data.length }, (_, i) => String(i + 1));
+  // Categories are driven by the LONGEST series: extra labels become empty
+  // slots, missing ones get numbered, so bars/lines/points never land on the
+  // wrong tick. Capped so a 60-point dump cannot turn into an unreadable strip.
+  const longest = Math.min(
+    24,
+    Math.max(0, ...series.map((s) => (s.points ? s.points.length : s.data.length)))
+  );
+  const allLabels = Array.from({ length: longest }, (_, i) => labels[i] ?? String(i + 1));
 
   return {
     title: asString(obj.title, ""),
@@ -280,21 +294,31 @@ export function parseNetworkSpec(raw: string): NetworkSpec | null {
       }
     }
     const links: NetworkLink[] = [];
+    const seenLinks = new Set<string>();
     for (const entry of linksRaw) {
       const rec = asRecord(entry);
       if (!rec) continue;
       const source = asString(rec.source, asString(rec.from, ""));
       const target = asString(rec.target, asString(rec.to, ""));
-      if (!source || !target) continue;
+      // A self-link has nowhere to draw, and a repeated link doubles the ink.
+      if (!source || !target || source === target) continue;
       addNode({ id: source, label: source, group: "" });
       addNode({ id: target, label: target, group: "" });
       const value = asNumber(rec.value ?? rec.weight);
-      links.push({ source, target, label: asString(rec.label, ""), value: Number.isFinite(value) ? value : 1 });
+      const label = asString(rec.label, "");
+      const key = `${source} ${target} ${label}`;
+      if (seenLinks.has(key)) continue;
+      seenLinks.add(key);
+      links.push({ source, target, label, value: Number.isFinite(value) ? value : 1 });
+      if (links.length >= 60) break;
     }
-    if (nodes.length >= 2 && links.length >= 1) {
-      return { title: asString(obj.title, ""), nodes, links };
-    }
-    return nodes.length >= 2 ? { title: asString(obj.title, ""), nodes, links } : null;
+    if (nodes.length < 2) return null;
+    // A wall of nodes reads as noise: keep the first 32 and only the links that
+    // still connect them, so the figure stays legible instead of a hairball.
+    const trimmed = nodes.slice(0, 32);
+    const keep = new Set(trimmed.map((n) => n.id));
+    const keptLinks = links.filter((l) => keep.has(l.source) && keep.has(l.target));
+    return { title: asString(obj.title, ""), nodes: trimmed, links: keptLinks };
   }
 
   // Line shorthand: `A -> B : label` / `A => B`
@@ -329,15 +353,25 @@ export interface SankeySpec {
   links: NetworkLink[];
 }
 
-/** Sankey reuses the network parser — every link just needs a positive value. */
+/**
+ * Sankey reuses the network parser — every link just needs a positive value.
+ * A flow with no quantity, or one that loops back on itself, has no ribbon
+ * width and no topological order, so it is dropped rather than drawn wrong.
+ */
 export function parseSankeySpec(raw: string): SankeySpec | null {
   const net = parseNetworkSpec(raw);
-  if (!net || !net.links.some((l) => l.value > 0)) return null;
-  return {
-    title: net.title,
-    nodes: net.nodes.map((n) => ({ id: n.id, label: n.label })),
-    links: net.links.filter((l) => l.value > 0),
-  };
+  if (!net) return null;
+  const links = net.links.filter((l) => l.value > 0 && l.source !== l.target);
+  if (!links.length) return null;
+  // Feed the layout only the nodes the surviving flows actually use.
+  const used = new Set<string>();
+  for (const l of links) {
+    used.add(l.source);
+    used.add(l.target);
+  }
+  const nodes = net.nodes.filter((n) => used.has(n.id));
+  if (nodes.length < 2) return null;
+  return { title: net.title, nodes: nodes.map((n) => ({ id: n.id, label: n.label })), links };
 }
 
 /* ---------------------------------------------------------------------- 3d */
@@ -378,6 +412,26 @@ function asRange(v: unknown, fallback: [number, number]): [number, number] {
   return fallback;
 }
 
+/**
+ * Compile-and-probe a model-written expression. `tryCompileMath` only accepts
+ * the maths grammar (no statements, no assignments, no identifiers outside the
+ * function table), so this doubles as the safety check: an expression that does
+ * not evaluate with the renderer's own variables never reaches the scene.
+ */
+function isEvaluatable(expr: string, keys: string[]): boolean {
+  const fn = tryCompileMath(expr);
+  if (!fn) return false;
+  return [0, 1, 0.5, -1].some((t) => {
+    const vars: Record<string, number> = {};
+    for (const k of keys) vars[k] = t;
+    try {
+      return Number.isFinite(fn(vars));
+    } catch {
+      return false;
+    }
+  });
+}
+
 const SHAPE_ALIASES: Record<string, string> = {
   cube: "box",
   ball: "sphere",
@@ -409,7 +463,7 @@ export function parseScene3dSpec(raw: string): Scene3dSpec | null {
 
   let surface: Scene3dSpec["surface"] = null;
   const surfRec = asRecord(obj.surface);
-  if (surfRec && typeof surfRec.fn === "string" && surfRec.fn.trim()) {
+  if (surfRec && typeof surfRec.fn === "string" && surfRec.fn.trim() && isEvaluatable(surfRec.fn, ["x", "y"])) {
     surface = {
       fn: surfRec.fn.trim(),
       color: asString(surfRec.color, "#009fe8"),
@@ -421,7 +475,13 @@ export function parseScene3dSpec(raw: string): Scene3dSpec | null {
 
   let curve: Scene3dSpec["curve"] = null;
   const curveRec = asRecord(obj.curve) ?? asRecord(obj.path);
-  if (curveRec && typeof curveRec.x === "string") {
+  const curveOk =
+    !!curveRec &&
+    typeof curveRec.x === "string" &&
+    isEvaluatable(curveRec.x, ["t"]) &&
+    (curveRec.y === undefined || (typeof curveRec.y === "string" && isEvaluatable(curveRec.y, ["t"]))) &&
+    (curveRec.z === undefined || (typeof curveRec.z === "string" && isEvaluatable(curveRec.z, ["t"])));
+  if (curveRec && curveOk && typeof curveRec.x === "string") {
     curve = {
       x: curveRec.x,
       y: typeof curveRec.y === "string" ? curveRec.y : "sin(t)",

@@ -232,10 +232,39 @@ button:not(:disabled) {
   background-position: -1px -1px;
 }
 
-.dora-svg-figure .hl,
-.dora-svg-figure .hl * {
+.dora-svg-figure .hl {
   color: var(--dora-blue);
+}
+
+/* Highlighted line work takes the accent — including strokes the model left
+   out (SVG's default stroke is none) and strokes it set to the theme ink.
+   Text is excluded: stroking a label turns it into a blue smear. */
+.dora-svg-figure .hl *:not(text):not(tspan) {
   stroke: var(--dora-blue);
+}
+
+.dora-svg-figure .hl *:not(text):not(tspan)[stroke="currentColor"] {
+  stroke: var(--dora-blue);
+}
+
+/* …unless the model deliberately drew an edge with no outline. */
+.dora-svg-figure .hl [stroke="none"] {
+  stroke: none;
+}
+
+/* A highlighted label or an highlighted ink fill reads as accent, not as ink. */
+.dora-svg-figure .hl text,
+.dora-svg-figure .hl tspan {
+  fill: var(--dora-blue);
+}
+
+.dora-svg-figure .hl [fill="currentColor"] {
+  fill: var(--dora-blue);
+}
+
+.dora-svg-figure .hl [fill="currentColor"][fill-opacity] {
+  fill: var(--dora-blue);
+  fill-opacity: 0.24;
 }
 
 /* Claude-style figure cards: crisp themed SVG text everywhere */

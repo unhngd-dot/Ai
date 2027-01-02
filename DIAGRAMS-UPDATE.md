@@ -49,5 +49,49 @@ showcase page renders one of every figure type.
 - `src/lib/diagramDemo.ts` + `src/App.tsx` — `?demo=diagrams` showcase
 - `src/index.css` — figure typography tweaks
 
-Verified: `npm run typecheck`, `npm test` (30 passed), `npm run build`, and a
-headless-browser pass over every figure in light + dark themes.
+## Reliability pass — why "draw an atom" came back wrong
+
+Three separate faults combined to make a plain drawing request produce an
+unrelated or broken visual:
+
+1. **Routing.** `classifyFigureFence` bailed out on any fence language that was
+   not on its hardcoded list *before* it looked at the body, so ` ```atom `,
+   ` ```html ` and ` ```xml ` holding a real drawing fell through to a raw code
+   block — while ` ```diagram ` holding a mermaid program, or ` ```graph `
+   holding flow lines, went to the wrong plate. The system prompt also had no
+   rule mapping "draw/show me a thing" onto a tool, so the model reached for
+   ` ```chart ` / ` ```network ` / ` ```diagram ` (a bar chart of ionisation
+   energies, a force-directed graph of the word "atom") or for ` ```image `,
+   which this app can only render as one line of italic text.
+2. **Paint.** `normalizeSvgInk` flattened *every* literal fill to a 12% ghost of
+   the theme ink. An atom's nucleus and electrons are filled marks, so they
+   literally vanished; only the orbit ellipses survived. The `.hl` rule also
+   forced a stroke onto every descendant, including `<text>`, which turned
+   highlighted labels into blue smears.
+3. **Validation.** Nothing checked that a drawing had a `viewBox`, a closing
+   `</svg>`, or any geometry, and chart categories were derived from
+   `labels.length` rather than the longest series, so a short label list
+   silently truncated the data and a long one invented empty categories.
+
+What changed:
+
+- `src/lib/lessonFormat.ts` — content-first classification (body beats a wrong
+  label, but only inside a figure fence so a lesson *quoting* markup stays
+  source code), a `validateSvgFigure` repair pass (viewBox, xmlns, truncated
+  tail, caption, geometry), and a rewritten `normalizeSvgInk` that re-maps
+  chromatic fills into a band legible on both themes, keeps small marks solid,
+  washes only real areas, and never touches a label.
+- `src/lib/diagramSpec.ts` — category/data alignment, ragged-row tolerance,
+  network de-duplication and caps, acyclic sankey links, and a compile-and-probe
+  check that rejects any `surface.fn` / `curve` expression the maths evaluator
+  cannot actually evaluate.
+- `src/lib/prompt.ts` — a `WHICH TOOL` decision table, a hard rule that a
+  drawing request is never answered with a chart/table/graph/flowchart or with
+  ` ```image `, a full atom/structure ` ```svg ` template, an `ACCURACY` block
+  (real part counts, accepted names, honest idealisation, no invented numbers)
+  and a pre-emit checklist.
+- `src/components/MarkdownLesson.tsx` + `src/index.css` — the plate takes its
+  title from `<desc>`, keeps labels legible on a phone by scrolling instead of
+  shrinking, and `.hl` highlights accent the geometry without stroking text.
+
+Verified: `npm run typecheck`, `npm test` (98 passed), `npm run build`.
