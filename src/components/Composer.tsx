@@ -36,7 +36,7 @@ export function Composer({
   attachments,
   onAttachmentsChange,
   onFocusChange,
-  placeholder = "Ask Doraemon anything, or drop your course notes…",
+  placeholder = "Ask anything, or add your notes…",
   compact = false,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
