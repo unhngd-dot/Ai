@@ -1,5 +1,4 @@
 import { speakAsDoraemon, stopDoraemonSpeech } from "../utils/doraemonVoice";
-import { toSpeechText } from "../lib/speechText";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
@@ -601,33 +600,18 @@ export function DoraemonApp() {
     }
   };
 
-  const speakMessage = async (m: ChatMessage) => {
+  const speakMessage = (m: ChatMessage) => {
     if (speakingId === m.id) {
       stopDoraemonSpeech();
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
       setSpeakingId(null);
       return;
     }
-    stopDoraemonSpeech();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
     setSpeakingId(m.id);
-    try {
-      await speakAsDoraemon(m.content, () => setSpeakingId(null));
-    } catch {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        setSpeakingId(null);
-        return;
-      }
-      const clean = toSpeechText(m.content);
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.rate = 0.98;
-      utter.onend = () => setSpeakingId(null);
-      window.speechSynthesis.speak(utter);
-    }
+    void speakAsDoraemon(
+      m.content,
+      () => setSpeakingId(null),
+      (message) => showToast(message),
+    );
   };
 
   const activeStudyTitle = useMemo(
