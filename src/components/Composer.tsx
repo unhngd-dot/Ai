@@ -117,7 +117,7 @@ export function Composer({
   const canSend = (value.trim().length > 0 || attachments.length > 0) && !streaming;
 
   return (
-    <div className="composer-shell mx-auto w-full max-w-[52rem]">
+    <div className="composer-shell mx-auto w-full max-w-[46rem]">
       <div
         className={cn("composer-surface group relative border", expanded && "composer-surface-expanded")}
       >
