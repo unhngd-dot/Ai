@@ -9,6 +9,7 @@ import {
   Compass,
   Copy,
   Code2,
+  FileText,
   KeyRound,
   Maximize2,
   Minimize2,
@@ -61,6 +62,15 @@ import type {
   WorkspaceSettings,
 } from "@/lib/types";
 import { cn, uid } from "@/lib/cn";
+import {
+  DEMO_MEMORY,
+  DEMO_MESSAGES,
+  DEMO_SETTINGS,
+  DEMO_SOURCES,
+  DEMO_STUDIES,
+  DEMO_STUDY_ID,
+  getDemoReply,
+} from "@/lib/demoData";
 
 const STARTER_CARDS = [
   {
@@ -127,10 +137,20 @@ const COMPANION_STATUS: Record<
   },
 };
 
-export function DoraemonApp() {
-  const initialData = useMemo(() => loadLocalWorkspace(), []);
+export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
+  const initialData = useMemo(
+    () =>
+      demoMode
+        ? {
+            settings: DEMO_SETTINGS,
+            studies: DEMO_STUDIES,
+            memory: DEMO_MEMORY,
+          }
+        : loadLocalWorkspace(),
+    [demoMode]
+  );
 
-  const [booting, setBooting] = useState(true);
+  const [booting, setBooting] = useState(!demoMode);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
   );
@@ -139,13 +159,20 @@ export function DoraemonApp() {
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [modelPickerNotice, setModelPickerNotice] = useState<string | null>(null);
 
-  // LocalStorage-Backed Workspace State
+  // LocalStorage-Backed Workspace State (React-only in demo mode)
   const [settings, setSettings] = useState<WorkspaceSettings>(initialData.settings);
   const [studies, setStudies] = useState<StudySummary[]>(initialData.studies);
-  const [activeStudyId, setActiveStudyId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [sources, setSources] = useState<SourceDocument[]>([]);
+  const [activeStudyId, setActiveStudyId] = useState<string | null>(
+    demoMode ? DEMO_STUDY_ID : null
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    demoMode ? DEMO_MESSAGES[DEMO_STUDY_ID] : []
+  );
+  const [sources, setSources] = useState<SourceDocument[]>(demoMode ? DEMO_SOURCES : []);
   const [memory, setMemory] = useState<MemoryItem[]>(initialData.memory);
+  const [demoDetails, setDemoDetails] = useState<Record<string, ChatMessage[]>>(
+    demoMode ? DEMO_MESSAGES : {}
+  );
 
   // Composer & Streaming State
   const [draft, setDraft] = useState("");
@@ -196,13 +223,15 @@ export function DoraemonApp() {
   }, []);
 
   const syncFromStorage = useCallback(() => {
+    if (demoMode) return;
     const fresh = loadLocalWorkspace();
     setSettings(fresh.settings);
     setStudies(fresh.studies);
     setMemory(fresh.memory);
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
+    if (demoMode) return;
     let active = true;
     void hydrateBrowserKeys().then(() => {
       if (active) syncFromStorage();
@@ -210,7 +239,7 @@ export function DoraemonApp() {
     return () => {
       active = false;
     };
-  }, [syncFromStorage]);
+  }, [syncFromStorage, demoMode]);
 
   useEffect(() => {
     const el = scrollerRef.current;
@@ -254,7 +283,7 @@ export function DoraemonApp() {
   }, []);
 
   const activeProvider = useMemo(() => getProvider(settings.providerId), [settings.providerId]);
-  const hasActiveKey = Boolean(
+  const hasActiveKey = demoMode || Boolean(
     !activeProvider.needsKey || settings.configuredProviders[activeProvider.id]?.hasKey
   );
 
@@ -293,9 +322,13 @@ export function DoraemonApp() {
   }, [streamingPhase, justCelebrated, awaitingCheckpoint, idleSleepy, composerFocused]);
 
   const updateSettings = useCallback((patch: Record<string, unknown>) => {
+    if (demoMode) {
+      setSettings((prev) => ({ ...prev, ...patch }) as WorkspaceSettings);
+      return;
+    }
     const next = saveLocalSettings(patch);
     setSettings(next);
-  }, []);
+  }, [demoMode]);
 
   const handleNewChat = useCallback(() => {
     abortRef.current?.abort();
@@ -338,23 +371,50 @@ export function DoraemonApp() {
     setAtBottom(true);
     setJustCelebrated(false);
 
+    if (demoMode) {
+      setMessages(demoDetails[id] ?? []);
+      setSources(id === DEMO_STUDY_ID ? DEMO_SOURCES : []);
+      setMode(
+        DEMO_STUDIES.find((s) => s.id === id)?.mode ?? "understanding"
+      );
+      return;
+    }
+
     const detail = getLocalStudyDetail(id);
     if (detail) {
       setMessages(detail.messages ?? []);
       setSources(detail.sources ?? []);
       setMode(detail.mode ?? "understanding");
     }
-  }, []);
+  }, [demoMode, demoDetails]);
 
   const handleTogglePin = (id: string, nextPinned: boolean) => {
+    if (demoMode) {
+      setStudies((prev) => prev.map((s) => (s.id === id ? { ...s, pinned: nextPinned } : s)));
+      return;
+    }
     setStudies(updateLocalStudy(id, { pinned: nextPinned }));
   };
 
   const handleRenameStudy = (id: string, title: string) => {
+    if (demoMode) {
+      setStudies((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)));
+      return;
+    }
     setStudies(updateLocalStudy(id, { title }));
   };
 
   const handleDeleteStudy = (id: string) => {
+    if (demoMode) {
+      setStudies((prev) => prev.filter((s) => s.id !== id));
+      setDemoDetails((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      if (activeStudyId === id) handleNewChat();
+      return;
+    }
     const nextList = deleteLocalStudy(id);
     setStudies(nextList);
     setMemory(loadLocalWorkspace().memory);
@@ -362,6 +422,131 @@ export function DoraemonApp() {
       handleNewChat();
     }
   };
+
+  // Local-only simulated reply for `?demo=app` — never calls an API or touches storage.
+  const sendDemoMessage = useCallback(
+    async (overridePrompt?: string, regenerate = false) => {
+      const current: ChatMessage[] =
+        demoDetails[activeStudyId ?? ""] ?? (activeStudyId ? messages : []);
+
+      // Regenerating replaces the trailing answer instead of appending a turn.
+      const history = [...current];
+      if (regenerate) {
+        while (history.length > 0 && history[history.length - 1].role === "assistant") {
+          history.pop();
+        }
+      }
+      const lastUserPrompt = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
+      const text = (regenerate ? lastUserPrompt : (overridePrompt ?? draft)).trim();
+      if ((!text && attachments.length === 0) || streaming) return;
+
+      if (!regenerate) {
+        setDraft("");
+        setAttachments([]);
+      }
+
+      const studyId = activeStudyId ?? `demo-study-${uid("local")}`;
+      if (!activeStudyId) {
+        setStudies((prev) => [
+          {
+            ...DEMO_STUDIES[0],
+            id: studyId,
+            title: text.length > 54 ? `${text.slice(0, 51).trim()}…` : text || "New study",
+            topic: text || "New study",
+            mode,
+            pinned: false,
+            messageCount: 0,
+            sourceCount: 0,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+      }
+
+      const base: ChatMessage[] = studyId === activeStudyId ? history : current;
+      const nowIso = new Date().toISOString();
+      const userMsg: ChatMessage = {
+        id: uid("demo_u"),
+        studyId,
+        role: "user",
+        content: text,
+        model: settings.modelId,
+        attachments: regenerate ? [] : attachments,
+        stats: null,
+        createdAt: nowIso,
+      };
+      const nextTurn = regenerate ? [...base] : [...base, userMsg];
+      const assistantId = uid("demo_a");
+      const placeholder: ChatMessage = {
+        id: assistantId,
+        studyId,
+        role: "assistant",
+        content: "",
+        model: settings.modelId,
+        attachments: [],
+        stats: null,
+        createdAt: nowIso,
+        streaming: true,
+      };
+
+      setActiveStudyId(studyId);
+      setMessages([...nextTurn, placeholder]);
+      setStreaming(true);
+      setStreamingPhase("thinking");
+      setAtBottom(true);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const reply = getDemoReply(text || "course notes");
+      const chunks = reply.match(/\S+\s*/g) ?? [reply];
+      let acc = "";
+
+      try {
+        await new Promise((r) => setTimeout(r, 420));
+        if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+        setStreamingPhase("writing");
+        for (let i = 0; i < chunks.length; i += 6) {
+          if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError");
+          acc += chunks.slice(i, i + 6).join("");
+          const snapshot = acc;
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantId ? { ...m, content: snapshot } : m))
+          );
+          await new Promise((r) => setTimeout(r, 16));
+        }
+        const finalMsg: ChatMessage = {
+          ...placeholder,
+          content: reply,
+          streaming: false,
+          stats: { ms: 1180, tokens: 342, mode, provider: settings.providerId },
+        };
+        setMessages((prev) => prev.map((m) => (m.id === assistantId ? finalMsg : m)));
+        setDemoDetails((prev) => ({ ...prev, [studyId]: [...nextTurn, finalMsg] }));
+        setStudies((prev) =>
+          prev.map((s) =>
+            s.id === studyId
+              ? { ...s, messageCount: (s.messageCount || 0) + 2, updatedAt: nowIso }
+              : s
+          )
+        );
+        setJustCelebrated(true);
+        setTimeout(() => setJustCelebrated(false), 2600);
+      } catch {
+        const stopped: ChatMessage = {
+          ...placeholder,
+          content: acc.trim() || "*Stopped.*",
+          streaming: false,
+        };
+        setMessages((prev) => prev.map((m) => (m.id === assistantId ? stopped : m)));
+        setDemoDetails((prev) => ({ ...prev, [studyId]: [...nextTurn, stopped] }));
+      } finally {
+        setStreaming(false);
+        setStreamingPhase(null);
+      }
+    },
+    [activeStudyId, attachments, demoDetails, draft, messages, mode, settings.modelId, settings.providerId, streaming]
+  );
 
   // Pure Client-Side AI Streaming + LocalStorage Persistence
   const sendMessage = useCallback(
@@ -375,6 +560,11 @@ export function DoraemonApp() {
       const effectiveMode = overrideMode ?? mode;
 
       if ((!text && attachments.length === 0 && !isRegenerate) || streaming) return;
+
+      if (demoMode) {
+        await sendDemoMessage(overridePrompt, isRegenerate);
+        return;
+      }
 
       // Ensure encrypted key vault is hydrated so post-modal auto-send or early sends always see saved keys
       await hydrateBrowserKeys();
@@ -540,27 +730,56 @@ export function DoraemonApp() {
         setStreamingPhase(null);
       }
     },
-    [activeStudyId, attachments, draft, mode, streaming, syncFromStorage]
+    [activeStudyId, attachments, demoMode, draft, mode, sendDemoMessage, streaming, syncFromStorage]
   );
 
   // LocalStorage Memory & Course Notes Handlers
   const handleAddMemory = (kind: MemoryKind, text: string) => {
+    if (demoMode) {
+      const item: MemoryItem = {
+        id: uid("demo_mem"),
+        studyId: activeStudyId,
+        kind,
+        text,
+        source: "student",
+        settled: false,
+        reviews: 0,
+        nextReviewAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      };
+      setMemory((prev) => [item, ...prev]);
+      showToast("Saved to 4D Pocket Memory!");
+      return;
+    }
     const item = addLocalMemoryItem({ studyId: activeStudyId, kind, text });
     setMemory((prev) => [item, ...prev]);
     showToast("Saved to 4D Pocket Memory!");
   };
 
   const handleToggleMemorySettled = (id: string, settled: boolean) => {
-    updateLocalMemoryItem(id, { settled, markReviewed: true });
+    if (!demoMode) updateLocalMemoryItem(id, { settled, markReviewed: true });
     setMemory((prev) => prev.map((m) => (m.id === id ? { ...m, settled } : m)));
   };
 
   const handleDeleteMemory = (id: string) => {
-    deleteLocalMemoryItem(id);
+    if (!demoMode) deleteLocalMemoryItem(id);
     setMemory((prev) => prev.filter((m) => m.id !== id));
   };
 
   const handleAddSource = (title: string, content: string) => {
+    if (demoMode) {
+      const doc: SourceDocument = {
+        id: uid("demo_src"),
+        studyId: activeStudyId ?? DEMO_STUDY_ID,
+        title,
+        content,
+        charCount: content.length,
+        createdAt: new Date().toISOString(),
+      };
+      setSources((prev) => [doc, ...prev]);
+      showToast(`Attached "${title}" locally!`);
+      return;
+    }
     let targetStudyId = activeStudyId;
     if (!targetStudyId) {
       const created = createLocalStudy({ title, topic: title, mode });
@@ -576,12 +795,16 @@ export function DoraemonApp() {
 
   const handleDeleteSource = (sourceId: string) => {
     if (!activeStudyId) return;
-    deleteLocalSourceDoc(activeStudyId, sourceId);
+    if (!demoMode) deleteLocalSourceDoc(activeStudyId, sourceId);
     setSources((prev) => prev.filter((s) => s.id !== sourceId));
-    setStudies(loadLocalWorkspace().studies);
+    if (!demoMode) setStudies(loadLocalWorkspace().studies);
   };
 
   const handleExportBackup = () => {
+    if (demoMode) {
+      showToast("Preview mode — export is disabled in the demo.");
+      return;
+    }
     const json = exportWorkspaceBackup();
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -594,6 +817,10 @@ export function DoraemonApp() {
   };
 
   const handleImportBackup = async (file: File) => {
+    if (demoMode) {
+      showToast("Preview mode — import is disabled in the demo.");
+      return;
+    }
     try {
       const text = await file.text();
       const next = importWorkspaceBackup(text);
@@ -636,7 +863,7 @@ export function DoraemonApp() {
       className="fixed inset-0 isolate flex h-dvh w-screen overflow-hidden antialiased transition-colors duration-200"
     >
       {/* Ambient aurora art direction — fixed behind the whole app */}
-      <div className="aurora-backdrop animate-aurora-drift" aria-hidden="true" />
+      <div className="aurora-backdrop" aria-hidden="true" />
       <div
         className="app-workspace relative z-10 flex h-full w-full overflow-hidden"
         style={{
@@ -677,9 +904,9 @@ export function DoraemonApp() {
 
         {/* Main Center Full-Screen Workspace */}
         <main className="app-stage relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Top Bar — frosted glass with a gradient hairline */}
+          {/* Top Bar — quiet, single-row navigation */}
           <header
-            className="app-header glass relative z-20 shrink-0 border-b"
+            className="app-header relative z-20 shrink-0 border-b"
             style={{
               borderColor: "var(--border-subtle)",
               paddingTop: "var(--safe-top)",
@@ -740,16 +967,27 @@ export function DoraemonApp() {
 
                 {!isNewChat && activeStudyTitle && (
                   <span
-                    className="hidden max-w-[260px] truncate text-[13px] lg:inline"
-                    style={{ color: "var(--text-muted)" }}
+                    className="hidden max-w-[240px] truncate border-l pl-3 text-[12.5px] lg:inline"
+                    style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                   >
-                    · {activeStudyTitle}
+                    {activeStudyTitle}
                   </span>
                 )}
               </div>
 
-              {/* Right Controls: Fullscreen + Dark Mode + 4D Pocket */}
+              {/* Right Controls: Preview badge + Fullscreen + Theme + 4D Pocket */}
               <div className="app-header-actions flex shrink-0 items-center gap-1.5">
+                {demoMode && (
+                  <a
+                    href="/?demo=live"
+                    title="Exit the demo and open the real workspace"
+                    className="hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-[var(--bg-hover)] sm:inline-flex"
+                    style={{ borderColor: "var(--border-subtle)", color: "var(--accent-text)" }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    UI Preview · Exit
+                  </a>
+                )}
                 {canFullscreen && (
                   <button
                     type="button"
@@ -845,40 +1083,20 @@ export function DoraemonApp() {
             >
               {isNewChat ? (
                 /* ==================== FULL-SCREEN NEW CHAT STAGE ==================== */
-                <div className="starter-stage mx-auto flex min-h-full w-full max-w-[58rem] flex-col items-center px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
-                  <div className="starter-character-stage relative flex flex-col items-center">
-                    <div
-                      className="starter-halo pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-                      style={{ background: "var(--glow)" }}
-                      aria-hidden="true"
+                <div className="starter-stage mx-auto flex min-h-full w-full max-w-[52rem] flex-col items-center px-4 py-6 sm:px-6">
+                  <div className="starter-character-stage flex items-center justify-center">
+                    <DoraemonCharacter
+                      mood={liveMood}
+                      trackCursor
+                      typingFocus={composerFocused && draft.length > 0}
+                      size={126}
                     />
-                    <div className="sm:hidden">
-                      <DoraemonCharacter
-                        mood={liveMood}
-                        trackCursor
-                        typingFocus={composerFocused && draft.length > 0}
-                        size={112}
-                      />
-                    </div>
-                    <div className="hidden sm:block">
-                      <DoraemonCharacter
-                        mood={liveMood}
-                        trackCursor
-                        typingFocus={composerFocused && draft.length > 0}
-                        size={144}
-                      />
-                    </div>
                   </div>
 
-                  <div className="starter-copy mb-5 mt-3 animate-[stageRise_0.45s_cubic-bezier(0.22,1,0.36,1)] text-center sm:mb-6">
-                    <p
-                      className="starter-kicker mb-2"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      Your learning companion
-                    </p>
+                  <div className="starter-copy animate-[stageRise_0.45s_cubic-bezier(0.22,1,0.36,1)] text-center">
+                    <p className="starter-kicker">Your learning companion</p>
                     <h1
-                      className="starter-title text-[30px] leading-[1.12] text-balance sm:text-[42px] lg:text-[46px]"
+                      className="starter-title"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {settings.displayName ? (
@@ -896,7 +1114,7 @@ export function DoraemonApp() {
                       )}
                     </h1>
                     <p
-                      className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-pretty sm:text-[16px]"
+                      className="mx-auto max-w-lg text-pretty"
                       style={{ color: "var(--text-muted)" }}
                     >
                       Ask anything — or drop your course notes and I&apos;ll teach from them.
@@ -904,7 +1122,7 @@ export function DoraemonApp() {
                   </div>
 
                   {/* Landing Composer */}
-                  <div className="starter-composer block animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
+                  <div className="starter-composer animate-[stageRise_0.52s_cubic-bezier(0.22,1,0.36,1)]">
                     <Composer
                       value={draft}
                       onChange={setDraft}
@@ -919,36 +1137,28 @@ export function DoraemonApp() {
                     />
                   </div>
 
-                  {!hasActiveKey && (
+                  {!hasActiveKey && !demoMode && (
                     <button
                       type="button"
                       onClick={() => {
                         setModelPickerNotice(null);
                         setModelPickerOpen(true);
                       }}
-                      className="starter-setup mt-3 inline-flex max-w-full items-center gap-2 border px-3 py-2 text-[12px] font-medium transition-colors hover:bg-[var(--bg-hover)]"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-secondary)",
-                      }}
+                      className="starter-setup inline-flex max-w-full items-center gap-2"
+                      style={{ color: "var(--text-secondary)" }}
                     >
                       <KeyRound size={13} style={{ color: "var(--accent-text)" }} />
-                      <span className="min-w-0 truncate">
-                        Set up your AI model
-                      </span>
+                      <span className="min-w-0 truncate">Set up your AI model</span>
                     </button>
                   )}
 
-                  <div className="mt-5 flex w-full max-w-[56rem] items-center justify-between px-1">
+                  <div className="mt-7 flex w-full items-center justify-between px-1">
                     <span className="ui-section-label" style={{ color: "var(--text-muted)" }}>
                       Start with a question
                     </span>
-                    <span className="hidden text-[11px] sm:inline" style={{ color: "var(--text-muted)" }}>
-                      Choose your learning path
-                    </span>
                   </div>
 
-                  <div className="starter-card-grid mt-2 grid w-full animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
+                  <div className="starter-card-grid mt-3 grid w-full animate-[stageRise_0.6s_cubic-bezier(0.22,1,0.36,1)] grid-cols-1 min-[360px]:grid-cols-2">
                     {STARTER_CARDS.map((card) => (
                       <button
                         key={card.title}
@@ -957,16 +1167,13 @@ export function DoraemonApp() {
                           setMode(card.mode);
                           void sendMessage(card.prompt, card.mode);
                         }}
-                        className="starter-card group flex items-start gap-2.5 rounded-[18px] border px-3 py-3 text-left transition-all duration-200 hover:border-[var(--border-strong)] active:translate-y-0 sm:gap-3 sm:px-4 sm:py-3.5"
+                        className="starter-card group flex items-start gap-3 text-left"
                         style={{
                           background: "var(--bg-elevated)",
                           borderColor: "var(--border-subtle)",
                         }}
                       >
-                        <span
-                          className="starter-card-icon mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
-                          style={{ background: "var(--dora-blue-soft)", color: "var(--accent-text)" }}
-                        >
+                        <span className="starter-card-icon mt-0.5 inline-flex shrink-0 items-center justify-center">
                           {card.icon}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -1023,14 +1230,15 @@ export function DoraemonApp() {
                                   ) : (
                                     <span
                                       key={att.id}
-                                      className="rounded-lg border px-2 py-1 text-[11.5px]"
+                                      className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11.5px]"
                                       style={{
                                         background: "var(--bg-elevated)",
                                         borderColor: "var(--border-subtle)",
                                         color: "var(--text-primary)",
                                       }}
                                     >
-                                      📄 {att.name}
+                                      <FileText size={11} style={{ color: "var(--text-muted)" }} />
+                                      {att.name}
                                     </span>
                                   )
                                 )}
@@ -1061,7 +1269,7 @@ export function DoraemonApp() {
                         <div className="assistant-message-content">
                           {m.error ? (
                             <div
-                              className="rounded-3xl border border-red-500/25 bg-red-500/[0.06] p-4 text-[13px] shadow-[var(--shadow-card)]"
+                              className="rounded-[14px] border border-red-500/25 bg-red-500/[0.06] p-4 text-[13px] shadow-[var(--shadow-card)]"
                               role="alert"
                             >
                               <div className="flex items-center gap-2">
@@ -1242,7 +1450,7 @@ export function DoraemonApp() {
               {/* Persistent Doraemon Study Companion Strip in Active Chat — NEVER disappears, ZERO layout shift! */}
               {!isNewChat && settings.companionEnabled && (
                 <div
-                  className="companion-strip glass mx-auto mb-2 flex w-full max-w-[52rem] items-center gap-3 border px-3"
+                  className="companion-strip mx-auto mb-2 flex w-full max-w-[46rem] items-center gap-3 border px-3"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <div className="companion-avatar flex shrink-0 items-center justify-center">

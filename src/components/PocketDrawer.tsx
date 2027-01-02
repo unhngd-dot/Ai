@@ -200,7 +200,7 @@ export function PocketDrawer({
           {tab === "memory" && (
             <div className="space-y-4">
               <div
-                className="flex items-center gap-2 rounded-2xl border px-3 py-2.5 shadow-[var(--shadow-card)]"
+                className="flex items-center gap-2 rounded-[12px] border px-3 py-2.5 shadow-[var(--shadow-card)]"
                 style={cardStyle}
               >
                 <span
@@ -232,7 +232,7 @@ export function PocketDrawer({
               </div>
 
               <section
-                className="ui-card rounded-3xl border p-4 shadow-[var(--shadow-card)]"
+                className="ui-card rounded-[14px] border p-4 shadow-[var(--shadow-card)]"
                 style={cardStyle}
                 aria-labelledby="add-memory-heading"
               >
@@ -290,7 +290,7 @@ export function PocketDrawer({
                     }}
                     placeholder="Add concept, notation, or goal…"
                     aria-label="New memory"
-                    className="min-w-0 flex-1 rounded-2xl border bg-transparent px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
+                    className="min-w-0 flex-1 rounded-[10px] border bg-transparent px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
                     style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
                   />
                   <button
@@ -318,7 +318,7 @@ export function PocketDrawer({
                 </div>
                 {memory.length === 0 ? (
                   <div
-                    className="ui-card rounded-3xl border border-dashed px-4 py-7 text-center"
+                    className="ui-card rounded-[14px] border border-dashed px-4 py-7 text-center"
                     style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                   >
                     <Brain size={22} className="mx-auto mb-2 opacity-55" />
@@ -332,7 +332,7 @@ export function PocketDrawer({
                         <article
                           key={item.id}
                           className={cn(
-                            "ui-card rounded-3xl border p-3.5 transition-all hover:shadow-[var(--shadow-card)]",
+                            "ui-card rounded-[14px] border p-3.5 transition-all hover:shadow-[var(--shadow-card)]",
                             item.settled && "opacity-75"
                           )}
                           style={cardStyle}
@@ -393,7 +393,7 @@ export function PocketDrawer({
           {tab === "notes" && (
             <div className="space-y-4">
               <section
-                className="space-y-3 ui-card rounded-3xl border p-4 shadow-[var(--shadow-card)]"
+                className="space-y-3 ui-card rounded-[14px] border p-4 shadow-[var(--shadow-card)]"
                 style={cardStyle}
                 aria-labelledby="add-notes-heading"
               >
@@ -419,7 +419,7 @@ export function PocketDrawer({
                   onChange={(e) => setNoteTitle(e.target.value)}
                   placeholder="Title (e.g. Lecture 3 — Thermodynamics)"
                   aria-label="Course notes title"
-                  className="w-full rounded-2xl border bg-transparent px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
+                  className="w-full rounded-[10px] border bg-transparent px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
                   style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
                 />
                 <textarea
@@ -428,7 +428,7 @@ export function PocketDrawer({
                   onChange={(e) => setNoteBody(e.target.value)}
                   placeholder="Paste notes or definitions…"
                   aria-label="Course notes content"
-                  className="w-full resize-none rounded-2xl border bg-transparent p-3 text-[12.5px] leading-relaxed outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
+                  className="w-full resize-none rounded-[10px] border bg-transparent p-3 text-[12.5px] leading-relaxed outline-none transition-colors focus:border-[var(--border-strong)] placeholder:text-[var(--text-muted)]"
                   style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
                 />
                 <button
@@ -440,7 +440,7 @@ export function PocketDrawer({
                     setNoteTitle("");
                     setNoteBody("");
                   }}
-                  className="btn-primary w-full rounded-2xl py-2.5 text-[12.5px] disabled:opacity-40"
+                  className="btn-primary w-full rounded-[10px] py-2.5 text-[12.5px] disabled:opacity-40"
                 >
                   Attach to Chat
                 </button>
@@ -455,7 +455,7 @@ export function PocketDrawer({
                 </div>
                 {sources.length === 0 ? (
                   <div
-                    className="ui-card rounded-3xl border border-dashed px-4 py-7 text-center"
+                    className="ui-card rounded-[14px] border border-dashed px-4 py-7 text-center"
                     style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
                   >
                     <FileText size={22} className="mx-auto mb-2 opacity-55" />
@@ -464,7 +464,7 @@ export function PocketDrawer({
                 ) : (
                   <div className="space-y-2">
                     {sources.map((src) => (
-                      <article key={src.id} className="ui-card rounded-3xl border p-3.5 shadow-[var(--shadow-card)]" style={cardStyle}>
+                      <article key={src.id} className="ui-card rounded-[14px] border p-3.5 shadow-[var(--shadow-card)]" style={cardStyle}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 items-start gap-2">
                             <span
@@ -527,7 +527,7 @@ export function PocketDrawer({
             <button
               type="button"
               onClick={onExportBackup}
-              className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2 text-[11px] font-bold"
+              className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[11px] font-bold"
             >
               <Download size={12} />
               <span>Export JSON</span>
@@ -535,7 +535,7 @@ export function PocketDrawer({
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-2 text-[11px] font-bold"
+              className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-2 text-[11px] font-bold"
             >
               <Upload size={12} />
               <span>Import JSON</span>

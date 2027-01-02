@@ -102,15 +102,7 @@ export function Composer({
   return (
     <div className="composer-shell mx-auto w-full max-w-[52rem]">
       <div
-        className={cn(
-          "composer-surface group relative rounded-[20px] border transition-all duration-300",
-          "focus-within:-translate-y-px focus-within:border-[var(--border-strong)] focus-within:shadow-[var(--shadow-card)]"
-        )}
-        style={{
-          background: "var(--bg-composer)",
-          borderColor: "var(--border-subtle)",
-          boxShadow: "var(--shadow-composer)",
-        }}
+        className="composer-surface group relative border"
       >
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2 px-4 pt-4 sm:px-5">
@@ -171,7 +163,7 @@ export function Composer({
           />
         </div>
 
-        <div className="composer-controls flex items-center justify-between gap-2 px-3 pb-3 sm:px-4">
+        <div className="composer-controls flex items-center justify-between gap-2 px-3 sm:px-4">
           <div className="composer-tool-group flex min-w-0 flex-wrap items-center gap-1.5">
             <input
               ref={fileInputRef}
