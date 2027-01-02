@@ -6,6 +6,7 @@ import {
   BookmarkPlus,
   Check,
   ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   Code2,
@@ -201,6 +202,7 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
   const composerSurfaceRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedPrompts, setExpandedPrompts] = useState<Set<string>>(new Set());
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
@@ -1298,15 +1300,29 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                     const isLastAssistant = !isUser && idx === messages.length - 1;
 
                     if (isUser) {
+                      const lineCount = m.content.split("\n").length;
+                      const isLongPrompt = m.content.length > 420 || lineCount > 8;
+                      const isPromptOpen = expandedPrompts.has(m.id);
+
                       return (
                         <div key={m.id} className="group flex flex-col items-end animate-message-in">
                           <div
-                            className="user-message-bubble max-w-[85%] px-4 py-3 text-[15px] leading-[1.65] select-text sm:max-w-[76%]"
+                            className="user-message-bubble relative max-w-[85%] px-4 py-3 text-[15px] leading-[1.65] select-text sm:max-w-[76%]"
                             style={{
                               background: "var(--bubble-user)",
                             }}
                           >
-                            <p className="whitespace-pre-wrap">{m.content}</p>
+                            <p
+                              className={cn(
+                                "whitespace-pre-wrap",
+                                isLongPrompt && !isPromptOpen && "prompt-clamped"
+                              )}
+                            >
+                              {m.content}
+                            </p>
+                            {isLongPrompt && !isPromptOpen && (
+                              <span className="prompt-fade" aria-hidden="true" />
+                            )}
                             {m.attachments && m.attachments.length > 0 && (
                               <div className="mt-2 flex flex-wrap gap-2">
                                 {m.attachments.map((att) =>
@@ -1367,6 +1383,32 @@ export function DoraemonApp({ demoMode = false }: { demoMode?: boolean }) {
                             >
                               <Repeat2 size={12.5} />
                             </button>
+                            {isLongPrompt && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedPrompts((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(m.id)) next.delete(m.id);
+                                    else next.add(m.id);
+                                    return next;
+                                  })
+                                }
+                                className="user-prompt-toggle ml-1 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold"
+                              >
+                                {isPromptOpen ? (
+                                  <>
+                                    <ChevronUp size={12} />
+                                    Show less
+                                  </>
+                                ) : (
+                                  <>
+                                    <ChevronDown size={12} />
+                                    Show full prompt
+                                  </>
+                                )}
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
